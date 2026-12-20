@@ -279,8 +279,8 @@ export function PanelDelegationDrawer({
         </section>
       )}
 
-      {/* Persistent Bottom Care-Team Staging Dock */}
-      <footer className="staging-dock rounded-xl mt-3" aria-label="Care-Team Batch Action Dock">
+      {/* Persistent Bottom Care-Team Staging Dock (Fixed to Viewport Bottom) */}
+      <footer className="staging-dock" aria-label="Care-Team Batch Action Dock">
         <div className="flex items-center gap-3 flex-wrap min-w-0">
           <span className="fhir-silent-pill">
             <span className="beacon optimal" aria-hidden="true" />

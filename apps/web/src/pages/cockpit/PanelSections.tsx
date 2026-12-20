@@ -869,14 +869,14 @@ export function ValueBasedVbcSection({
         </div>
       </div>
 
-      {missed && (missed.uncoded_hcc.length > 0 || missed.lab_evident.length > 0) && (
+      {missed && ((missed.uncoded_hcc?.length ?? 0) > 0 || (missed.lab_evident?.length ?? 0) > 0) && (
         <div className="neo-surface p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-bright flex items-center gap-1.5">
             <AlertTriangle size={13} className="text-amber" aria-hidden="true" />
             Missed Documentation Opportunities
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-            {[...missed.uncoded_hcc, ...missed.lab_evident].slice(0, 9).map((row) => (
+            {[...(missed.uncoded_hcc ?? []), ...(missed.lab_evident ?? [])].slice(0, 9).map((row) => (
               <div key={row.label} className="neo-well p-2.5 flex items-center justify-between">
                 <span className="text-xs text-bright truncate">{row.label}</span>
                 <span className="sig-chip caution tabular-nums">{row.count}</span>

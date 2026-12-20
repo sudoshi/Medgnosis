@@ -575,9 +575,13 @@
 
   /* ── Persistent Bottom EHR Staging Dock & Clinician-First Drawer ────────── */
   .staging-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 25;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-width: 1920px;
+    margin: 0 auto;
+    z-index: 40;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -585,19 +589,19 @@
     padding: 8px 14px;
     border-radius: var(--neo-radius-md);
     background: var(--bg-glass-strong);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border-medium);
-    box-shadow: var(--neo-raised);
+    box-shadow: var(--neo-raised-hover);
   }
 
   .staging-drawer {
     position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: 62px;
+    left: 10px;
+    right: 10px;
+    bottom: 64px;
     z-index: 45;
-    max-width: 1840px;
+    max-width: 1920px;
     margin: 0 auto;
     border-radius: var(--neo-radius-lg);
     background: var(--bg-glass-strong);

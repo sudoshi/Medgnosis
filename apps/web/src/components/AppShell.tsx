@@ -122,8 +122,15 @@ export function AppShell() {
     navigate('/login');
   };
 
+  const hasBottomStagingDock = shellMode === 'panel' || shellMode === 'patient';
+
   return (
-    <div className="flex flex-col h-screen aetheris-canvas overflow-hidden p-2.5 gap-2.5">
+    <div
+      className={[
+        'flex flex-col h-screen aetheris-canvas overflow-hidden p-2.5 gap-2.5',
+        hasBottomStagingDock ? 'pb-[66px]' : '',
+      ].join(' ')}
+    >
       {/* Skip link for keyboard & screen-reader users */}
       <a
         href="#main-content"
