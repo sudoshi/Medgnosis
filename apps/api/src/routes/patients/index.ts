@@ -509,12 +509,20 @@ export default async function patientRoutes(fastify: FastifyInstance): Promise<v
       const { id } = request.params;
       const { category } = request.query;
 
-      // LOINC code sets by category
+      // LOINC code sets by category (covers both standard clinical + Synthea variants)
       const CATEGORY_CODES: Record<string, string[]> = {
-        vitals: ['8310-5', '8867-4', '9279-1', '85354-9', '29463-7', '39156-5', '8480-6', '8462-4'],
-        bmp: ['2345-7', '6299-2', '2160-0', '3094-0', '2951-2', '2823-3', '2075-0', '1742-6'],
-        cbc: ['6690-2', '789-8', '718-7', '4544-3', '787-2', '786-4', '32623-1'],
-        lipids: ['2093-3', '2571-8', '2085-9', '13457-7'],
+        vitals: [
+          '8310-5', '8867-4', '9279-1', '85354-9', '29463-7', '39156-5',
+          '8480-6', '8462-4', '8302-2', '2708-6', '59408-5', '72514-3', '74006-8',
+        ],
+        bmp: [
+          '2345-7', '2339-0', '1558-6', '6299-2', '3094-0', '2160-0', '38483-4',
+          '2951-2', '2947-0', '2823-3', '6298-4', '2075-0', '2069-3',
+          '2028-9', '20565-8', '17861-6', '49765-1', '33914-3', '98979-8', '62238-1', '14959-1',
+        ],
+        cbc: ['6690-2', '789-8', '718-7', '4544-3', '787-2', '785-6', '786-4', '788-0', '777-3', '32623-1'],
+        lipids: ['2093-3', '2571-8', '2085-9', '13457-7', '18262-6', '43396-1', '4548-4'],
+        hepatic: ['1920-8', '1742-6', '6768-6', '2324-2', '1975-2', '1751-7', '2885-2'],
       };
 
       const codes = category && CATEGORY_CODES[category] ? CATEGORY_CODES[category] : null;
@@ -523,7 +531,7 @@ export default async function patientRoutes(fastify: FastifyInstance): Promise<v
         SELECT
           o.observation_code AS code,
           COALESCE(o.observation_desc, o.observation_code) AS name,
-          o.units AS unit,
+          NULLIF(NULLIF(TRIM(o.units), '\\N'), '') AS unit,
           o.reference_range,
           o.observation_datetime AS date,
           o.value_numeric,
@@ -532,8 +540,10 @@ export default async function patientRoutes(fastify: FastifyInstance): Promise<v
         FROM phm_edw.observation o
         WHERE o.patient_id = ${id}::int
           AND o.active_ind = 'Y'
+          AND o.observation_code <> 'AETHERIS-PROFILE'
           ${codes ? sql`AND o.observation_code = ANY(${codes})` : sql``}
-        ORDER BY o.observation_code, o.observation_datetime DESC
+        ORDER BY o.observation_datetime DESC
+        LIMIT 1500
       `;
 
       return reply.send({ success: true, data });

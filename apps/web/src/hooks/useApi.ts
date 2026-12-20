@@ -179,17 +179,18 @@ export function usePatientConditions(
 }
 export function usePatientObservations(
   patientId: string | undefined,
-  params: { category?: string; limit?: number; offset?: number } = {},
+  params: { category?: string; limit?: number; offset?: number; enabled?: boolean } = {},
 ) {
+  const { enabled = true, ...queryParams } = params;
   const qs = new URLSearchParams();
-  if (params.category) qs.set('category', params.category);
-  if (params.limit) qs.set('limit', String(params.limit));
-  if (params.offset) qs.set('offset', String(params.offset));
+  if (queryParams.category) qs.set('category', queryParams.category);
+  if (queryParams.limit) qs.set('limit', String(queryParams.limit));
+  if (queryParams.offset) qs.set('offset', String(queryParams.offset));
 
   return useQuery({
-    queryKey: ['patient', patientId, 'observations', params],
+    queryKey: ['patient', patientId, 'observations', queryParams],
     queryFn: () => api.get(`/patients/${patientId}/observations?${qs}`),
-    enabled: !!patientId,
+    enabled: !!patientId && enabled,
     staleTime: 2 * 60 * 1000,
   });
 }

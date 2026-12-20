@@ -848,9 +848,9 @@ export function PatientLabsSection({
         </div>
       </div>
 
-      {/* Legacy Flowsheet & Trend Chart View (100% Preserved) */}
+      {/* Epic / Cerner Clinical Review Flowsheet */}
       {viewMode === 'flowsheet' ? (
-        <LabsVitalsTab patientId={patientId} />
+        <LabsVitalsTab patientId={patientId} embedded />
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
           {cockpit.organPanels.map((panel: CockpitOrganPanel) => {
