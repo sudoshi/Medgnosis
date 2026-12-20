@@ -7,7 +7,6 @@
 // =============================================================================
 
 import { Worker, Queue } from 'bullmq';
-import { sql } from '@medgnosis/db';
 import { connection, rulesQueue, type RulesJobData } from './rules-engine.js';
 import { aiInsightsQueue, type InsightJobData } from './ai-insights-worker.js';
 import { measureQueue, type MeasureJobData } from './measure-calculator.js';
@@ -30,6 +29,12 @@ import {
 import { runCqlArtifactLoad } from '../services/cqlEngineLoader.js';
 import { runQdmShadowRefresh } from '../services/qdm/bridgeOps.js';
 import { writeSystemAuditLog } from '../services/auditLog.js';
+import {
+  NIGHTLY_PATIENT_CURSOR_KEY,
+  nightlyPatientBatchSize,
+  parseNightlyPatientCursor,
+  selectNightlyPatientBatch,
+} from './nightlyPatientBatch.js';
 
 export const SCHEDULER_QUEUE_NAME = 'medgnosis-nightly';
 
@@ -45,15 +50,16 @@ export const schedulerQueue = new Queue(SCHEDULER_QUEUE_NAME, {
 async function processNightlyJob(): Promise<void> {
   console.info('[nightly] Starting nightly batch...');
 
-  // 1. Get all active patients
-  const patients = await sql<{ patient_id: number; org_id: number | null }[]>`
-    SELECT patient_id, NULL::int AS org_id
-    FROM phm_edw.patient
-    WHERE active_ind = 'Y'
-    LIMIT 10000
-  `;
+  // 1. Next window of the rotating active-patient sweep
+  const redis = await schedulerQueue.client;
+  const cursor = parseNightlyPatientCursor(await redis.get(NIGHTLY_PATIENT_CURSOR_KEY));
+  const batchSize = nightlyPatientBatchSize(process.env['NIGHTLY_PATIENT_BATCH_SIZE']);
+  const { patients, nextCursor, wrapped } = await selectNightlyPatientBatch(cursor, batchSize);
 
-  console.info(`[nightly] Processing ${patients.length} active patients`);
+  console.info(
+    `[nightly] Processing ${patients.length} active patients after cursor ${cursor}`
+      + (wrapped ? ' (rotation wrapped)' : ''),
+  );
 
   // 2. Enqueue rules evaluation for each patient
   const rulesJobs = patients.map((p) => ({
@@ -83,6 +89,10 @@ async function processNightlyJob(): Promise<void> {
     await aiInsightsQueue.addBulk(riskJobs);
     console.info(`[nightly] Enqueued ${riskJobs.length} risk score jobs`);
   }
+
+  // Advance only after both queues accepted the window, so a failed night
+  // re-evaluates the same patients instead of silently skipping them.
+  await redis.set(NIGHTLY_PATIENT_CURSOR_KEY, String(nextCursor));
 
   // 4. Recompute clinical exclusions before enqueuing the measure refresh so
   //    the refresh reads corrected gap_status values from bundle_detail.

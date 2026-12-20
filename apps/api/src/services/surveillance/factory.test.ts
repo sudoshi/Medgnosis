@@ -27,6 +27,7 @@ import {
   getSurveillanceSourceStatus,
   runSurveillanceIngest,
   __resetSurveillanceRuntime,
+  sourceConfigWarning,
 } from './factory.js';
 import { SimulatedSurveillanceSource } from './simulated.js';
 import { Hl7v2SurveillanceSource } from './hl7v2Source.js';
@@ -116,5 +117,36 @@ describe('runSurveillanceIngest + status', () => {
     expect(mockStreamTick).not.toHaveBeenCalled();
     expect(result).toEqual({ ticked: 0, alerts: 0, events: 0 });
     expect(getSurveillanceSourceStatus().health).toBe('idle');
+  });
+});
+
+describe('source configuration warning', () => {
+  it('is null for the default and for honored modes', () => {
+    expect(sourceConfigWarning(undefined, 'simulated')).toBeNull();
+    expect(sourceConfigWarning('Simulated', 'simulated')).toBeNull();
+    expect(sourceConfigWarning(' HL7V2 ', 'hl7v2')).toBeNull();
+  });
+
+  it('explains why synthetic data is flowing for a typo or unbuilt feed', () => {
+    expect(sourceConfigWarning('hl7', 'simulated')).toMatch(/Unrecognized SURVEILLANCE_SOURCE 'hl7'/);
+    expect(sourceConfigWarning('fhir', 'simulated')).toMatch(/'fhir' is not implemented/);
+  });
+
+  it('surfaces the warning on the operator status snapshot', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    process.env['SURVEILLANCE_SOURCE'] = 'hl7-v2';
+
+    const status = getSurveillanceSourceStatus();
+
+    expect(status.mode).toBe('simulated');
+    expect(status.synthetic).toBe(true);
+    expect(status.configWarning).toMatch(/Unrecognized SURVEILLANCE_SOURCE 'hl7-v2'/);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('leaves configWarning null for the default demo configuration', () => {
+    delete process.env['SURVEILLANCE_SOURCE'];
+    expect(getSurveillanceSourceStatus().configWarning).toBeNull();
   });
 });

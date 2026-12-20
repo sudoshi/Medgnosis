@@ -100,28 +100,25 @@ const CMS122_TEST_DECK_COVERAGE: MeasureTestDeckCoverage = {
     'Required artifact evidence only; production promotion still requires accepted reconciliation, semantic drift review, and clinical/product sign-off.',
 };
 
-const CMS122_TEST_DECK_IDENTIFIERS = new Set([
-  'CMS122V12',
-  'CMS122V13',
-  'CMS122FHIRDIABETESASSESSGREATERTHAN9PERCENT',
-]);
+/**
+ * The recorded deck pass is evidence for exactly one artifact: the CMS122v13
+ * QI-Core Measure that scripts/cql-realmeasure-smoke.sh evaluated. It must not
+ * certify a binding by measure code alone, nor a later CMS122 version, so the
+ * binding's eCQM version and canonical Measure URL must both match.
+ */
+const CMS122_TEST_DECK_ARTIFACT = {
+  ecqmVersion: 'CMS122V13',
+  measureUrl: 'https://madie.cms.gov/Measure/CMS122FHIRDiabetesAssessGreaterThan9Percent',
+} as const;
 
-function testDeckCoverageForMeasure(measureCode: string, binding: MeasureArtifact | null): MeasureTestDeckCoverage | null {
-  const identifiers = [
-    measureCode,
-    binding?.ecqm_version,
-    binding?.ecqm_id,
-    binding?.fhir_measure_url,
-    binding?.fhir_library_url,
-  ];
-  const covered = identifiers.some((identifier) => {
-    const normalized = identifier?.trim().toUpperCase();
-    return normalized
-      ? CMS122_TEST_DECK_IDENTIFIERS.has(normalized) ||
-          normalized.includes('CMS122FHIRDIABETESASSESSGREATERTHAN9PERCENT')
-      : false;
-  });
-  return covered ? CMS122_TEST_DECK_COVERAGE : null;
+function testDeckCoverageForMeasure(binding: MeasureArtifact | null): MeasureTestDeckCoverage | null {
+  if (!binding) return null;
+  const version = binding.ecqm_version?.trim().toUpperCase();
+  const measureUrl = binding.fhir_measure_url?.trim().replace(/\|.*$/, '');
+  return version === CMS122_TEST_DECK_ARTIFACT.ecqmVersion &&
+    measureUrl === CMS122_TEST_DECK_ARTIFACT.measureUrl
+    ? CMS122_TEST_DECK_COVERAGE
+    : null;
 }
 
 export async function getMeasureDossier(measureCode: string): Promise<MeasureDossier> {
@@ -167,7 +164,7 @@ export async function getMeasureDossier(measureCode: string): Promise<MeasureDos
       fhirLibraryUrl: binding?.fhir_library_url ?? null,
       fhirMeasureUrl: binding?.fhir_measure_url ?? null,
       elm: null, // shipped with the FHIR Library content; surfaced via the engine
-      testDeckCoverage: testDeckCoverageForMeasure(measureCode, binding),
+      testDeckCoverage: testDeckCoverageForMeasure(binding),
       measureReport, // latest persisted MeasureReport summary (Phase 2 Epic B)
     },
   };

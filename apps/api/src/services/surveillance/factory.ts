@@ -46,6 +46,24 @@ function buildSource(mode: SurveillanceSourceMode): SurveillanceSource {
 interface SurveillanceRuntime {
   source: SurveillanceSource;
   tracker: SourceStatusTracker;
+  configWarning: string | null;
+}
+
+/**
+ * The fallback to simulated stays fail-safe, but a mistyped or not-yet-built
+ * SURVEILLANCE_SOURCE must not look like a deliberate demo choice: the
+ * operator status carries the reason synthetic data is flowing.
+ */
+export function sourceConfigWarning(
+  raw: string | undefined,
+  effective: SurveillanceSourceMode,
+): string | null {
+  const requested = (raw ?? '').trim().toLowerCase();
+  if (requested === '' || requested === effective) return null;
+  if (requested === 'fhir') {
+    return "SURVEILLANCE_SOURCE='fhir' is not implemented yet; running the synthetic simulator instead";
+  }
+  return `Unrecognized SURVEILLANCE_SOURCE '${requested}'; running the synthetic simulator instead`;
 }
 
 let runtime: SurveillanceRuntime | null = null;
@@ -56,7 +74,9 @@ function getRuntime(): SurveillanceRuntime {
   const mode = configuredSourceMode();
   const source = buildSource(mode);
   const tracker = new SourceStatusTracker(source.mode, source.synthetic);
-  runtime = { source, tracker };
+  const configWarning = sourceConfigWarning(process.env['SURVEILLANCE_SOURCE'], source.mode);
+  if (configWarning) console.warn(`[surveillance] ${configWarning}`);
+  runtime = { source, tracker, configWarning };
   return runtime;
 }
 
@@ -77,8 +97,11 @@ export async function runSurveillanceIngest(): Promise<SurveillanceIngestResult>
 }
 
 /** Operator-visible snapshot: current mode, synthetic flag, last event, health. */
-export function getSurveillanceSourceStatus(now: Date = new Date()): SurveillanceSourceStatus {
-  return getRuntime().tracker.snapshot(now);
+export function getSurveillanceSourceStatus(
+  now: Date = new Date(),
+): SurveillanceSourceStatus & { configWarning: string | null } {
+  const { tracker, configWarning } = getRuntime();
+  return { ...tracker.snapshot(now), configWarning };
 }
 
 /** Test-only: drop the memoized runtime so a new SURVEILLANCE_SOURCE takes effect. */

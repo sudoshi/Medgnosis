@@ -116,4 +116,56 @@ describe('getMeasureDossier', () => {
 
     expect(d.components.testDeckCoverage).toBeNull();
   });
+  function bindingRow(overrides: Record<string, unknown>) {
+    return {
+      ecqm_id: 'CMS122FHIRDiabetesAssessGreaterThan9Percent',
+      ecqm_version: 'CMS122v13',
+      fhir_measure_url: 'https://madie.cms.gov/Measure/CMS122FHIRDiabetesAssessGreaterThan9Percent',
+      fhir_library_url: 'https://madie.cms.gov/Library/CMS122FHIRDiabetesAssessGreaterThan9Percent',
+      reporting_period_start: '2025-01-01',
+      reporting_period_end: '2025-12-31',
+      vsac_version_pins: {},
+      status: 'active',
+      ...overrides,
+    };
+  }
+
+  it('does not let a CMS122 measure code inherit the deck pass after rebinding to a newer artifact', async () => {
+    mockSql.mockResolvedValueOnce([bindingRow({ ecqm_version: 'CMS122v14' })]);
+    mockBridge.mockResolvedValue(null);
+    mockValueSets.mockResolvedValue([]);
+    mockLatest.mockResolvedValue(null);
+
+    const d = await getMeasureDossier('CMS122v12');
+
+    expect(d.components.testDeckCoverage).toBeNull();
+  });
+
+  it('requires the evidenced Measure URL, not just the eCQM version', async () => {
+    mockSql.mockResolvedValueOnce([
+      bindingRow({ fhir_measure_url: 'https://example.test/Measure/LocalCMS122' }),
+    ]);
+    mockBridge.mockResolvedValue(null);
+    mockValueSets.mockResolvedValue([]);
+    mockLatest.mockResolvedValue(null);
+
+    const d = await getMeasureDossier('CMS122v12');
+
+    expect(d.components.testDeckCoverage).toBeNull();
+  });
+
+  it('accepts a version-pinned canonical URL for the evidenced artifact', async () => {
+    mockSql.mockResolvedValueOnce([
+      bindingRow({
+        fhir_measure_url: 'https://madie.cms.gov/Measure/CMS122FHIRDiabetesAssessGreaterThan9Percent|0.5.000',
+      }),
+    ]);
+    mockBridge.mockResolvedValue(null);
+    mockValueSets.mockResolvedValue([]);
+    mockLatest.mockResolvedValue(null);
+
+    const d = await getMeasureDossier('CMS122v12');
+
+    expect(d.components.testDeckCoverage?.status).toBe('passed');
+  });
 });
