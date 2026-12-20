@@ -75,11 +75,13 @@ test.describe('Tier 2 Patient Organ-Synthesis Cockpit', () => {
     await drawer.getByRole('button', { name: /Commit .* Actions to EHR/i }).click();
     await expect(drawer.getByText(/Committed 1 problem-list addition/i)).toBeVisible();
 
-    // Close drawer via Esc, then verify Grounded Ask Abby AI slide-over opens
+    // Close drawer via Esc, then verify the single global Abby AI top-bar button opens the slide-over
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
 
-    await page.getByRole('button', { name: /Ask Abby AI/i }).first().click();
+    const abbyTriggers = page.getByRole('button', { name: /Open Abby AI Assistant|Ask Abby AI/i });
+    await expect(abbyTriggers).toHaveCount(1);
+    await abbyTriggers.click();
     await expect(page.getByLabel('Ask Abby AI Clinical Co-Pilot')).toBeVisible();
     await page.keyboard.press('Escape');
 

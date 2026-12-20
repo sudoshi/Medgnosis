@@ -16,7 +16,6 @@ import {
   FileText,
   NotebookPen,
   ShieldCheck,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -62,8 +61,6 @@ export function PatientCockpitPage() {
     setActivePatient,
     updateBadges,
     patientMemory,
-    abbyDrawerOpen,
-    toggleAbbyDrawerOpen,
   } = useCockpitStore();
 
   const { data, isLoading, isError, refetch } = usePatientCockpit(patientId);
@@ -286,7 +283,7 @@ export function PatientCockpitPage() {
             </div>
           </div>
 
-          {/* Right Controls: Curated Archetype Switcher + Note & Abby Shortcuts */}
+          {/* Right Controls: Curated Archetype Switcher + Synthesis & Note Shortcuts */}
           <div className="flex items-center gap-2 flex-wrap">
             {archetypes.length > 0 && (
               <label className="inline-flex items-center gap-1.5 neo-well px-2.5 py-1 text-[11px] text-dim">
@@ -325,15 +322,6 @@ export function PatientCockpitPage() {
             >
               <BrainCircuit size={12} className="text-emerald" aria-hidden="true" />
               <span>{synthMut.isPending ? 'Synthesizing…' : 'MedGemma Synth'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleAbbyDrawerOpen}
-              className={`neo-btn ${abbyDrawerOpen ? 'is-active' : ''}`}
-            >
-              <Sparkles size={12} className="text-info" aria-hidden="true" />
-              <span>Ask Abby AI</span>
             </button>
 
             <Link

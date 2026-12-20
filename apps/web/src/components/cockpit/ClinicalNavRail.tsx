@@ -29,7 +29,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   UserRound,
   Users,
   UsersRound,
@@ -84,7 +83,6 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
     compareAllLocked,
     toggleCompareAllLocked,
     toggleDrawerOpen,
-    toggleAbbyDrawerOpen,
     badges,
     stagedProtocols,
     activePatientId,
@@ -474,19 +472,6 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
           >
             <Layers size={11} aria-hidden="true" />
             {!railCollapsed && <span className="truncate">Compare All</span>}
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleAbbyDrawerOpen}
-            title="Ask Abby / MedGemma Clinical Co-Pilot"
-            className={[
-              'neo-btn w-full justify-start px-2 py-1 text-[10.5px]',
-              railCollapsed ? 'justify-center px-1' : '',
-            ].join(' ')}
-          >
-            <Sparkles size={11} className="text-info" aria-hidden="true" />
-            {!railCollapsed && <span className="truncate">Ask Abby AI</span>}
           </button>
 
           <button
