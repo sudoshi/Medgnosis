@@ -354,6 +354,8 @@ interface LabAnalyte {
   lowKey: keyof typeof ALERT_THRESHOLDS | null;
   lowFallback: number | null;
   unit: string;
+  /** Normalized unit -> factor converting a value into `unit`. */
+  unitFactors: Readonly<Record<string, number>>;
 }
 
 const LAB_ANALYTES: readonly LabAnalyte[] = [
@@ -365,6 +367,8 @@ const LAB_ANALYTES: readonly LabAnalyte[] = [
     lowKey: 'LAB_POTASSIUM_CRITICAL_LOW',
     lowFallback: ALERT_THRESHOLDS.LAB_POTASSIUM_CRITICAL_LOW,
     unit: 'mmol/L',
+    // K+ is monovalent, so mEq/L and mmol/L are numerically identical.
+    unitFactors: { 'mmol/l': 1, 'meq/l': 1 },
   },
   {
     name: 'Glucose',
@@ -374,6 +378,8 @@ const LAB_ANALYTES: readonly LabAnalyte[] = [
     lowKey: 'LAB_GLUCOSE_CRITICAL_LOW',
     lowFallback: ALERT_THRESHOLDS.LAB_GLUCOSE_CRITICAL_LOW,
     unit: 'mg/dL',
+    // Glucose molar mass 180.16 g/mol: 1 mmol/L = 18.016 mg/dL.
+    unitFactors: { 'mg/dl': 1, 'mmol/l': 18.016 },
   },
   {
     name: 'Creatinine',
@@ -383,6 +389,8 @@ const LAB_ANALYTES: readonly LabAnalyte[] = [
     lowKey: null,
     lowFallback: null,
     unit: 'mg/dL',
+    // Creatinine molar mass 113.12 g/mol: 1 mg/dL = 88.42 umol/L.
+    unitFactors: { 'mg/dl': 1, 'umol/l': 1 / 88.42 },
   },
 ] as const;
 
@@ -392,6 +400,30 @@ interface LatestLab {
   observation_datetime: string;
   value_numeric: string | null;
   units: string | null;
+}
+
+function normalizeLabUnit(units: string): string {
+  return units.trim().toLowerCase().replace(/\s+/g, '').replace(/[\u00b5\u03bc]/g, 'u');
+}
+
+/** Latest row per code arrives ordered by code; pick the newest across codes. */
+function newestLabForAnalyte(rows: readonly LatestLab[], analyte: LabAnalyte): LatestLab | undefined {
+  return rows
+    .filter((r) => analyte.loincCodes.includes(r.observation_code))
+    .reduce<LatestLab | undefined>(
+      (newest, r) =>
+        !newest || new Date(r.observation_datetime) > new Date(newest.observation_datetime) ? r : newest,
+      undefined,
+    );
+}
+
+/** Value expressed in the analyte's threshold unit, or null when not convertible. */
+function labValueInAnalyteUnit(analyte: LabAnalyte, value: number, units: string | null): number | null {
+  if (!Number.isFinite(value)) return null;
+  // The LOINC code fixes the property, so a missing unit means the canonical one.
+  if (units === null || units.trim() === '') return value;
+  const factor = analyte.unitFactors[normalizeLabUnit(units)];
+  return factor === undefined ? null : value * factor;
 }
 
 async function evaluateLabCriticalValue(patientId: string, orgId: string): Promise<void> {
@@ -430,9 +462,12 @@ async function evaluateLabCriticalValue(patientId: string, orgId: string): Promi
   }> = [];
 
   for (const analyte of LAB_ANALYTES) {
-    const latest = rows.find((r) => analyte.loincCodes.includes(r.observation_code));
+    const latest = newestLabForAnalyte(rows, analyte);
     if (!latest || latest.value_numeric === null) continue;
-    const value = Number(latest.value_numeric);
+    const value = labValueInAnalyteUnit(analyte, Number(latest.value_numeric), latest.units);
+    // An unrecognised unit is not comparable with the threshold; skipping is
+    // safer than comparing raw numbers across unit systems.
+    if (value === null) continue;
 
     if (analyte.highKey && analyte.highFallback !== null) {
       const threshold = await getNumericThreshold('ALERT_THRESHOLDS', analyte.highKey, analyte.highFallback);
@@ -457,7 +492,7 @@ async function evaluateLabCriticalValue(patientId: string, orgId: string): Promi
   if (await hasOpenAlert(patientId, ALERT_RULE_KEYS.LAB_CRITICAL_VALUE)) return;
 
   const summary = breaches
-    .map((b) => `${b.analyte} ${b.value} ${b.unit} (${b.direction === 'high' ? '≥' : '≤'} ${b.threshold})`)
+    .map((b) => `${b.analyte} ${Number(b.value.toFixed(2))} ${b.unit} (${b.direction === 'high' ? '≥' : '≤'} ${b.threshold})`)
     .join('; ');
 
   await createAlert({
@@ -574,7 +609,8 @@ export function startRulesWorker(): Worker<RulesJobData> {
   );
 
   worker.on('completed', (job) => {
-    console.info(`[rules] Job ${job.id} completed — patient ${job.data.patientId}`);
+    // No patient identifier: console output bypasses Pino PHI redaction.
+    console.info(`[rules] Job ${job.id} completed`);
   });
 
   worker.on('failed', (job, err) => {

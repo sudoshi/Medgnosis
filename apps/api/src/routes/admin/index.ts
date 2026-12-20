@@ -811,19 +811,33 @@ export default async function adminRoutes(app: FastifyInstance) {
     return { success: true, data: { persons: data, count: data.length } };
   });
 
-  app.get('/omop/conditions', async (req) => {
+  // A malformed patient_id must be rejected: falling through to `undefined`
+  // would silently widen a single-patient export to the all-patient sample.
+  function omopPatientFilter(req: FastifyRequest, reply: FastifyReply): { patientId?: number } | null {
     const { patient_id } = req.query as { patient_id?: string };
-    const data = await exportConditionsToOmop(
-      patient_id ? Number(patient_id) : undefined,
-    );
+    if (patient_id === undefined) return {};
+    const patientId = positiveInt(patient_id);
+    if (patientId === null) {
+      void reply.status(400).send({
+        success: false,
+        error: { code: 'BAD_REQUEST', message: 'patient_id must be a positive integer' },
+      });
+      return null;
+    }
+    return { patientId };
+  }
+
+  app.get('/omop/conditions', async (req, reply) => {
+    const filter = omopPatientFilter(req, reply);
+    if (!filter) return reply;
+    const data = await exportConditionsToOmop(filter.patientId);
     return { success: true, data: { conditions: data, count: data.length } };
   });
 
-  app.get('/omop/measurements', async (req) => {
-    const { patient_id } = req.query as { patient_id?: string };
-    const data = await exportMeasurementsToOmop(
-      patient_id ? Number(patient_id) : undefined,
-    );
+  app.get('/omop/measurements', async (req, reply) => {
+    const filter = omopPatientFilter(req, reply);
+    if (!filter) return reply;
+    const data = await exportMeasurementsToOmop(filter.patientId);
     return { success: true, data: { measurements: data, count: data.length } };
   });
 

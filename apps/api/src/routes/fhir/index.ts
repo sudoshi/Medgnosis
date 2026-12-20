@@ -116,6 +116,7 @@ export default async function fhirRoutes(app: FastifyInstance) {
       JOIN phm_edw.condition c ON c.condition_id = cd.condition_id
       JOIN phm_edw.patient p ON p.patient_id = cd.patient_id
       WHERE p.active_ind = 'Y'
+        AND cd.active_ind = 'Y'
         ${patientId ? sql`AND cd.patient_id = ${patientId}::int` : sql``}
         ${scope.scoped ? sql`AND p.pcp_provider_id = ${scope.providerId!}` : sql``}
       LIMIT ${patientId ? 500 : 100}
@@ -130,19 +131,34 @@ export default async function fhirRoutes(app: FastifyInstance) {
   app.get('/Observation', { preHandler: [app.authenticate] }, async (req, reply) => {
     const { patient } = req.query as { patient?: string };
     const patientId = patientIdFromReference(patient);
-    if (patientId && !(await requirePatientAccess(req, reply, patientId, 'fhir'))) return undefined;
+    // A date-ordered search across the ~1B-row observation table has no usable
+    // index; only patient-anchored searches (as US Core requires) are served.
+    if (!patientId) {
+      return reply.status(400).send({
+        resourceType: 'OperationOutcome',
+        issue: [{
+          severity: 'error',
+          code: 'too-costly',
+          diagnostics: 'Observation search requires a patient parameter',
+        }],
+      });
+    }
+    if (!(await requirePatientAccess(req, reply, patientId, 'fhir'))) return undefined;
 
     const scope = getActorScope(req);
+    // o.active_ind excludes withdrawn results and enables the partial
+    // (patient_id, observation_datetime) index.
     const obs = await sql`
       SELECT o.observation_id, o.observation_desc, o.observation_code,
              o.value_numeric, o.value_text, o.units, o.observation_datetime, o.patient_id
       FROM phm_edw.observation o
       JOIN phm_edw.patient p ON p.patient_id = o.patient_id
       WHERE p.active_ind = 'Y'
-        ${patientId ? sql`AND o.patient_id = ${patientId}::int` : sql``}
+        AND o.active_ind = 'Y'
+        AND o.patient_id = ${patientId}::int
         ${scope.scoped ? sql`AND p.pcp_provider_id = ${scope.providerId!}` : sql``}
       ORDER BY o.observation_datetime DESC
-      LIMIT ${patientId ? 50 : 100}
+      LIMIT 50
     `;
     const resources = obs.map((o) =>
       mapObservationToFHIR(o, String(o.patient_id)),
@@ -164,6 +180,7 @@ export default async function fhirRoutes(app: FastifyInstance) {
       JOIN phm_edw.medication m ON m.medication_id = mo.medication_id
       JOIN phm_edw.patient p ON p.patient_id = mo.patient_id
       WHERE p.active_ind = 'Y'
+        AND mo.active_ind = 'Y'
         ${patientId ? sql`AND mo.patient_id = ${patientId}::int` : sql``}
         ${scope.scoped ? sql`AND p.pcp_provider_id = ${scope.providerId!}` : sql``}
       LIMIT ${patientId ? 500 : 100}
@@ -200,12 +217,14 @@ export default async function fhirRoutes(app: FastifyInstance) {
           FROM phm_edw.condition_diagnosis cd
           JOIN phm_edw.condition c ON c.condition_id = cd.condition_id
           WHERE cd.patient_id = ${id}
+            AND cd.active_ind = 'Y'
         `,
         sql`
           SELECT o.observation_id, o.observation_desc, o.observation_code,
                  o.value_numeric, o.value_text, o.units, o.observation_datetime, o.patient_id
           FROM phm_edw.observation o
           WHERE o.patient_id = ${id}
+            AND o.active_ind = 'Y'
           ORDER BY o.observation_datetime DESC LIMIT 50
         `,
         sql`
@@ -214,6 +233,7 @@ export default async function fhirRoutes(app: FastifyInstance) {
           FROM phm_edw.medication_order mo
           JOIN phm_edw.medication m ON m.medication_id = mo.medication_id
           WHERE mo.patient_id = ${id}
+            AND mo.active_ind = 'Y'
         `,
       ]);
 

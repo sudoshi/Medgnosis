@@ -221,6 +221,69 @@ describe('RULE-010 evaluateLabCriticalValue', () => {
     expect(r.insertCalls.length).toBe(0);
     expect(r.updateCalls.length).toBe(1);
   });
+
+  function lab(code: string, datetime: string, value: string, units: string | null) {
+    return { observation_id: 60, observation_code: code, observation_datetime: datetime, value_numeric: value, units };
+  }
+
+  function insertedAlertBody(): string {
+    const call = mockSql.mock.calls.find(([strings]) =>
+      (strings as TemplateStringsArray).join(' ').includes('INSERT INTO clinical_alerts'),
+    );
+    expect(call).toBeDefined();
+    return (call!.slice(1) as unknown[]).filter((v): v is string => typeof v === 'string').join(' | ');
+  }
+
+  it('uses the newest result across all codes of an analyte, not the first code', async () => {
+    // SQL returns the latest row per code ordered by code, so an older normal
+    // 2339-0 glucose must not mask a newer critical 2345-7 glucose.
+    const r = use({
+      labs: [
+        lab('2339-0', '2026-06-20T08:00:00Z', '110', 'mg/dL'),
+        lab('2345-7', '2026-06-25T08:00:00Z', '450', 'mg/dL'),
+      ],
+    });
+    await evaluateLabCriticalValue('200', '1');
+
+    expect(r.insertCalls.length).toBe(1);
+  });
+
+  it('converts glucose reported in mmol/L before comparing with mg/dL thresholds', async () => {
+    const r = use({ labs: [lab('2345-7', '2026-06-25T08:00:00Z', '2.5', 'mmol/L')] });
+    await evaluateLabCriticalValue('200', '1');
+
+    // 2.5 mmol/L ≈ 45 mg/dL → critical hypoglycemia (≤ 50 mg/dL)
+    expect(r.insertCalls.length).toBe(1);
+    expect(insertedAlertBody()).toContain('Glucose 45.04 mg/dL');
+  });
+
+  it('does not alert on a normal glucose reported in mmol/L', async () => {
+    const r = use({ labs: [lab('2345-7', '2026-06-25T08:00:00Z', '7.0', 'mmol/L')] });
+    await evaluateLabCriticalValue('200', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+  });
+
+  it('does not alert on a normal creatinine reported in µmol/L', async () => {
+    const r = use({ labs: [lab('2160-0', '2026-06-25T08:00:00Z', '88', 'umol/L')] });
+    await evaluateLabCriticalValue('200', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+  });
+
+  it('skips a result whose unit cannot be converted rather than comparing raw numbers', async () => {
+    const r = use({ labs: [lab('2345-7', '2026-06-25T08:00:00Z', '0.3', 'g/L')] });
+    await evaluateLabCriticalValue('200', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+  });
+
+  it('compares unrounded values at the threshold boundary', async () => {
+    const r = use({ labs: [lab('2823-3', '2026-06-25T08:00:00Z', '5.96', 'mEq/L')] });
+    await evaluateLabCriticalValue('200', '1');
+
+    expect(r.insertCalls.length).toBe(0); // 5.96 < 6.0 mmol/L
+  });
 });
 
 // ---------------------------------------------------------------------------

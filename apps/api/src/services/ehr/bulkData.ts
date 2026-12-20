@@ -1115,7 +1115,11 @@ export async function importBulkExportJob(
       })
     : null;
 
-  const errorCount = resourcesFailed + (edwHydration?.resourcesFailed ?? 0);
+  // Deleted-output failures count too: otherwise the run "succeeds" while
+  // withdrawn EHR resources remain active in the EDW.
+  const errorCount = resourcesFailed
+    + (edwHydration?.resourcesFailed ?? 0)
+    + (deletions?.errorCount ?? 0);
   const metadata = {
     bulkJobId: input.job.id,
     bulkImport: {

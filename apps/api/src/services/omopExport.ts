@@ -116,12 +116,14 @@ export async function exportConditionsToOmop(
         FROM phm_edw.condition_diagnosis cd
         JOIN phm_edw.condition c ON c.condition_id = cd.condition_id
         WHERE cd.patient_id = ${patientId}
+          AND cd.active_ind = 'Y'
       `
     : await sql`
         SELECT cd.condition_diagnosis_id, cd.patient_id, c.condition_name, c.condition_code,
                cd.onset_date, cd.resolution_date, cd.diagnosis_status
         FROM phm_edw.condition_diagnosis cd
         JOIN phm_edw.condition c ON c.condition_id = cd.condition_id
+        WHERE cd.active_ind = 'Y'
         LIMIT 5000
       `;
 
@@ -147,12 +149,18 @@ export async function exportMeasurementsToOmop(
     ? await sql`
         SELECT observation_id, patient_id, observation_desc, observation_code,
                value_numeric, value_text, units, observation_datetime
-        FROM phm_edw.observation WHERE patient_id = ${patientId}
+        FROM phm_edw.observation
+        WHERE patient_id = ${patientId}
+          AND active_ind = 'Y'
+        ORDER BY observation_datetime DESC
+        LIMIT 5000
       `
     : await sql`
         SELECT observation_id, patient_id, observation_desc, observation_code,
                value_numeric, value_text, units, observation_datetime
-        FROM phm_edw.observation LIMIT 5000
+        FROM phm_edw.observation
+        WHERE active_ind = 'Y'
+        LIMIT 5000
       `;
 
   return obs.map((o) => ({

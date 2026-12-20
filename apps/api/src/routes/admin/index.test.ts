@@ -719,6 +719,46 @@ describe('admin OMOP cohort route', () => {
   });
 });
 
+describe('admin OMOP patient export routes', () => {
+  it.each([
+    ['measurements', 'abc'],
+    ['measurements', '12abc'],
+    ['measurements', '0'],
+    ['conditions', 'abc'],
+    ['conditions', '-4'],
+  ])('rejects a malformed patient_id on /omop/%s (%s) instead of exporting every patient', async (resource, patientId) => {
+    const omop = await import('../../services/omopExport.js');
+    const exporter = resource === 'measurements' ? omop.exportMeasurementsToOmop : omop.exportConditionsToOmop;
+    vi.mocked(exporter).mockReset();
+    const app = await buildApp();
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/admin/omop/${resource}?patient_id=${encodeURIComponent(patientId)}`,
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({
+      success: false,
+      error: { code: 'BAD_REQUEST', message: 'patient_id must be a positive integer' },
+    });
+    expect(exporter).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('passes a valid patient_id through to the measurement export', async () => {
+    const omop = await import('../../services/omopExport.js');
+    vi.mocked(omop.exportMeasurementsToOmop).mockReset().mockResolvedValue([]);
+    const app = await buildApp();
+
+    const res = await app.inject({ method: 'GET', url: '/api/admin/omop/measurements?patient_id=42' });
+
+    expect(res.statusCode).toBe(200);
+    expect(omop.exportMeasurementsToOmop).toHaveBeenCalledWith(42);
+    await app.close();
+  });
+});
+
 describe('admin authentication provider routes', () => {
   it('rejects normal admins from auth provider listing before querying settings', async () => {
     const app = await buildApp(ADMIN_USER);

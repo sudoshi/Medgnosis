@@ -1117,6 +1117,86 @@ describe('importBulkExportJob', () => {
     expect(sqlText).toContain('INSERT INTO phm_edw.ehr_bulk_import_file');
   });
 
+  it('fails the ingest run when a deleted-output file cannot be processed', async () => {
+    // Otherwise the run reports success while withdrawn EHR resources stay
+    // active in the EDW and keep surfacing in clinical reads.
+    const deletionManifest = {
+      ...manifest,
+      output: [manifest.output[0]!],
+      deleted: [{ type: 'Bundle', url: 'https://ehr.example.test/bulk/deleted.ndjson' }],
+    };
+    const patient = JSON.stringify({ resourceType: 'Patient', id: 'pat-1', gender: 'female' });
+    const fetchMock = vi.fn<FetchLike>()
+      .mockResolvedValueOnce(new Response(`${patient}\n`, {
+        status: 200,
+        headers: { 'content-type': 'application/fhir+ndjson' },
+      }))
+      .mockResolvedValueOnce(new Response('unavailable', { status: 503 }));
+    const failIngestRun = vi.fn().mockResolvedValue({ ...bulkIngestRun, status: 'failed' });
+    const finishIngestRun = vi.fn();
+    const softDeleteByCrosswalk = vi.fn(async () => true);
+    mockSql.mockImplementation((strings: TemplateStringsArray) => {
+      const text = strings.join('');
+      if (text.includes('UPDATE phm_edw.ehr_bulk_job')) {
+        return Promise.resolve([bulkJobRow({
+          status: 'completed',
+          manifest: deletionManifest,
+          output_files: deletionManifest.output,
+          ingest_run_id: bulkIngestRun.id,
+        })]);
+      }
+      if (text.includes('INSERT INTO phm_edw.ehr_bulk_import_file') || text.includes("SET status = 'completed'")) {
+        return Promise.resolve([{ id: '00000000-0000-4000-8000-000000000086' }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    await importBulkExportJob({
+      tenant,
+      job: {
+        ...bulkJobRow({ status: 'completed', manifest: deletionManifest, output_files: deletionManifest.output }),
+        id: jobId,
+        orgId: 7,
+        ehrTenantId: 42,
+        ingestRunId: null,
+        exportLevel: 'group',
+        groupId: 'group-1',
+        patientId: null,
+        resourceTypes: ['Patient'],
+        typeFilters: [],
+        requestUrl: deletionManifest.request,
+        statusUrl: 'https://ehr.example.test/bulk/status/abc',
+        outputFiles: deletionManifest.output,
+        retryAfterSeconds: null,
+        pollCount: 2,
+        metadata: {},
+        createdAt: '2026-06-17 12:00:00+00',
+        updatedAt: '2026-06-17 12:05:00+00',
+      },
+      manifest: deletionManifest,
+      token,
+      fetchImpl: fetchMock,
+      startIngestRun: vi.fn().mockResolvedValue(bulkIngestRun),
+      stageFhirResource: vi.fn().mockResolvedValue({ id: 1001 }),
+      drainStagedRunToEdw: vi.fn().mockResolvedValue(bulkEdwHydration),
+      softDeleteByCrosswalk,
+      finishIngestRun,
+      failIngestRun,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('https://ehr.example.test/bulk/deleted.ndjson', expect.anything());
+    expect(softDeleteByCrosswalk).not.toHaveBeenCalled();
+    expect(finishIngestRun).not.toHaveBeenCalled();
+    expect(failIngestRun).toHaveBeenCalledWith(expect.objectContaining({
+      errorCount: 1,
+      metadata: expect.objectContaining({
+        bulkImport: expect.objectContaining({
+          deletions: expect.objectContaining({ errorCount: 1, filesProcessed: 0 }),
+        }),
+      }),
+    }));
+  });
+
   it('validates Bulk output checksum and size before completing the file ledger', async () => {
     const patient = JSON.stringify({
       resourceType: 'Patient',
