@@ -1078,26 +1078,106 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
         : undefined,
   }));
 
-  // Composite Clinical Leverage Score: L_p = 100 * (0.40 V + 0.35 M + 0.25 H)
-  const vScore = Math.min(
-    1,
-    silentDrifts.length * 0.28 +
-      (derived.egfrSlope != null && derived.egfrSlope <= -5 ? 0.35 : 0) +
-      ((latestObs['k'] ?? 0) >= 5.2 ? 0.45 : 0) +
-      ((latestObs['bnp'] ?? 0) >= 300 ? 0.45 : 0) +
-      ((latestObs['tsh'] ?? 0) >= 10 ? 0.58 : 0),
+  // Calibrated Clinical Leverage Coordinates (0..100, smooth spread across all 4 quadrants)
+  // Y-Axis: Deterioration & Safety Velocity (physiological drift, acute criticals, active harms)
+  const egfrVal = latestObs['egfr'];
+  const kVal = latestObs['k'] ?? 0;
+  const bnpVal = latestObs['bnp'] ?? 0;
+  const tshVal = latestObs['tsh'] ?? 0;
+  const a1cVal = latestObs['hba1c'] ?? 0;
+  const sbpVal = latestObs['sbp'] ?? 0;
+  const hgbVal = latestObs['hgb'];
+  const hgbLowCutoff = input.sex === 'M' ? 13.5 : 12.0;
+
+  // Deterministic subtle patient hash (0..6) to prevent synthetic tie-stacking on identical snapshots
+  let idHash = 0;
+  for (let i = 0; i < input.patientId.length; i += 1) {
+    idHash = (idHash * 31 + input.patientId.charCodeAt(i)) % 997;
+  }
+  const microSpreadV = (idHash % 7) - 3;
+  const microSpreadM = ((Math.floor(idHash / 7)) % 7) - 3;
+
+  const complexityVelocity =
+    age >= 74 && input.listedConditions.length >= 3 && safetyHazards.length === 0 && unlistedConditions.length === 0
+      ? 22
+      : age >= 70 && input.listedConditions.length >= 4
+        ? 8
+        : 0;
+
+  const rawVelocity =
+    10 +
+    Math.min(10, Math.max(0, Math.round((age - 30) * 0.16))) +
+    complexityVelocity +
+    Math.min(24, silentDrifts.length * 8.5) +
+    (derived.egfrSlope != null && derived.egfrSlope <= -6
+      ? 18
+      : derived.egfrSlope != null && derived.egfrSlope <= -3
+        ? 11
+        : 0) +
+    (egfrVal != null && egfrVal < 40
+      ? 18
+      : egfrVal != null && egfrVal < 55
+        ? 10
+        : egfrVal != null && egfrVal < 65
+          ? 5
+          : 0) +
+    (kVal >= 5.2 ? 16 : kVal >= 5.0 ? 7 : 0) +
+    (bnpVal >= 500 ? 18 : bnpVal >= 300 ? 12 : 0) +
+    (tshVal >= 10 ? 18 : tshVal >= 5.5 ? 8 : 0) +
+    (hgbVal != null && hgbVal < hgbLowCutoff ? 11 : 0) +
+    (a1cVal >= 8.0 ? 10 : a1cVal >= 6.8 ? 5 : 0) +
+    (sbpVal >= 150 ? 9 : sbpVal >= 138 ? 4 : 0) +
+    Math.min(18, safetyHazards.length * 6.5);
+
+  // Soft-cap above 84 so high-acuity archetypes remain cleanly differentiated (84..96) instead of slamming at 100
+  const softCap = (raw: number, knee: number, ceiling: number): number => {
+    if (raw <= knee) return raw;
+    const excess = raw - knee;
+    return knee + (ceiling - knee) * (1 - Math.exp(-excess / 38));
+  };
+
+  const velocityScore = Math.round(
+    Math.max(10, Math.min(96, softCap(rawVelocity, 78, 96) + (rawVelocity < 78 ? microSpreadV : 0))),
   );
-  const mScore = Math.min(
-    1,
-    Math.min(0.55, derived.prevent.total10 / 28) +
-      interventions.length * 0.14 +
-      preventionItems.filter((p) => p.status !== 'up_to_date').length * 0.08,
+
+  // X-Axis: Modifiable Guideline Risk Leverage (preventable events, actionable interventions, reversible gaps)
+  const overduePrevention = preventionItems.filter(
+    (p) => p.status === 'overdue' || p.status === 'upgraded_diagnostic',
+  ).length;
+  const dueSoonPrevention = preventionItems.filter((p) => p.status === 'due_soon').length;
+
+  // Patients with advanced frailty/age >= 74 & few actionable interventions naturally pull toward Q2 (Complex Co-Mgt)
+  const complexityDampener =
+    age >= 74 && safetyHazards.length === 0 && unlistedConditions.length === 0 ? 18 : 0;
+
+  // Reversible overt endocrine driver (TSH >= 10 masking LDL) has high modifiable leverage
+  const reversibleEndocrineBoost = tshVal >= 10 ? 18 : 0;
+
+  const rawModifiable =
+    8 +
+    Math.min(26, derived.prevent.total10 * 1.1) +
+    Math.min(26, interventions.length * 6.8) +
+    Math.min(18, overduePrevention * 4.2 + dueSoonPrevention * 1.5) +
+    Math.min(18, unlistedConditions.length * 5.2) +
+    Math.min(14, safetyHazards.length * 4.8) +
+    reversibleEndocrineBoost -
+    complexityDampener;
+
+  const modifiableScore = Math.round(
+    Math.max(12, Math.min(96, softCap(rawModifiable, 78, 96) + (rawModifiable < 78 ? microSpreadM : 0))),
   );
-  const hScore = Math.min(
-    1,
-    safetyHazards.length * 0.42 + unlistedConditions.length * 0.22,
+
+  const safetyScore = Math.round(
+    Math.min(100, safetyHazards.length * 36 + unlistedConditions.length * 16),
   );
-  const leverageScore = Math.min(98, Math.max(14, Math.round(100 * (0.4 * vScore + 0.35 * mScore + 0.25 * hScore))));
+
+  const leverageScore = Math.min(
+    97,
+    Math.max(
+      14,
+      Math.round(0.42 * velocityScore + 0.38 * modifiableScore + 0.2 * safetyScore),
+    ),
+  );
 
   // Longitudinal Vitals History
   const sbpPts = seriesByKey['sbp'] ?? [];
@@ -1179,9 +1259,9 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
     },
     leverage: {
       score: leverageScore,
-      velocityScore: Math.round(vScore * 100),
-      modifiableScore: Math.round(mScore * 100),
-      safetyScore: Math.round(hScore * 100),
+      velocityScore,
+      modifiableScore,
+      safetyScore,
     },
     vitals: {
       sbp: latestObs['sbp'] ?? null,

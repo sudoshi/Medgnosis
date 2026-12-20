@@ -123,7 +123,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-void overflow-hidden">
+    <div className="flex flex-col h-screen aetheris-canvas overflow-hidden p-2.5 gap-2.5">
       {/* Skip link for keyboard & screen-reader users */}
       <a
         href="#main-content"
@@ -335,18 +335,18 @@ export function AppShell() {
       {/* ══════════════════════════════════════════════════════════════════
           MAIN WORKSPACE FRAME: PRIORITY LEFT RAIL + FOCUSED CLINICAL CANVAS
           ══════════════════════════════════════════════════════════════════ */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden gap-2.5">
         <ClinicalNavRail
           mode={shellMode}
           onRequestLogout={() => setConfirmLogout(true)}
         />
 
         <main
-          className="flex-1 overflow-y-auto bg-void scrollbar-thin focus:outline-none min-w-0"
+          className="flex-1 overflow-y-auto scrollbar-thin focus:outline-none min-w-0 pr-0.5"
           id="main-content"
           tabIndex={-1}
         >
-          <div className="p-3.5 max-w-[1920px] mx-auto">
+          <div className="max-w-[1920px] mx-auto h-full">
             <Outlet />
           </div>
         </main>

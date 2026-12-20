@@ -180,16 +180,31 @@
     white-space: nowrap;
   }
 
-  /* ── Persistent Top Two-Tier Ribbon & Switchers ─────────────────────────── */
+  /* ── Subtle Aetheris Dual-Radial Atmospheric Canvas ─────────────────────── */
+  .aetheris-canvas {
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(ellipse 68% 44% at 14% -6%, rgba(56, 189, 248, 0.075) 0%, transparent 65%),
+      radial-gradient(ellipse 56% 40% at 88% 106%, rgba(46, 230, 166, 0.05) 0%, transparent 65%);
+  }
+
+  [data-theme="light"] .aetheris-canvas {
+    background-image:
+      radial-gradient(ellipse 68% 44% at 14% -6%, rgba(2, 132, 199, 0.055) 0%, transparent 65%),
+      radial-gradient(ellipse 56% 40% at 88% 106%, rgba(5, 150, 105, 0.04) 0%, transparent 65%);
+  }
+
+  /* ── Persistent Top Two-Tier Ribbon & Switchers (Floating Sculpted Island) */
   .tier-nav-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     padding: 7px 12px;
+    border-radius: var(--neo-radius-md);
     background: var(--bg-surface);
-    border-bottom: 1px solid var(--border-subtle);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neo-raised);
     flex-shrink: 0;
     z-index: 20;
   }
@@ -244,11 +259,12 @@
     box-shadow: var(--neo-raised-sm);
   }
 
-  /* ── Ultra-Narrow Priority-Ordered Left Navigation Rail ─────────────────── */
+  /* ── Ultra-Narrow Priority-Ordered Left Navigation Rail (Floating Island) ─ */
   .left-nav-rail {
     background: var(--bg-surface);
-    border-right: 1px solid var(--border-subtle);
-    box-shadow: 4px 0 14px rgba(0, 0, 0, 0.12);
+    border-radius: var(--neo-radius-md);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neo-raised);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -257,6 +273,179 @@
     transition: width var(--dur-med) var(--ease-instrument);
     overflow-x: hidden;
     overflow-y: auto;
+  }
+
+  /* ── Aetheris Archetype Quick-Jump Pills ────────────────────────────────── */
+  .archetype-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3.5px 9px;
+    border-radius: 999px;
+    background: var(--bg-well);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all var(--dur-fast) var(--ease-instrument);
+  }
+
+  .archetype-pill:hover {
+    border-color: var(--sig-info-glow);
+    color: var(--text-primary);
+    background: var(--bg-surface-elevated);
+    transform: translateY(-1px);
+  }
+
+  /* ── Executive KPI Well Cards (Panel Command Header) ────────────────────── */
+  .pop-kpi-card {
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+  }
+
+  .pop-kpi-lbl {
+    font-size: 9.5px;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pop-kpi-val {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.1;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pop-kpi-sub {
+    font-size: 10px;
+    color: var(--text-secondary);
+    line-height: 1.25;
+  }
+
+  /* ── Luminous Active Harm Cluster Strip (Zero-Click Hover Filter) ───────── */
+  .harm-card {
+    padding: 10px 12px;
+    border-radius: var(--neo-radius-sm);
+    background: linear-gradient(135deg, var(--sig-critical-soft), var(--bg-surface-elevated));
+    border: 1px solid var(--sig-critical-glow);
+    box-shadow: var(--neo-raised-sm);
+    cursor: pointer;
+    text-align: left;
+    transition: all var(--dur-fast) var(--ease-instrument);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .harm-card.tone-caution {
+    background: linear-gradient(135deg, var(--sig-caution-soft), var(--bg-surface-elevated));
+    border-color: var(--sig-caution-glow);
+  }
+
+  .harm-card:hover,
+  .harm-card.is-lens-active {
+    transform: translateY(-1.5px);
+    border-color: var(--sig-critical);
+    box-shadow: var(--neo-raised-hover), 0 0 18px var(--sig-critical-glow);
+  }
+
+  .harm-card.tone-caution:hover,
+  .harm-card.tone-caution.is-lens-active {
+    border-color: var(--sig-caution);
+    box-shadow: var(--neo-raised-hover), 0 0 18px var(--sig-caution-glow);
+  }
+
+  .harm-card.is-cleared {
+    background: linear-gradient(135deg, var(--sig-optimal-soft), var(--bg-surface-elevated));
+    border-color: var(--sig-optimal-glow);
+  }
+
+  .harm-card.is-cleared:hover {
+    border-color: var(--sig-optimal);
+    box-shadow: var(--neo-raised-hover), 0 0 16px var(--sig-optimal-glow);
+  }
+
+  /* ── Sculpted Actionable Queue Row & Recessed Leverage Dial ─────────────── */
+  .queue-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neo-raised-sm);
+    cursor: pointer;
+    text-align: left;
+    transition: all var(--dur-fast) var(--ease-instrument);
+  }
+
+  .queue-row:hover,
+  .queue-row.is-hovered {
+    border-color: var(--sig-info-glow);
+    background: var(--bg-surface-hover);
+    transform: translateX(2px);
+  }
+
+  .queue-row.has-drilldown {
+    border-left: 3px solid var(--sig-critical);
+  }
+
+  .leverage-dial {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--bg-well);
+    box-shadow: var(--neo-inset);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .leverage-dial .lv-num {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .leverage-dial .lv-lbl {
+    font-size: 7.5px;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ── Live Hover Telemetry Preview Bar Inside Matrix Card ────────────────── */
+  .matrix-hover-card {
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
   }
 
   .rail-band-label {
@@ -394,11 +583,12 @@
     justify-content: space-between;
     gap: 10px;
     padding: 8px 14px;
+    border-radius: var(--neo-radius-md);
     background: var(--bg-glass-strong);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid var(--border-medium);
-    box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--border-medium);
+    box-shadow: var(--neo-raised);
   }
 
   .staging-drawer {

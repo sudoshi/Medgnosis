@@ -333,7 +333,7 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
     <aside
       className={[
         'left-nav-rail scrollbar-thin',
-        railCollapsed ? 'w-[56px]' : 'w-[188px]',
+        railCollapsed ? 'w-[56px]' : 'w-[198px]',
       ].join(' ')}
       aria-label="Clinical Priority Navigation"
     >

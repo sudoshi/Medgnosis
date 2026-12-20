@@ -80,18 +80,32 @@ export async function getPanelCommandFromDb(
       LIMIT 8
     `.catch(() => []),
 
-    // Pull top real panel patients with open care gaps using fast bounded sample
-    sql<Array<{ patient_id: number; gap_count: number }>>`
-      SELECT cg.patient_id, COUNT(*)::int AS gap_count
-      FROM phm_edw.care_gap cg
-      JOIN phm_edw.patient p ON p.patient_id = cg.patient_id AND p.active_ind = 'Y'
-      WHERE cg.active_ind = 'Y'
-        AND cg.gap_status = 'open'
-        AND p.mrn NOT LIKE 'SYN-AETH-%'
-        ${scoped ? sql`AND p.pcp_provider_id = ${providerId!}` : sql``}
-      GROUP BY cg.patient_id
-      ORDER BY gap_count DESC
-      LIMIT 12
+    // Pull a stratified cross-section of real panel patients across all 4 clinical quadrants:
+    // High-gap (Q1/Q4), moderate-gap (Q4), older/complex low-gap (Q2), and stable routine (Q3).
+    sql<Array<{ patient_id: number; stratum: string }>>`
+      WITH scoped_patients AS (
+        SELECT p.patient_id,
+               EXTRACT(YEAR FROM age(CURRENT_DATE, p.date_of_birth))::int AS age_yrs,
+               COALESCE(g.gap_count, 0)::int AS gap_count
+        FROM phm_edw.patient p
+        LEFT JOIN (
+          SELECT patient_id, COUNT(*)::int AS gap_count
+          FROM phm_edw.care_gap
+          WHERE active_ind = 'Y' AND gap_status = 'open'
+          GROUP BY patient_id
+        ) g ON g.patient_id = p.patient_id
+        WHERE p.active_ind = 'Y'
+          AND p.mrn NOT LIKE 'SYN-AETH-%'
+          ${scoped ? sql`AND p.pcp_provider_id = ${providerId!}` : sql``}
+        LIMIT 800
+      )
+      (SELECT patient_id, 'high' AS stratum FROM scoped_patients WHERE gap_count >= 3 ORDER BY gap_count DESC, patient_id ASC LIMIT 8)
+      UNION ALL
+      (SELECT patient_id, 'batch' AS stratum FROM scoped_patients WHERE gap_count BETWEEN 1 AND 3 AND age_yrs BETWEEN 45 AND 69 ORDER BY gap_count DESC, patient_id ASC LIMIT 8)
+      UNION ALL
+      (SELECT patient_id, 'complex' AS stratum FROM scoped_patients WHERE gap_count <= 1 AND age_yrs >= 74 ORDER BY age_yrs DESC, patient_id ASC LIMIT 5)
+      UNION ALL
+      (SELECT patient_id, 'stable' AS stratum FROM scoped_patients WHERE gap_count = 0 AND age_yrs BETWEEN 30 AND 64 ORDER BY patient_id ASC LIMIT 6)
     `.catch(() => []),
 
     sql<Array<{ cnt: number }>>`
@@ -125,11 +139,11 @@ export async function getPanelCommandFromDb(
   const gapsTotal = Math.max(1, Number(dash?.gaps_total ?? gapsOpen + Number(dash?.gaps_closed ?? 1)));
   const compliancePct = Math.round(((gapsTotal - gapsOpen) / gapsTotal) * 100);
 
-  // 2. Evaluate the 4 archetypes + up to 16 real panel patients via Layer 2 Deterministic Engine
+  // 2. Evaluate the 4 archetypes + up to 26 stratified real panel patients via Layer 2 Deterministic Engine
   const candidateIds = Array.from(
     new Set([
       ...archetypeRows.map((r) => r.patient_id),
-      ...recentPanelRows.slice(0, 16).map((r) => r.patient_id),
+      ...recentPanelRows.slice(0, 26).map((r) => r.patient_id),
     ]),
   );
 
@@ -150,6 +164,43 @@ export async function getPanelCommandFromDb(
         (ev.preventionItems.find((p) => p.status !== 'up_to_date')?.title ??
           'Routine longitudinal monitoring');
 
+      const nextAction =
+        ev.interventions[0]?.title ??
+        ev.unlistedConditions[0]?.recommendedAction ??
+        ev.preventionItems.find((p) => p.status === 'overdue' || p.status === 'upgraded_diagnostic')
+          ?.recommendedOrder ??
+        'Annual wellness & lab recall';
+
+      const compactDrift = ev.silentDrifts[0]
+        ? `${ev.silentDrifts[0].analyte.toUpperCase()} ${ev.silentDrifts[0].delta > 0 ? '+' : ''}${ev.silentDrifts[0].delta}`
+        : null;
+      const velocityTag =
+        compactDrift ??
+        (ev.derived.egfrSlope != null && ev.derived.egfrSlope <= -3
+          ? `eGFR ${ev.derived.egfrSlope}/yr`
+          : ev.derived.kdigo && ev.derived.kdigo.code !== 'G1A1'
+            ? `KDIGO ${ev.derived.kdigo.code}`
+            : `PREVENT ${ev.derived.prevent.total10}%`);
+
+      const owner =
+        ev.safetyHazards[0]?.owner ??
+        (ev.patient.cadence === 'today'
+          ? 'PCP Today'
+          : ev.leverage.modifiableScore >= 50 && ev.leverage.velocityScore < 50
+            ? 'RN Standing'
+            : ev.leverage.velocityScore >= 50 && ev.leverage.modifiableScore < 50
+              ? 'Specialty Co-Mgt'
+              : 'Routine Recall');
+
+      const tier: CockpitLeverageNode['tier'] =
+        ev.leverage.modifiableScore >= 50 && ev.leverage.velocityScore >= 50
+          ? 'urgent'
+          : ev.leverage.modifiableScore >= 50
+            ? 'batch'
+            : ev.leverage.velocityScore >= 50
+              ? 'complex'
+              : 'stable';
+
       return {
         patientId: ev.patient.id,
         slug: ev.patient.slug,
@@ -167,6 +218,10 @@ export async function getPanelCommandFromDb(
         prevent10Yr: ev.derived.prevent.total10,
         kdigoCode: ev.derived.kdigo?.code ?? 'G1A1',
         headline: topHeadline,
+        nextAction,
+        velocityTag,
+        owner,
+        tier,
         harmClusterIds: harmIds,
         conditionIds: condIds,
         isArchetype: archetypeIdSet.has(ev.patient.id),

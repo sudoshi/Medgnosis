@@ -322,6 +322,10 @@ export interface CockpitLeverageNode {
   prevent10Yr: number;
   kdigoCode: string;
   headline: string;
+  nextAction?: string;
+  velocityTag?: string;
+  owner?: string;
+  tier?: 'urgent' | 'batch' | 'complex' | 'stable';
   harmClusterIds: string[];
   conditionIds: string[];
   isArchetype: boolean;
