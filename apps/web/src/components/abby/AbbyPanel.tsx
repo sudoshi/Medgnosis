@@ -70,6 +70,7 @@ import { useToast, useUiStore } from '../../stores/ui.js';
 import { useAbbyStore, type AbbyMessageItem } from '../../stores/abby.js';
 import { AbbyMarkdown } from './AbbyMarkdown.js';
 import type { AdminTab } from '../../pages/admin/helpers.js';
+import { matchAdminNavItem, resolveAdminRouteFromLegacy } from '../../pages/admin/navRegistry.js';
 
 interface SlashCommandItem {
   cmd: string;
@@ -239,13 +240,14 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
       return `Patient · ${cockpit.activePatientLabel || `#${routePatientId}`} · ${cockpit.patientSection.replace('pt-', '')}`;
     }
     if (workspace === 'admin') {
-      return `Admin Console · ${abby.activeAdminTab}`;
+      const item = matchAdminNavItem(location.pathname);
+      return `Admin Console · ${item.shortLabel}`;
     }
     if (workspace === 'panel') {
       return `Panel Command · ${cockpit.panelSection.replace('pop-', '')}`;
     }
     return `Workspace · ${location.pathname}`;
-  }, [workspace, cockpit.activePatientLabel, cockpit.patientSection, cockpit.panelSection, routePatientId, abby.activeAdminTab, location.pathname]);
+  }, [workspace, cockpit.activePatientLabel, cockpit.patientSection, cockpit.panelSection, routePatientId, location.pathname]);
 
   // Role + Workspace dynamic quick starter prompts
   const starterPrompts = useMemo(() => {
@@ -364,7 +366,8 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
           case 'open_admin_tab':
             if (admin && a.target) {
               abby.setActiveAdminTab(a.target as AdminTab);
-              if (location.pathname !== '/admin') navigate('/admin');
+              const nextPath = resolveAdminRouteFromLegacy(a.target);
+              if (location.pathname !== nextPath) navigate(nextPath);
             }
             break;
           case 'stage_patient_condition':

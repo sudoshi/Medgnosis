@@ -85,6 +85,10 @@ export const WORKER_REGISTRY: readonly WorkerRegistration[] = [
     start: async () => (await import('./workers/mpi-feed.js')).startMpiFeedWorker(),
   },
   {
+    name: 'etl-pipeline',
+    start: async () => (await import('./workers/etl-pipeline.js')).startEtlPipelineWorker(),
+  },
+  {
     name: 'nightly-scheduler',
     start: async () => (await import('./workers/nightly-scheduler.js')).startNightlyScheduler(),
   },

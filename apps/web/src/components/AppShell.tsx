@@ -28,6 +28,7 @@ import { useThemeStore } from '../stores/theme.js';
 import { useCockpitStore } from '../stores/cockpit.js';
 import { useAbbyStore } from '../stores/abby.js';
 import { useCockpitArchetypes } from '../hooks/useCockpit.js';
+import { useAdminCommandSummary } from '../hooks/useAdminCommandSummary.js';
 import { api } from '../services/api.js';
 import { ConfirmModal } from './ConfirmModal.js';
 import { ClinicalNavRail, type ShellMode } from './cockpit/ClinicalNavRail.js';
@@ -168,11 +169,16 @@ export function AppShell() {
   // Determine current shell mode from route
   const isPanelRoute = location.pathname === '/dashboard' || location.pathname === '/';
   const isPatientRoute = PATIENT_COCKPIT_RE.test(location.pathname);
+  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
   const shellMode: ShellMode = isPanelRoute
     ? 'panel'
     : isPatientRoute
       ? 'patient'
-      : 'analytics';
+      : isAdminRoute
+        ? 'admin'
+        : 'analytics';
+
+  const { data: adminSummary } = useAdminCommandSummary({ enabled: shellMode === 'admin' });
 
   // Sync activePatientId whenever visiting a patient route
   useEffect(() => {
@@ -360,7 +366,7 @@ export function AppShell() {
               )}
             </div>
 
-            {shellMode === 'analytics' && (
+            {(shellMode === 'analytics' || shellMode === 'admin') && (
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
@@ -472,6 +478,7 @@ export function AppShell() {
       <div className="flex flex-1 min-h-0 overflow-hidden gap-2">
         <ClinicalNavRail
           mode={shellMode}
+          adminBadges={adminSummary?.data?.badges}
           onRequestLogout={() => setConfirmLogout(true)}
         />
 

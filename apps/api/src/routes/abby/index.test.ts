@@ -277,7 +277,7 @@ describe('Abby 2.0 (Glance-Architecture) Routes', () => {
     expect(mockGetSystemHealth).toHaveBeenCalledTimes(1);
     expect(aRes.json().data.reply).toContain('92 applied');
     expect(aRes.json().data.actions).toEqual(
-      expect.arrayContaining([{ type: 'open_admin_tab', target: 'health' }]),
+      expect.arrayContaining([{ type: 'open_admin_tab', target: 'runtime' }]),
     );
   });
 

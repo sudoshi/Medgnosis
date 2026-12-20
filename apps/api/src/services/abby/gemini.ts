@@ -80,7 +80,7 @@ export interface GeminiChatResult {
  */
 export function buildMedgnosisFunctionDeclarations(isAdmin: boolean) {
   const adminTabRule = isAdmin
-    ? ' For open_admin_tab: dashboard, users, auth, health, governance, identity, roadmap, fhir, ehr, etl, audit.'
+    ? ' For open_admin_tab: command, terminologies, measures, knowledge, identity, ai-cds, warehouse, interop, search-omop, access, runtime, conformance, alerts, audit, release (legacy aliases dashboard, users, auth, health, governance, fhir, ehr, etl, roadmap also supported).'
     : '';
 
   return [

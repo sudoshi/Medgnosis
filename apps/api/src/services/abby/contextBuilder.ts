@@ -388,14 +388,20 @@ export function runDeterministicAbbyFallback(
   // Admin navigation shortcuts (strictly gated)
   if (ctx.isAdmin) {
     const adminTabMap: Array<[RegExp, string, string]> = [
-      [/^\/health\b|\bsystem health\b|\bservice status\b|\bworkers?\b|\bqueues?\b|\bsolr\b|\bredis\b/, 'health', 'System Health'],
-      [/^\/users\b|\buser management\b|\binvites?\b/, 'users', 'Users & Invites'],
-      [/^\/ehr\b|\behr integration|\btenants?\b/, 'ehr', 'EHR Integrations'],
-      [/^\/etl\b|\betl status\b|\bpipeline\b/, 'etl', 'ETL'],
-      [/^\/fhir\b|\bfhir tab\b/, 'fhir', 'FHIR'],
-      [/^\/audit\b|\baudit log\b/, 'audit', 'Audit Log'],
-      [/\bmeasure governance\b|\bcql\b|\bdrift\b/, 'governance', 'Measure Governance'],
-      [/\bidentity review\b|\bempi\b/, 'identity', 'Identity Review'],
+      [/^\/health\b|\bsystem health\b|\bservice status\b|\bworkers?\b|\bqueues?\b|\bredis\b|\bruntime\b/, 'runtime', 'Runtime & Workers'],
+      [/^\/users\b|\buser management\b|\binvites?\b|\bauth provider|\boidc\b|\brbac\b/, 'access', 'Users, RBAC & Auth'],
+      [/^\/ehr\b|\behr integration|\btenants?\b|\binterop\b|\blis\b|\bpacs\b/, 'interop', 'Clinical Interop'],
+      [/^\/etl\b|\betl status\b|\bpipeline\b|\bwarehouse\b|\bmigrations?\b/, 'warehouse', 'Warehouse & Pipelines'],
+      [/^\/fhir\b|\bfhir tab\b/, 'fhir', 'Legacy FHIR Probes'],
+      [/^\/audit\b|\baudit log\b|\bhipaa audit\b/, 'audit', 'HIPAA Audit Explorer'],
+      [/\bmeasure governance\b|\bcql\b|\bdrift\b/, 'measures', 'Measures & CQL'],
+      [/\bidentity review\b|\bempi\b|\bsantempi\b/, 'identity', 'EMPI Stewardship'],
+      [/\bterminolog|\bvsac\b|\bvalue set|\bsnomed\b|\bloinc\b|\brxnorm\b/, 'terminologies', 'Terminologies & VSAC'],
+      [/\brules?\b|\bbundles?\b|\brisk model|\bknowledge\b/, 'knowledge', 'Rules, Bundles & Models'],
+      [/\bai governance\b|\bhti-1\b|\bfaves\b|\bcds burden\b|\blayer 4\b|\bbaa\b/, 'ai-cds', 'AI, DSI & CDS Burden'],
+      [/\bsolr\b|\bomop\b|\bcdc\b/, 'search-omop', 'Search & OMOP CDM'],
+      [/\bconformance\b|\bvalidator\b|\bdata quality\b/, 'conformance', 'Standards & Data Quality'],
+      [/\bwebhook\b|\balerting\b|\brunbook\b/, 'alerts', 'Alerting & Runbooks'],
     ];
     for (const [re, tabId, label] of adminTabMap) {
       if (re.test(lower)) {

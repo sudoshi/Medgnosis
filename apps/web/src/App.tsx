@@ -36,7 +36,22 @@ const CohortManagerPage = lazy(() => import('./pages/CohortManagerPage.js').then
 const CodingPage = lazy(() => import('./pages/CodingPage.js').then((m) => ({ default: m.CodingPage })));
 const AlertsPage = lazy(() => import('./pages/AlertsPage.js').then((m) => ({ default: m.AlertsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.js').then((m) => ({ default: m.SettingsPage })));
-const AdminPage = lazy(() => import('./pages/AdminPage.js').then((m) => ({ default: m.AdminPage })));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.js').then((m) => ({ default: m.AdminLayout })));
+const AdminCommandPage = lazy(() => import('./pages/admin/command/AdminCommandPage.js').then((m) => ({ default: m.AdminCommandPage })));
+const TerminologiesPage = lazy(() => import('./pages/admin/clinical/TerminologiesPage.js').then((m) => ({ default: m.TerminologiesPage })));
+const MeasureGovernancePage = lazy(() => import('./pages/admin/clinical/MeasureGovernancePage.js').then((m) => ({ default: m.MeasureGovernancePage })));
+const ClinicalKnowledgePage = lazy(() => import('./pages/admin/clinical/ClinicalKnowledgePage.js').then((m) => ({ default: m.ClinicalKnowledgePage })));
+const IdentityStewardshipPage = lazy(() => import('./pages/admin/clinical/IdentityStewardshipPage.js').then((m) => ({ default: m.IdentityStewardshipPage })));
+const AiCdsGovernancePage = lazy(() => import('./pages/admin/clinical/AiCdsGovernancePage.js').then((m) => ({ default: m.AiCdsGovernancePage })));
+const WarehousePipelinesPage = lazy(() => import('./pages/admin/platform/WarehousePipelinesPage.js').then((m) => ({ default: m.WarehousePipelinesPage })));
+const ClinicalInteropPage = lazy(() => import('./pages/admin/platform/ClinicalInteropPage.js').then((m) => ({ default: m.ClinicalInteropPage })));
+const SearchOmopPage = lazy(() => import('./pages/admin/platform/SearchOmopPage.js').then((m) => ({ default: m.SearchOmopPage })));
+const AccessAuthPage = lazy(() => import('./pages/admin/platform/AccessAuthPage.js').then((m) => ({ default: m.AccessAuthPage })));
+const RuntimeOpsPage = lazy(() => import('./pages/admin/ops/RuntimeOpsPage.js').then((m) => ({ default: m.RuntimeOpsPage })));
+const ConformanceDqPage = lazy(() => import('./pages/admin/ops/ConformanceDqPage.js').then((m) => ({ default: m.ConformanceDqPage })));
+const AlertingOpsPage = lazy(() => import('./pages/admin/ops/AlertingOpsPage.js').then((m) => ({ default: m.AlertingOpsPage })));
+const AuditExplorerPage = lazy(() => import('./pages/admin/ops/AuditExplorerPage.js').then((m) => ({ default: m.AuditExplorerPage })));
+const ReleaseInfoPage = lazy(() => import('./pages/admin/ops/ReleaseInfoPage.js').then((m) => ({ default: m.ReleaseInfoPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.js').then((m) => ({ default: m.NotFoundPage })));
 
 function AppProviders({ children }: { children: ReactNode }) {
@@ -93,7 +108,27 @@ export function App() {
               <Route path="/coding" element={<CodingPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminCommandPage />} />
+                {/* Pillar I: Core Clinical Administration */}
+                <Route path="clinical/terminologies" element={<TerminologiesPage />} />
+                <Route path="clinical/measures" element={<MeasureGovernancePage />} />
+                <Route path="clinical/knowledge" element={<ClinicalKnowledgePage />} />
+                <Route path="clinical/identity" element={<IdentityStewardshipPage />} />
+                <Route path="clinical/ai-cds" element={<AiCdsGovernancePage />} />
+                {/* Pillar II: Core Technical & Data Platform */}
+                <Route path="platform/warehouse" element={<WarehousePipelinesPage />} />
+                <Route path="platform/interop" element={<ClinicalInteropPage />} />
+                <Route path="platform/search-omop" element={<SearchOmopPage />} />
+                <Route path="platform/access" element={<AccessAuthPage />} />
+                {/* Pillar III: Ancillary Monitoring, Security & Ops */}
+                <Route path="ops/runtime" element={<RuntimeOpsPage />} />
+                <Route path="ops/conformance" element={<ConformanceDqPage />} />
+                <Route path="ops/alerts" element={<AlertingOpsPage />} />
+                <Route path="ops/audit" element={<AuditExplorerPage />} />
+                <Route path="ops/release" element={<ReleaseInfoPage />} />
+                <Route path="*" element={<Navigate to="/admin" replace />} />
+              </Route>
             </Route>
           </Route>
 

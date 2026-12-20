@@ -743,7 +743,120 @@ export async function mockPatientDetailApis(page: Page, patientId = 123): Promis
   });
 }
 
+function releaseSmokeCommandSummary() {
+  return {
+    environment: 'production',
+    authorityScope: { isGlobal: false, role: 'admin', orgId: 1 },
+    truthSignals: {
+      measureEvaluator: 'sql',
+      surveillanceMode: 'simulated',
+      cloudAiBaaSigned: false,
+      localAuthEnabled: true,
+      oidcEnabled: true,
+    },
+    badges: {
+      exceptions: 2,
+      terminologyDrift: 1,
+      measureBlocked: 1,
+      knowledgePending: 0,
+      empiOpen: 1,
+      aiVetoes: 0,
+      warehouseStale: 0,
+      interopIssues: 1,
+      solrUnhealthy: 0,
+      pendingInvites: 1,
+      workerFailed: 0,
+      dqOpen: 0,
+      alertStatus: 0,
+      audit24h: 12,
+    },
+    pillars: [
+      {
+        pillar: 'clinical',
+        label: 'Pillar I · Core Clinical',
+        status: 'degraded',
+        headline: '2 clinical governance item(s) to review',
+        issueCount: 2,
+        metrics: [
+          { label: 'VSAC Sets', value: 142 },
+          { label: 'EMPI Open', value: 1 },
+          { label: 'L4 Vetoes (30d)', value: 0 },
+        ],
+      },
+      {
+        pillar: 'platform',
+        label: 'Pillar II · Technical & Data',
+        status: 'degraded',
+        headline: '1 warehouse or interop issue(s) active',
+        issueCount: 1,
+        metrics: [
+          { label: 'EDW Patients', value: 1005791 },
+          { label: 'Active Tenants', value: 1 },
+          { label: 'Pending Invites', value: 1 },
+        ],
+      },
+      {
+        pillar: 'ops',
+        label: 'Pillar III · Monitoring & Ops',
+        status: 'ok',
+        headline: 'Workers, scheduler, validators & audit healthy',
+        issueCount: 0,
+        metrics: [
+          { label: 'Workers', value: 17 },
+          { label: 'Failed Jobs', value: 0 },
+          { label: 'Audit (24h)', value: 12 },
+        ],
+      },
+    ],
+    exceptions: [
+      {
+        id: 'vsac-drift',
+        pillar: 'clinical',
+        severity: 'warning',
+        title: 'VSAC measure-to-value-set version drift present',
+        detail: 'Local measure code versions differ from matched VSAC CMS versions.',
+        metric: '1 measures',
+        targetPath: '/admin/clinical/terminologies',
+        actionLabel: 'Inspect drift',
+      },
+      {
+        id: 'ehr-tenant-degraded',
+        pillar: 'platform',
+        severity: 'warning',
+        title: 'EHR / FHIR tenant connectivity or readiness degraded',
+        detail: '0 blocked · 1 degraded · 0 FHIR errors (24h).',
+        metric: '1 tenants',
+        targetPath: '/admin/platform/interop',
+        actionLabel: 'Diagnose tenants',
+      },
+    ],
+    dataStores: [
+      {
+        key: 'phm_edw',
+        name: 'PHM EDW + Star Schema',
+        kind: 'proprietary',
+        status: 'ok',
+        summary: '~1,005,791 patients · 94 migrations · 8/8 MVs',
+        targetPath: '/admin/platform/warehouse',
+      },
+      {
+        key: 'vsac',
+        name: 'VSAC & Clinical Terminologies',
+        kind: 'standard',
+        status: 'degraded',
+        summary: '142 value sets · 1 version-drift measure(s)',
+        targetPath: '/admin/clinical/terminologies',
+      },
+    ],
+    generatedAt: '2026-06-18T12:00:00.000Z',
+  };
+}
+
 export async function mockAdminApis(page: Page): Promise<void> {
+  await page.route('**/api/v1/admin/command-summary', async (route) => {
+    await fulfillJson(route, successBody(releaseSmokeCommandSummary()));
+  });
+
   await page.route('**/api/v1/admin/stats', async (route) => {
     await route.fulfill({
       status: 200,
@@ -1760,6 +1873,10 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       return fulfillJson(route, successBody([], { page: 1, per_page: 50, total: 0, total_pages: 1 }));
     }
 
+    if (method === 'GET' && apiPath === '/admin/command-summary') {
+      return fulfillJson(route, successBody(releaseSmokeCommandSummary()));
+    }
+
     if (apiPath === '/admin/stats') {
       return fulfillJson(route, successBody({
         total_providers: 12,
@@ -1918,11 +2035,103 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
     }
 
     if (method === 'GET' && apiPath === '/admin/qdm-bridge/status') {
-      return fulfillJson(route, successBody({ status: [] }));
+      return fulfillJson(route, successBody({ status: null }));
     }
 
     if (method === 'GET' && apiPath === '/admin/qdm-bridge/issues') {
       return fulfillJson(route, successBody({ issues: [] }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/qdm-bridge/runs') {
+      return fulfillJson(route, successBody({ runs: [] }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/terminologies/summary') {
+      return fulfillJson(route, successBody({
+        totals: {
+          valueSets: 142,
+          codes: 18420,
+          bridgedMeasures: 5,
+          unbridgedCmsMeasures: 0,
+          expansionCacheEntries: 12,
+          crosswalkEntries: 44,
+          unmappedCrosswalks: 0,
+          dxOntologyEntries: 86,
+          measuresWithDrift: 1,
+          totalUnclassifiedValueSets: 0,
+        },
+        codeSystems: [
+          { codeSystem: 'SNOMEDCT', codeCount: 9210, valueSetCount: 68, latestVersion: '2025-03' },
+          { codeSystem: 'LOINC', codeCount: 4100, valueSetCount: 34, latestVersion: '2.77' },
+        ],
+        measureBridges: [
+          {
+            measureCode: 'CMS122v12',
+            measureName: 'Diabetes: Hemoglobin A1c Poor Control',
+            vsacCmsId: 'CMS122v14',
+            totalValueSets: 12,
+            unclassifiedCount: 0,
+            versionDrift: true,
+            measureVersion: 'CMS122v12',
+            vsacExpansionVersion: '2025-05',
+          },
+        ],
+        unbridgedCmsMeasures: [],
+        latestIngestedAt: releaseSmokeNow,
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/value-sets') {
+      return fulfillJson(route, successBody([
+        {
+          value_set_oid: '2.16.840.1.113883.3.464.1003.103.12.1001',
+          name: 'Diabetes',
+          qdm_category: 'Condition',
+          expansion_version: '2025-05',
+          code_count: 148,
+        },
+      ]));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/warehouse/schema-health') {
+      return fulfillJson(route, successBody({
+        schemas: [
+          { schema: 'phm_edw', label: 'Enterprise Data Warehouse (3NF)', tableCount: 173, approxTotalRows: 1005791, totalSizeBytes: 8589934592 },
+          { schema: 'phm_star', label: 'Analytics Star Schema (Kimball)', tableCount: 32, approxTotalRows: 245000, totalSizeBytes: 1073741824 },
+          { schema: 'phm_rt', label: 'Real-Time Acute Surveillance', tableCount: 5, approxTotalRows: 4200, totalSizeBytes: 16777216 },
+          { schema: 'public', label: 'Auth, Security & Audit Platform', tableCount: 14, approxTotalRows: 9800, totalSizeBytes: 8388608 },
+        ],
+        edwTopTables: [{ schema_name: 'phm_edw', table_name: 'patient', approx_rows: 1005791, size_bytes: 536870912 }],
+        starMatViews: [{ view_name: 'mv_dashboard_stats', is_populated: true, approx_rows: 1, size_bytes: 16384 }],
+        realtimeLane: { sourceMode: 'simulated', admissions: 24, vitalStreams: 1200, ewsScores: 450, glucoseStreams: 180, latestVitalAt: releaseSmokeNow },
+        tombstones: { softDeletedCrosswalkRows: 0, activeCrosswalkRows: 2880 },
+        migrations: { applied: 94, latestName: '094_ai_provider_settings.sql', latestAppliedAt: releaseSmokeNow },
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/etl-status') {
+      return fulfillJson(route, successBody({ etl_logs: [], migrations: [{ migration_name: '094_ai_provider_settings.sql', applied_at: releaseSmokeNow }] }));
+    }
+
+    if (method === 'POST' && apiPath === '/admin/etl/dry-run') {
+      return fulfillJson(route, successBody({
+        job: 'full_pipeline',
+        estimatedSeconds: 95,
+        targetViews: ['phm_star.mv_dashboard_stats'],
+        targetFacts: ['phm_star.fact_measure_result'],
+        activePatients: 1005791,
+        activeLocks: 0,
+        warnings: ['Full pipeline executes across ~1,005,791 patients'],
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/audit-log/facets') {
+      return fulfillJson(route, successBody({
+        actions: [{ action: 'login', count: 12 }],
+        resourceTypes: [{ resourceType: 'app_user', count: 12 }],
+        isGlobalScope: false,
+        orgId: 1,
+      }));
     }
 
     const dossierMatch = apiPath.match(/^\/measures\/([^/]+)\/dossier$/);
@@ -2408,6 +2617,40 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         scenarios: [],
         v28_transitions: [],
       }));
+    }
+
+    if (apiPath === '/admin/command-summary') {
+      return fulfillJson(route, successBody(releaseSmokeCommandSummary()));
+    }
+
+    if (apiPath === '/admin/users') {
+      return fulfillJson(route, successBody({
+        users: [
+          {
+            id: adminUser.id,
+            email: adminUser.email,
+            first_name: adminUser.first_name,
+            last_name: adminUser.last_name,
+            role: adminUser.role,
+            is_active: true,
+            mfa_enabled: true,
+            active_session_count: 1,
+            created_at: '2026-06-18T12:00:00.000Z',
+            last_login_at: '2026-06-18T12:00:00.000Z',
+            provider_first_name: null,
+            provider_last_name: null,
+            pending_invite: null,
+          },
+        ],
+      }));
+    }
+
+    if (apiPath === '/admin/auth-providers') {
+      return fulfillJson(route, successBody({ providers: [] }));
+    }
+
+    if (apiPath === '/admin/system-health') {
+      return fulfillJson(route, successBody(releaseSmokeHealth()));
     }
 
     if (apiPath === '/admin/stats') {

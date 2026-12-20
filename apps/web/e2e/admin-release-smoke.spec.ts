@@ -1,5 +1,7 @@
 // =============================================================================
-// Medgnosis Web - Admin operational release smoke tests
+// Medgnosis Web - Gold-Standard Admin Console Operational Release Smoke Tests
+// Traverses all 3 Pillars (Clinical, Platform, Ops), verifies deep-linkable
+// URLs, Tier-2 blast-radius typed confirmation, and zero unhandled APIs.
 // =============================================================================
 
 import { test, expect, type Page } from '@playwright/test';
@@ -28,69 +30,75 @@ function collectRuntimeErrors(page: Page): string[] {
 }
 
 test.describe('Admin release smoke', () => {
-  test('loads System Health, EHR Integrations, and Measure Governance without backend leakage', async ({ page }) => {
+  test('traverses Command Center, Clinical Terminologies, Measure Governance, Clinical Interop, Warehouse Tier-2 Guard, Runtime, Alerting & Audit without backend leakage', async ({ page }) => {
     const runtimeErrors = collectRuntimeErrors(page);
     const unhandledApiRequests: string[] = [];
 
     await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
     await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
 
+    // 1. Command Center + Safety Header
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Admin Console · Command Center/ })).toBeVisible();
+    await expect(page.getByText('PRODUCTION')).toBeVisible();
+    await expect(page.getByText('Active Exceptions & Required Actions')).toBeVisible();
 
-    await page.getByRole('button', { name: 'System Health' }).click();
-    await expect(page.getByRole('heading', { name: 'System Health' })).toBeVisible();
-    await expect(page.getByText('Runtime checks for core Medgnosis services')).toBeVisible();
-    await expect(page.getByText('Workers & Queues')).toBeVisible();
-    await expect(page.getByText('EHR/FHIR Tenant Readiness')).toBeVisible();
-    await expect(page.getByText('EHR Bulk Readiness')).toBeVisible();
-    await expect(page.getByText('Standards Readiness')).toBeVisible();
-    await expect(page.getByText('EHR Sync Alerts')).toBeVisible();
-    await page.getByRole('button', { name: 'Dispatch EHR sync alert' }).click();
-    await expect(page.getByText('sent / sent / 3 issues')).toBeVisible();
+    // 2. Pillar I: Terminologies & VSAC
+    await nav.getByRole('link', { name: /Terminologies/ }).click();
+    await expect(page).toHaveURL(/\/admin\/clinical\/terminologies$/);
+    await expect(page.getByRole('heading', { name: /Clinical Terminologies & VSAC/ })).toBeVisible();
+    await expect(page.getByText('SNOMEDCT')).toBeVisible();
+    await expect(page.getByText('Version Drift', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'EHR Integrations' }).click();
-    await expect(page.getByRole('heading', { name: 'EHR Integrations' })).toBeVisible();
-    await expect(page.getByText('Tenant Registry')).toBeVisible();
-    await expect(page.getByText('Epic Sandbox Smoke', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Readiness' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Run diagnostics' })).toBeVisible();
-    await expect(page.getByText('Tenant readiness evidence')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Refresh evidence' })).toBeVisible();
-    await expect(page.locator('p', { hasText: /^Sync status$/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Refresh status' })).toBeVisible();
-    await expect(page.getByText('Patient sync')).toBeVisible();
-    await expect(page.getByText('Bulk Data')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Bulk status' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Schedule' })).toBeVisible();
-    await expect(page.getByText('No ingest runs found')).toBeVisible();
-    await expect(page.getByText('No sync resources found')).toBeVisible();
-    await expect(page.getByText('No capability snapshot captured')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Measure Governance' }).click();
-    await expect(page.getByRole('heading', { name: 'Measure Governance' })).toBeVisible();
-    await expect(page.getByText('Promotion Configs')).toBeVisible();
+    // 3. Pillar I: Measure Governance & CQL Authority
+    await nav.getByRole('link', { name: /Measures/ }).click();
+    await expect(page).toHaveURL(/\/admin\/clinical\/measures$/);
+    await expect(page.getByRole('heading', { name: /Measure Governance & CQL Authority/ })).toBeVisible();
     await expect(page.getByText('2 governed measures')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'CMS122v12' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /CMS165v12/ })).toBeVisible();
-    await expect(page.getByText('Governance Actions')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Set shadow mode' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Generate dossier' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Dry-run promotion' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Request promotion' })).toBeDisabled();
-    await expect(page.getByText('Bridge Ops')).toBeVisible();
-    await expect(page.getByText('No open QDM bridge issues')).toBeVisible();
-    await expect(page.getByText('Dossier Evidence')).toBeVisible();
-    await expect(page.getByText('No validated local test-deck evidence is registered for this measure.')).toBeVisible();
-    await expect(page.getByText('No rows for this filter')).toBeVisible();
-    await expect(page.getByText('Select a drift row')).toBeVisible();
     await page.getByRole('button', { name: 'Generate dossier' }).click();
     await expect(page.getByText('Dossier 223 generated')).toBeVisible();
     await page.getByRole('button', { name: 'Dry-run promotion' }).click();
     await expect(page.getByText('Promotion dry-run completed: 0 rows')).toBeVisible();
-    await page.getByRole('button', { name: /CMS165v12/ }).click();
-    await expect(page.getByRole('heading', { name: 'CMS165v12' })).toBeVisible();
+
+    // 4. Pillar II: Clinical Interop (Decomposed EHR Tenants)
+    await nav.getByRole('link', { name: /Interop/ }).click();
+    await expect(page).toHaveURL(/\/admin\/platform\/interop$/);
+    await expect(page.getByRole('heading', { name: /Clinical Interoperability & External Feeds/ })).toBeVisible();
+    await expect(page.getByText('Epic Sandbox Smoke').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Run diagnostics' })).toBeVisible();
+
+    // 5. Pillar II: Warehouse & Async ETL Tier-2 Blast-Radius Guard
+    await nav.getByRole('link', { name: /Warehouse/ }).click();
+    await expect(page).toHaveURL(/\/admin\/platform\/warehouse$/);
+    await expect(page.getByRole('heading', { name: /Data Warehouse & Async ETL Pipelines/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Run Full Pipeline' }).click();
+    await expect(page.getByText('Tier 2 · Safety-Critical Action')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Queue Async Job' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // 6. Pillar III: Runtime & Workers
+    await nav.getByRole('link', { name: /Runtime/ }).click();
+    await expect(page).toHaveURL(/\/admin\/ops\/runtime$/);
+    await expect(page.getByRole('heading', { name: /Runtime Services, Sidecars & BullMQ Workers/ })).toBeVisible();
+    await expect(page.getByText('HAPI CQL Engine')).toBeVisible();
+
+    // 7. Pillar III: Alerting & Webhook Dispatch (Tier-1 Guard)
+    await nav.getByRole('link', { name: /Alerts/ }).click();
+    await expect(page).toHaveURL(/\/admin\/ops\/alerts$/);
+    await page.getByRole('button', { name: 'Dispatch EHR sync alert' }).click();
+    await expect(page.getByText('Tier 1 · Operational Impact')).toBeVisible();
+    await page.getByRole('button', { name: 'Dispatch Alert' }).click();
+    await expect(page.getByText('sent / sent / 3 issues')).toBeVisible();
+
+    // 8. Pillar III: Forensic HIPAA Audit Explorer
+    await nav.getByRole('link', { name: /Audit Log/ }).click();
+    await expect(page).toHaveURL(/\/admin\/ops\/audit$/);
+    await expect(page.getByRole('heading', { name: /Immutable HIPAA Audit Explorer/ })).toBeVisible();
 
     await expect(page).not.toHaveURL(/\/login(?:[?#]|$)/);
     await expect(page.getByRole('heading', { name: '404' })).toHaveCount(0);

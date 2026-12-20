@@ -42,7 +42,7 @@ test.describe('Role-based workflows', () => {
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening), Dr\. Provider/ })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /Admin Console/ })).toHaveCount(0);
 
     expect(unhandledApiRequests).toEqual([]);
   });
@@ -71,11 +71,15 @@ test.describe('Role-based workflows', () => {
     const unhandledAdminApiRequests: string[] = [];
     await seedRoleSession(page, standardAdminUser, standardAdminAuthTokens, unhandledAdminApiRequests);
 
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Users' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'System Health' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'EHR Integrations' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Admin Console · Command Center/ })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /Access & Auth/ })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /Runtime/ })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /Interop/ })).toBeVisible();
+
+    await page.goto('/admin/platform/access');
+    await expect(page.getByRole('heading', { name: /Users, Sessions, RBAC/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Auth Providers' })).toHaveCount(0);
     expect(unhandledAdminApiRequests).toEqual([]);
 
@@ -83,10 +87,9 @@ test.describe('Role-based workflows', () => {
     await page.unroute('**/api/v1/**');
     await seedRoleSession(page, superAdminUser, superAdminAuthTokens, unhandledSuperAdminApiRequests);
 
-    await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
+    await page.goto('/admin/platform/access');
+    await expect(page.getByRole('heading', { name: /Admin Console · Users, RBAC & Auth/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Auth Providers' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Users' })).toBeVisible();
     expect(unhandledSuperAdminApiRequests).toEqual([]);
   });
 });

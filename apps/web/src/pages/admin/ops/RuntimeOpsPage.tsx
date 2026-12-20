@@ -1,0 +1,380 @@
+// =============================================================================
+// Admin Pillar III — Runtime Services, Sidecars & BullMQ Worker Observability
+// Decomposes SystemHealthTab's runtime layer, promotes HAPI CQL Engine to a
+// first-class card, groups workers by domain, and wires live Queue Job
+// inspection, single-job Retry, and Tier-1 guarded Pause/Resume controls.
+// =============================================================================
+
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Activity,
+  AlarmClock,
+  Cpu,
+  Database,
+  Eye,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Server,
+  Wifi,
+} from 'lucide-react';
+import { api, apiErrorMessage } from '../../../services/api.js';
+import { useToast } from '../../../stores/ui.js';
+import { fmtDateTime } from '../helpers.js';
+import { AdminActionGuard } from '../components/AdminActionGuard.js';
+import { InspectorDrawer } from '../components/InspectorDrawer.js';
+import { QueryError } from '../../../components/QueryError.js';
+import type { SystemHealth, WorkerQueueStatus } from '../types.js';
+import type { QueueJobSummary } from '../types/platform.js';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+
+function toneForStatus(status: string): 'optimal' | 'caution' | 'critical' | 'nominal' {
+  if (status === 'ok' || status === 'healthy' || status === 'ready') return 'optimal';
+  if (status === 'disabled' || status === 'skipped') return 'nominal';
+  if (status === 'blocked' || status === 'error' || status === 'failed' || status === 'critical') return 'critical';
+  return 'caution';
+}
+
+function groupForQueue(q: WorkerQueueStatus): 'Clinical & Quality' | 'EHR & Interop' | 'Surveillance & Scheduler' {
+  if (q.role.startsWith('ehr_') || q.name.includes('ehr') || q.name.includes('mpi')) return 'EHR & Interop';
+  if (q.role === 'scheduler' || q.role === 'surveillance') return 'Surveillance & Scheduler';
+  return 'Clinical & Quality';
+}
+
+export function RuntimeOpsPage() {
+  const toast = useToast();
+  const qc = useQueryClient();
+
+  const [inspectQueue, setInspectQueue] = useState<WorkerQueueStatus | null>(null);
+  const [jobStateFilter, setJobStateFilter] = useState<'failed' | 'active' | 'waiting' | 'delayed'>('failed');
+  const [pauseTarget, setPauseTarget] = useState<{ queue: WorkerQueueStatus; action: 'pause' | 'resume' } | null>(null);
+
+  const healthQ = useQuery({
+    queryKey: ['admin', 'system-health'],
+    queryFn: () => api.get<SystemHealth>('/admin/system-health'),
+    refetchInterval: 60_000,
+  });
+
+  const queueJobsQ = useQuery({
+    queryKey: ['admin', 'queues', inspectQueue?.name, jobStateFilter],
+    queryFn: () =>
+      api.get<{ jobs: QueueJobSummary[] }>(
+        `/admin/queues/${encodeURIComponent(inspectQueue!.name)}/jobs?state=${jobStateFilter}&limit=25`,
+      ),
+    enabled: Boolean(inspectQueue),
+  });
+
+  const retryJobMut = useMutation({
+    mutationFn: (vars: { queueName: string; jobId: string }) =>
+      api.post(`/admin/queues/${encodeURIComponent(vars.queueName)}/jobs/${encodeURIComponent(vars.jobId)}/retry`, {}),
+    onSuccess: () => {
+      toast.success('Failed job queued for retry');
+      void qc.invalidateQueries({ queryKey: ['admin', 'queues'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'system-health'] });
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, 'Failed to retry job')),
+  });
+
+  const pauseResumeMut = useMutation({
+    mutationFn: (vars: { queueName: string; action: 'pause' | 'resume'; reason: string }) =>
+      api.post(`/admin/queues/${encodeURIComponent(vars.queueName)}/${vars.action}`, { reason: vars.reason }),
+    onSuccess: (_res, vars) => {
+      toast.success(`Queue ${vars.queueName} ${vars.action === 'pause' ? 'paused' : 'resumed'}`);
+      setPauseTarget(null);
+      void qc.invalidateQueries({ queryKey: ['admin', 'system-health'] });
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, 'Queue control action failed')),
+  });
+
+  const h = healthQ.data?.data;
+  const cqlEngine = (h as (SystemHealth & { cql_engine?: { status: string; reachable: boolean; version: string | null; loaded?: { artifacts: number; patients: number } } }) | undefined)?.cql_engine;
+  const queues = h?.workers.queues ?? [];
+
+  const groupedQueues = {
+    'Clinical & Quality': queues.filter((q) => groupForQueue(q) === 'Clinical & Quality'),
+    'EHR & Interop': queues.filter((q) => groupForQueue(q) === 'EHR & Interop'),
+    'Surveillance & Scheduler': queues.filter((q) => groupForQueue(q) === 'Surveillance & Scheduler'),
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
+            <Activity size={16} strokeWidth={1.7} />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-bright">Runtime Services, Sidecars &amp; BullMQ Workers</h2>
+            <p className="text-[11px] text-dim">
+              Live infrastructure probes, CQL &amp; Aetheris GPU sidecars, scheduler SLA, and interactive BullMQ queue triage
+              {h ? ` · Probe ${h.duration_ms}ms` : ''}
+            </p>
+          </div>
+        </div>
+        <Button size="sm" variant="secondary" onClick={() => void healthQ.refetch()} disabled={healthQ.isFetching} className="gap-1.5">
+          <RefreshCw size={13} className={healthQ.isFetching ? 'animate-spin' : ''} />
+          <span>Refresh</span>
+        </Button>
+      </div>
+
+      {healthQ.isError && <QueryError what="runtime health telemetry" onRetry={() => void healthQ.refetch()} />}
+
+      {/* Core Infrastructure & Sidecars Grid */}
+      {h && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            {
+              icon: Server,
+              name: 'Fastify API',
+              status: h.api.status,
+              detail: `NODE_ENV=${h.api.node_env}`,
+            },
+            {
+              icon: Database,
+              name: 'PostgreSQL Warehouse',
+              status: h.database.status,
+              detail: h.database.error ?? `${h.migrations.migrations.applied} migrations · ${h.migrations.materialized_views.populated}/${h.migrations.materialized_views.total} MVs`,
+            },
+            {
+              icon: Wifi,
+              name: 'Redis 7 & Pub/Sub',
+              status: h.redis.status,
+              detail: h.redis.pubsub
+                ? `${h.redis.pubsub.alert_channels} channels · ${h.redis.pubsub.patterns} patterns`
+                : h.redis.endpoint,
+            },
+            {
+              icon: Search,
+              name: 'Apache Solr 9.7',
+              status: h.solr.status,
+              detail: h.solr.enabled
+                ? h.solr.cores.map((c) => `${c.name}:${c.healthy ? 'ok' : 'down'}`).join(' · ')
+                : 'Disabled (PG fallback)',
+            },
+            {
+              icon: Cpu,
+              name: 'HAPI CQL Engine',
+              status: cqlEngine?.status ?? h.observability.cql_engine.status,
+              detail: cqlEngine?.reachable
+                ? `${cqlEngine.version ?? 'HAPI'} · ${cqlEngine.loaded?.artifacts ?? 0} artifacts`
+                : h.observability.cql_engine.runtime_configured
+                  ? 'Configured / unreachable'
+                  : 'Optional sidecar disabled',
+            },
+            {
+              icon: Cpu,
+              name: 'Aetheris GPU Sidecar',
+              status: h.aetheris_engine?.status ?? 'disabled',
+              detail: h.aetheris_engine?.reachable
+                ? `${h.aetheris_engine.synth_model ?? 'MedGemma 2'} · ${h.aetheris_engine.fda_mode ?? 'Non-Device'}`
+                : 'Deterministic TS core active',
+            },
+            {
+              icon: AlarmClock,
+              name: 'Nightly Scheduler',
+              status: h.scheduler.status,
+              detail: h.scheduler.missed
+                ? `MISSED (> ${h.scheduler.stale_after_hours}h SLA)`
+                : h.scheduler.next_run_at
+                  ? `Next ${fmtDateTime(h.scheduler.next_run_at)}`
+                  : 'Scheduled',
+            },
+            {
+              icon: Activity,
+              name: 'BullMQ Fleet',
+              status: h.workers.status,
+              detail: `${h.workers.total_workers} workers · ${h.workers.counts.failed} failed · ${h.workers.stalled_queues} stalled`,
+            },
+          ].map((svc) => {
+            const Icon = svc.icon;
+            return (
+              <div key={svc.name} className="neo-surface p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Icon size={14} className="text-info shrink-0" />
+                    <span className="text-xs font-bold text-bright truncate">{svc.name}</span>
+                  </div>
+                  <span className={`sig-chip text-[9px] shrink-0 ${toneForStatus(svc.status)}`}>
+                    {svc.status}
+                  </span>
+                </div>
+                <p className="text-[11px] text-dim truncate" title={svc.detail}>
+                  {svc.detail}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Domain-Grouped BullMQ Queues with Interactive Inspection & Controls */}
+      {Object.entries(groupedQueues).map(([groupName, groupItems]) => (
+        <section key={groupName} className="neo-surface p-0 overflow-hidden">
+          <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
+            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+              Workers &amp; Queues · {groupName}
+            </h3>
+            <span className="font-data text-[10px] text-ghost">{groupItems.length} queues</span>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Queue</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Workers</TableHead>
+                <TableHead className="text-right">W / A / D / F</TableHead>
+                <TableHead>Schedule / Last Complete</TableHead>
+                <TableHead className="text-right">Controls</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groupItems.map((q) => (
+                <TableRow key={q.name}>
+                  <TableCell>
+                    <div className="text-xs font-semibold text-bright">{q.label}</div>
+                    <div className="font-data text-[10.5px] text-ghost">{q.name}</div>
+                  </TableCell>
+                  <TableCell>
+                    <span className={`sig-chip text-[9px] ${q.paused ? 'caution' : toneForStatus(q.status)}`}>
+                      {q.paused ? 'Paused' : q.status}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right font-data text-xs tabular-nums">{q.workers}</TableCell>
+                  <TableCell className="text-right font-data text-xs tabular-nums">
+                    {q.counts.waiting}/{q.counts.active}/{q.counts.delayed}/
+                    <span className={q.counts.failed > 0 ? 'text-crimson font-bold' : 'text-ghost'}>
+                      {q.counts.failed}
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-data text-[10.5px] text-ghost">
+                    {q.next_run_at ? `Next ${fmtDateTime(q.next_run_at)}` : fmtDateTime(q.latest_completed_at ?? null)}
+                  </TableCell>
+                  <TableCell className="text-right space-x-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-[11px] gap-1"
+                      onClick={() => {
+                        setJobStateFilter('failed');
+                        setInspectQueue(q);
+                      }}
+                    >
+                      <Eye size={11} />
+                      <span>Jobs</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 px-2 text-[11px] gap-1"
+                      onClick={() => setPauseTarget({ queue: q, action: q.paused ? 'resume' : 'pause' })}
+                    >
+                      {q.paused ? <Play size={11} /> : <Pause size={11} />}
+                      <span>{q.paused ? 'Resume' : 'Pause'}</span>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      ))}
+
+      {/* Queue Job Inspector Drawer */}
+      <InspectorDrawer
+        open={Boolean(inspectQueue)}
+        onClose={() => setInspectQueue(null)}
+        eyebrow="BullMQ Queue Inspector"
+        title={inspectQueue?.label ?? ''}
+        subtitle={inspectQueue?.name}
+      >
+        <div className="flex flex-wrap gap-1.5">
+          {(['failed', 'active', 'waiting', 'delayed'] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setJobStateFilter(st)}
+              className={`neo-btn py-0.5 px-2.5 text-[10.5px] capitalize ${jobStateFilter === st ? 'is-active' : ''}`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+
+        {queueJobsQ.isLoading ? (
+          <p className="text-xs text-ghost py-4">Loading queue jobs...</p>
+        ) : (queueJobsQ.data?.data?.jobs ?? []).length === 0 ? (
+          <p className="text-xs text-ghost py-6 text-center">No {jobStateFilter} jobs in this queue.</p>
+        ) : (
+          <div className="space-y-2">
+            {(queueJobsQ.data?.data?.jobs ?? []).map((job) => (
+              <div key={job.id} className="neo-well p-3 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-data font-bold text-bright">
+                    #{job.id} · {job.name}
+                  </span>
+                  {jobStateFilter === 'failed' && inspectQueue && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-6 px-2 text-[10.5px] gap-1"
+                      disabled={retryJobMut.isPending}
+                      onClick={() => retryJobMut.mutate({ queueName: inspectQueue.name, jobId: job.id })}
+                    >
+                      <RotateCcw size={10} />
+                      <span>Retry</span>
+                    </Button>
+                  )}
+                </div>
+                <div className="font-data text-[10.5px] text-ghost">
+                  Attempts: {job.attemptsMade} · Queued {fmtDateTime(new Date(job.timestamp).toISOString())}
+                </div>
+                {job.failedReason && (
+                  <p className="text-[11px] text-crimson font-data break-words">{job.failedReason}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </InspectorDrawer>
+
+      {/* Tier-1 Guard for Queue Pause/Resume */}
+      <AdminActionGuard
+        open={Boolean(pauseTarget)}
+        onOpenChange={(o) => { if (!o) setPauseTarget(null); }}
+        tier={1}
+        requireReason={pauseTarget?.action === 'pause'}
+        title={
+          pauseTarget
+            ? `${pauseTarget.action === 'pause' ? 'Pause' : 'Resume'} Queue: ${pauseTarget.queue.label}`
+            : ''
+        }
+        description={
+          pauseTarget?.action === 'pause'
+            ? 'Pausing halts new job processing on this queue until manually resumed. In-flight jobs complete normally.'
+            : 'Resumes background job processing on this BullMQ queue.'
+        }
+        confirmLabel={pauseTarget?.action === 'pause' ? 'Pause Queue' : 'Resume Queue'}
+        pending={pauseResumeMut.isPending}
+        onConfirm={({ reason }) => {
+          if (!pauseTarget) return;
+          pauseResumeMut.mutate({
+            queueName: pauseTarget.queue.name,
+            action: pauseTarget.action,
+            reason: reason || 'Resumed via Admin Runtime Ops',
+          });
+        }}
+      />
+    </div>
+  );
+}

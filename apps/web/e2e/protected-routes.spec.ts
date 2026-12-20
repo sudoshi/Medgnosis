@@ -27,7 +27,7 @@ const protectedRoutes: Array<{ path: string; heading: string | RegExp; redirecte
   { path: '/coding', heading: 'Coding & HCC Capture' },
   { path: '/alerts', heading: 'Alerts' },
   { path: '/settings', heading: 'Settings' },
-  { path: '/admin', heading: 'Admin Panel' },
+  { path: '/admin', heading: /Admin Console · Command Center/ },
 ];
 
 function collectRuntimeErrors(page: Page): string[] {

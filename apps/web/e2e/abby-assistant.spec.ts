@@ -57,10 +57,10 @@ test.describe('Abby 2.0 Full Context-Aware Assistant', () => {
     await expect(drawer).toHaveCount(0);
 
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Admin Console · Command Center/ })).toBeVisible();
     await page.getByRole('button', { name: 'Open Abby AI Assistant' }).click();
     await expect(drawer).toBeVisible();
-    await expect(drawer).toContainText('Admin Console · dashboard');
+    await expect(drawer).toContainText('Admin Console · Command');
 
     expect(unhandledApiRequests).toEqual([]);
   });

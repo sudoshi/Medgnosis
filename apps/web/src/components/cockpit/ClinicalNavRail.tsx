@@ -41,8 +41,11 @@ import {
   type PatientSectionId,
 } from '../../stores/cockpit.js';
 import { useAuthStore } from '../../stores/auth.js';
+import { useAdminUiStore } from '../../stores/adminUi.js';
+import { ADMIN_NAV_BANDS, ADMIN_NAV_ITEMS } from '../../pages/admin/navRegistry.js';
+import type { AdminCommandSummary } from '../../pages/admin/types/command.js';
 
-export type ShellMode = 'panel' | 'patient' | 'analytics';
+export type ShellMode = 'panel' | 'patient' | 'analytics' | 'admin';
 
 interface RailSectionItem {
   id: string;
@@ -64,13 +67,15 @@ interface RailBand {
 
 interface ClinicalNavRailProps {
   mode: ShellMode;
+  adminBadges?: AdminCommandSummary['badges'];
   onRequestLogout: () => void;
 }
 
-export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps) {
+export function ClinicalNavRail({ mode, adminBadges, onRequestLogout }: ClinicalNavRailProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isAdmin } = useAuthStore();
+  const { user, isAdmin, isSuperAdmin } = useAuthStore();
+  const personaLens = useAdminUiStore((s) => s.personaLens);
   const {
     railCollapsed,
     toggleRailCollapsed,
@@ -281,6 +286,42 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
         ],
       },
     ];
+  } else if (mode === 'admin') {
+    eyebrow = personaLens === 'all' ? 'ADMIN CONSOLE' : `ADMIN · ${personaLens.toUpperCase()}`;
+    bands = ADMIN_NAV_BANDS.map((band) => {
+      const bandItems = ADMIN_NAV_ITEMS.filter((item) => {
+        if (item.pillar !== band.id) return false;
+        if (item.superAdminOnly && !isSuperAdmin()) return false;
+        if (personaLens !== 'all' && !item.personas.includes(personaLens)) return false;
+        return true;
+      }).map<RailSectionItem>((item) => {
+        const rawCount = item.badgeKey && adminBadges ? adminBadges[item.badgeKey] : 0;
+        const badgeTone: RailSectionItem['badgeTone'] =
+          rawCount > 0
+            ? item.tone === 'critical'
+              ? 'critical'
+              : item.tone === 'optimal'
+                ? 'caution'
+                : 'caution'
+            : undefined;
+        return {
+          id: `admin-${item.id}`,
+          to: item.path,
+          end: item.path === '/admin',
+          label: item.shortLabel,
+          icon: item.icon,
+          badge: rawCount > 0 ? String(rawCount) : undefined,
+          badgeTone,
+          tone: item.tone,
+          tooltip: `${item.label} — ${item.description}`,
+        };
+      });
+      return {
+        label: band.label,
+        tone: band.tone,
+        items: bandItems,
+      };
+    }).filter((band) => band.items.length > 0);
   } else {
     eyebrow = 'ANALYTICS & OPS';
     bands = [

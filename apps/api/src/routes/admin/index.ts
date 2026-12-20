@@ -10,6 +10,18 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import identityReviewRoutes from './identityReview.js';
+import commandRoutes from './command.js';
+import adminQueueRoutes from './queues.js';
+import adminDataGovernanceRoutes from './dataGovernance.js';
+import adminAiGovernanceRoutes from './aiGovernance.js';
+import {
+  enqueueEtlJob,
+  estimateEtlDryRun,
+  executeEtlJob,
+  getEtlJobStatus,
+  refreshAllStarMatViews,
+  type EtlJobKind,
+} from '../../workers/etl-pipeline.js';
 import {
   exportPatientsToOmop,
   exportConditionsToOmop,
@@ -18,7 +30,6 @@ import {
 } from '../../services/omopExport.js';
 import { sql } from '@medgnosis/db';
 import { getMeasureEvaluator } from '../../services/measureEvaluator.js';
-import { ensureStandardCohorts, runCohortFlags } from '../../services/cohortFlags.js';
 import { getSolrClient, isSolrAvailable } from '../../plugins/solr.js';
 import { config } from '../../config.js';
 import { fetchOidcDiscovery } from '../../services/auth/oidc/discovery.js';
@@ -616,6 +627,11 @@ export default async function adminRoutes(app: FastifyInstance) {
 
   // Identity steward review (EMPI) — inherits the admin hooks above.
   await app.register(identityReviewRoutes, { prefix: '/identity' });
+  // Gold-standard Admin Console sub-plugins (all inherit authenticate + requireRole(['admin']))
+  await app.register(commandRoutes);
+  await app.register(adminQueueRoutes, { prefix: '/queues' });
+  await app.register(adminDataGovernanceRoutes);
+  await app.register(adminAiGovernanceRoutes, { prefix: '/ai' });
 
   // ---- Authentication Providers ----
 
@@ -902,9 +918,17 @@ export default async function adminRoutes(app: FastifyInstance) {
       ? await sql`
           SELECT
             u.id, u.email, u.first_name, u.last_name, u.role, u.is_active,
+            u.mfa_enabled, u.ai_consent_given_at,
             u.created_at, u.last_login_at,
             p.first_name AS provider_first_name,
             p.last_name  AS provider_last_name,
+            (
+              SELECT COUNT(*)::int
+              FROM public.refresh_tokens rt
+              WHERE rt.user_id = u.id
+                AND rt.revoked = FALSE
+                AND rt.expires_at > NOW()
+            ) AS active_session_count,
             CASE
               WHEN pending_invite.id IS NULL THEN NULL
               ELSE jsonb_build_object(
@@ -934,9 +958,17 @@ export default async function adminRoutes(app: FastifyInstance) {
       : await sql`
           SELECT
             u.id, u.email, u.first_name, u.last_name, u.role, u.is_active,
+            u.mfa_enabled, u.ai_consent_given_at,
             u.created_at, u.last_login_at,
             p.first_name AS provider_first_name,
             p.last_name  AS provider_last_name,
+            (
+              SELECT COUNT(*)::int
+              FROM public.refresh_tokens rt
+              WHERE rt.user_id = u.id
+                AND rt.revoked = FALSE
+                AND rt.expires_at > NOW()
+            ) AS active_session_count,
             CASE
               WHEN pending_invite.id IS NULL THEN NULL
               ELSE jsonb_build_object(
@@ -966,6 +998,47 @@ export default async function adminRoutes(app: FastifyInstance) {
           ORDER BY u.created_at DESC
         `;
     return { success: true, data: { users } };
+  });
+
+  app.get('/users/:id/sessions', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const target = await requireAdminUserInScope(req, reply, id);
+    if (target === undefined) return reply;
+
+    const sessions = await sql`
+      SELECT
+        id,
+        created_at::text AS created_at,
+        expires_at::text AS expires_at,
+        last_used_at::text AS last_used_at,
+        user_agent,
+        ip_address,
+        (revoked = FALSE AND expires_at > NOW()) AS is_active
+      FROM public.refresh_tokens
+      WHERE user_id = ${id}::uuid
+      ORDER BY created_at DESC
+      LIMIT 25
+    `;
+    return { success: true, data: { sessions } };
+  });
+
+  app.post('/users/:id/revoke-sessions', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const target = await requireAdminUserInScope(req, reply, id);
+    if (target === undefined) return reply;
+
+    const revoked = await sql<{ id: string }[]>`
+      UPDATE public.refresh_tokens
+      SET revoked = TRUE, revoked_at = NOW()
+      WHERE user_id = ${id}::uuid
+        AND revoked = FALSE
+      RETURNING id
+    `;
+
+    await req.auditLog('user_sessions_revoke', 'app_user', id, {
+      revoked_count: revoked.length,
+    });
+    return { success: true, data: { revoked_count: revoked.length } };
   });
 
   app.post('/users', async (req, reply) => {
@@ -1652,89 +1725,323 @@ export default async function adminRoutes(app: FastifyInstance) {
   // ---- Audit Log ----
   // Schema: id (uuid), user_id (uuid), action, resource_type, resource_id, details (jsonb), ip_address, user_agent, created_at
 
-  app.get('/audit-log', async (req, reply) => {
-    const { limit = '50', offset = '0', event_type } = req.query as {
-      limit?: string;
-      offset?: string;
-      event_type?: string;  // maps to audit_log.action
+  app.get('/audit-log/facets', async (req, reply) => {
+    const orgId = requestAdminOrgId(req);
+    if (!isGlobalAdminRequest(req) && orgId === null) return adminScopeError(reply);
+
+    const [actions, resourceTypes] = isGlobalAdminRequest(req)
+      ? await Promise.all([
+          sql<{ action: string; count: string }[]>`
+            SELECT action, COUNT(*)::text AS count
+            FROM public.audit_log
+            GROUP BY action
+            ORDER BY COUNT(*) DESC
+            LIMIT 60
+          `,
+          sql<{ resource_type: string; count: string }[]>`
+            SELECT COALESCE(resource_type, 'unspecified') AS resource_type, COUNT(*)::text AS count
+            FROM public.audit_log
+            GROUP BY 1
+            ORDER BY COUNT(*) DESC
+            LIMIT 40
+          `,
+        ])
+      : await Promise.all([
+          sql<{ action: string; count: string }[]>`
+            SELECT al.action, COUNT(*)::text AS count
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE au.org_id = ${orgId}
+            GROUP BY al.action
+            ORDER BY COUNT(*) DESC
+            LIMIT 60
+          `,
+          sql<{ resource_type: string; count: string }[]>`
+            SELECT COALESCE(al.resource_type, 'unspecified') AS resource_type, COUNT(*)::text AS count
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE au.org_id = ${orgId}
+            GROUP BY 1
+            ORDER BY COUNT(*) DESC
+            LIMIT 40
+          `,
+        ]);
+
+    return {
+      success: true,
+      data: {
+        actions: actions.map((r) => ({ action: r.action, count: Number(r.count) })),
+        resourceTypes: resourceTypes.map((r) => ({ resourceType: r.resource_type, count: Number(r.count) })),
+        isGlobalScope: isGlobalAdminRequest(req),
+        orgId: isGlobalAdminRequest(req) ? null : orgId,
+      },
+    };
+  });
+
+  app.get('/audit-log/export', async (req, reply) => {
+    const {
+      format = 'json',
+      event_type,
+      resource_type,
+      actor,
+      from,
+      to,
+    } = req.query as {
+      format?: string;
+      event_type?: string;
+      resource_type?: string;
+      actor?: string;
+      from?: string;
+      to?: string;
     };
     const orgId = requestAdminOrgId(req);
     if (!isGlobalAdminRequest(req) && orgId === null) return adminScopeError(reply);
 
+    const exportFormat = format === 'csv' ? 'csv' : 'json';
+    const actorPattern = actor?.trim() ? `%${actor.trim()}%` : null;
+    const rows = isGlobalAdminRequest(req)
+      ? await sql<Array<Record<string, unknown>>>`
+          SELECT
+            al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+            al.resource_id AS target_id, al.details::text AS description,
+            al.ip_address, al.created_at::text AS created_at,
+            au.email AS user_email
+          FROM public.audit_log al
+          LEFT JOIN public.app_users au ON al.user_id = au.id
+          WHERE (${event_type ?? null}::text IS NULL OR al.action = ${event_type ?? null})
+            AND (${resource_type ?? null}::text IS NULL OR al.resource_type = ${resource_type ?? null})
+            AND (${actorPattern}::text IS NULL OR au.email ILIKE ${actorPattern})
+            AND (${from ?? null}::text IS NULL OR al.created_at >= ${from ?? null}::timestamptz)
+            AND (${to ?? null}::text IS NULL OR al.created_at <= ${to ?? null}::timestamptz)
+          ORDER BY al.created_at DESC
+          LIMIT 2000
+        `
+      : await sql<Array<Record<string, unknown>>>`
+          SELECT
+            al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+            al.resource_id AS target_id, al.details::text AS description,
+            al.ip_address, al.created_at::text AS created_at,
+            au.email AS user_email
+          FROM public.audit_log al
+          JOIN public.app_users au ON al.user_id = au.id
+          WHERE au.org_id = ${orgId}
+            AND (${event_type ?? null}::text IS NULL OR al.action = ${event_type ?? null})
+            AND (${resource_type ?? null}::text IS NULL OR al.resource_type = ${resource_type ?? null})
+            AND (${actorPattern}::text IS NULL OR au.email ILIKE ${actorPattern})
+            AND (${from ?? null}::text IS NULL OR al.created_at >= ${from ?? null}::timestamptz)
+            AND (${to ?? null}::text IS NULL OR al.created_at <= ${to ?? null}::timestamptz)
+          ORDER BY al.created_at DESC
+          LIMIT 2000
+        `;
+
+    await req.auditLog('audit_log_export', 'audit_log', exportFormat, {
+      format: exportFormat,
+      row_count: rows.length,
+      filtered_action: Boolean(event_type),
+      filtered_resource: Boolean(resource_type),
+    });
+
+    const timestamp = new Date().toISOString().slice(0, 10);
+    if (exportFormat === 'csv') {
+      const cols = ['audit_id', 'created_at', 'event_type', 'user_email', 'target_type', 'target_id', 'ip_address', 'description'];
+      const esc = (v: unknown) => {
+        const s = v === null || v === undefined ? '' : String(v);
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');
+      return {
+        success: true,
+        data: {
+          filename: `medgnosis-audit-${timestamp}.csv`,
+          contentType: 'text/csv;charset=utf-8',
+          rowCount: rows.length,
+          content: csv,
+        },
+      };
+    }
+
+    return {
+      success: true,
+      data: {
+        filename: `medgnosis-audit-${timestamp}.json`,
+        contentType: 'application/json;charset=utf-8',
+        rowCount: rows.length,
+        content: JSON.stringify(rows, null, 2),
+      },
+    };
+  });
+
+  app.get('/audit-log', async (req, reply) => {
+    const {
+      limit = '50',
+      offset = '0',
+      event_type,
+      resource_type,
+      actor,
+      from,
+      to,
+      search,
+    } = req.query as {
+      limit?: string;
+      offset?: string;
+      event_type?: string;  // maps to audit_log.action
+      resource_type?: string;
+      actor?: string;
+      from?: string;
+      to?: string;
+      search?: string;
+    };
+    const orgId = requestAdminOrgId(req);
+    if (!isGlobalAdminRequest(req) && orgId === null) return adminScopeError(reply);
+
+    const hasAdvancedFilters = Boolean(resource_type || actor || from || to || search);
+    const parsedLimit = Math.min(200, Math.max(1, Number(limit) || 50));
+    const parsedOffset = Math.max(0, Number(offset) || 0);
+
     let logs: readonly unknown[];
     let countRows: readonly { count: number | string }[];
 
-    if (isGlobalAdminRequest(req)) {
-      logs = event_type
-        ? await sql`
-          SELECT
-            al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
-            al.resource_id AS target_id, al.details::text AS description,
-            al.ip_address, al.created_at,
-            au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
-          FROM public.audit_log al
-          LEFT JOIN public.app_users au ON al.user_id = au.id
-          WHERE al.action = ${event_type}
-          ORDER BY al.created_at DESC
-          LIMIT ${Number(limit)} OFFSET ${Number(offset)}
-        `
-        : await sql`
-          SELECT
-            al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
-            al.resource_id AS target_id, al.details::text AS description,
-            al.ip_address, al.created_at,
-            au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
-          FROM public.audit_log al
-          LEFT JOIN public.app_users au ON al.user_id = au.id
-          ORDER BY al.created_at DESC
-          LIMIT ${Number(limit)} OFFSET ${Number(offset)}
-        `;
+    if (!hasAdvancedFilters) {
+      if (isGlobalAdminRequest(req)) {
+        logs = event_type
+          ? await sql`
+            SELECT
+              al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+              al.resource_id AS target_id, al.details::text AS description,
+              al.ip_address, al.created_at,
+              au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
+            FROM public.audit_log al
+            LEFT JOIN public.app_users au ON al.user_id = au.id
+            WHERE al.action = ${event_type}
+            ORDER BY al.created_at DESC
+            LIMIT ${parsedLimit} OFFSET ${parsedOffset}
+          `
+          : await sql`
+            SELECT
+              al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+              al.resource_id AS target_id, al.details::text AS description,
+              al.ip_address, al.created_at,
+              au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
+            FROM public.audit_log al
+            LEFT JOIN public.app_users au ON al.user_id = au.id
+            ORDER BY al.created_at DESC
+            LIMIT ${parsedLimit} OFFSET ${parsedOffset}
+          `;
 
-      countRows = event_type
-        ? await sql`SELECT COUNT(*) AS count FROM public.audit_log WHERE action = ${event_type}`
-        : await sql`SELECT COUNT(*) AS count FROM public.audit_log`;
+        countRows = event_type
+          ? await sql`SELECT COUNT(*) AS count FROM public.audit_log WHERE action = ${event_type}`
+          : await sql`SELECT COUNT(*) AS count FROM public.audit_log`;
+      } else {
+        logs = event_type
+          ? await sql`
+            SELECT
+              al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+              al.resource_id AS target_id, al.details::text AS description,
+              al.ip_address, al.created_at,
+              au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE al.action = ${event_type}
+              AND au.org_id = ${orgId}
+            ORDER BY al.created_at DESC
+            LIMIT ${parsedLimit} OFFSET ${parsedOffset}
+          `
+          : await sql`
+            SELECT
+              al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+              al.resource_id AS target_id, al.details::text AS description,
+              al.ip_address, al.created_at,
+              au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE au.org_id = ${orgId}
+            ORDER BY al.created_at DESC
+            LIMIT ${parsedLimit} OFFSET ${parsedOffset}
+          `;
+
+        countRows = event_type
+          ? await sql`
+            SELECT COUNT(*) AS count
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE al.action = ${event_type}
+              AND au.org_id = ${orgId}
+          `
+          : await sql`
+            SELECT COUNT(*) AS count
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE au.org_id = ${orgId}
+          `;
+      }
     } else {
-      logs = event_type
-        ? await sql`
-          SELECT
-            al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
-            al.resource_id AS target_id, al.details::text AS description,
-            al.ip_address, al.created_at,
-            au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
-          FROM public.audit_log al
-          JOIN public.app_users au ON al.user_id = au.id
-          WHERE al.action = ${event_type}
-            AND au.org_id = ${orgId}
-          ORDER BY al.created_at DESC
-          LIMIT ${Number(limit)} OFFSET ${Number(offset)}
-        `
-        : await sql`
-          SELECT
-            al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
-            al.resource_id AS target_id, al.details::text AS description,
-            al.ip_address, al.created_at,
-            au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
-          FROM public.audit_log al
-          JOIN public.app_users au ON al.user_id = au.id
-          WHERE au.org_id = ${orgId}
-          ORDER BY al.created_at DESC
-          LIMIT ${Number(limit)} OFFSET ${Number(offset)}
-        `;
-
-      countRows = event_type
-        ? await sql`
-          SELECT COUNT(*) AS count
-          FROM public.audit_log al
-          JOIN public.app_users au ON al.user_id = au.id
-          WHERE al.action = ${event_type}
-            AND au.org_id = ${orgId}
-        `
-        : await sql`
-          SELECT COUNT(*) AS count
-          FROM public.audit_log al
-          JOIN public.app_users au ON al.user_id = au.id
-          WHERE au.org_id = ${orgId}
-        `;
+      const actorPat = actor?.trim() ? `%${actor.trim()}%` : null;
+      const searchPat = search?.trim() ? `%${search.trim()}%` : null;
+      if (isGlobalAdminRequest(req)) {
+        [logs, countRows] = await Promise.all([
+          sql`
+            SELECT
+              al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+              al.resource_id AS target_id, al.details::text AS description,
+              al.ip_address, al.created_at,
+              au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
+            FROM public.audit_log al
+            LEFT JOIN public.app_users au ON al.user_id = au.id
+            WHERE (${event_type ?? null}::text IS NULL OR al.action = ${event_type ?? null})
+              AND (${resource_type ?? null}::text IS NULL OR al.resource_type = ${resource_type ?? null})
+              AND (${actorPat}::text IS NULL OR au.email ILIKE ${actorPat} OR (au.first_name || ' ' || COALESCE(au.last_name, '')) ILIKE ${actorPat})
+              AND (${from ?? null}::text IS NULL OR al.created_at >= ${from ?? null}::timestamptz)
+              AND (${to ?? null}::text IS NULL OR al.created_at <= ${to ?? null}::timestamptz)
+              AND (${searchPat}::text IS NULL OR al.action ILIKE ${searchPat} OR COALESCE(al.resource_type, '') ILIKE ${searchPat} OR COALESCE(al.details::text, '') ILIKE ${searchPat})
+            ORDER BY al.created_at DESC
+            LIMIT ${parsedLimit} OFFSET ${parsedOffset}
+          `,
+          sql<{ count: string }[]>`
+            SELECT COUNT(*)::text AS count
+            FROM public.audit_log al
+            LEFT JOIN public.app_users au ON al.user_id = au.id
+            WHERE (${event_type ?? null}::text IS NULL OR al.action = ${event_type ?? null})
+              AND (${resource_type ?? null}::text IS NULL OR al.resource_type = ${resource_type ?? null})
+              AND (${actorPat}::text IS NULL OR au.email ILIKE ${actorPat} OR (au.first_name || ' ' || COALESCE(au.last_name, '')) ILIKE ${actorPat})
+              AND (${from ?? null}::text IS NULL OR al.created_at >= ${from ?? null}::timestamptz)
+              AND (${to ?? null}::text IS NULL OR al.created_at <= ${to ?? null}::timestamptz)
+              AND (${searchPat}::text IS NULL OR al.action ILIKE ${searchPat} OR COALESCE(al.resource_type, '') ILIKE ${searchPat} OR COALESCE(al.details::text, '') ILIKE ${searchPat})
+          `,
+        ]);
+      } else {
+        [logs, countRows] = await Promise.all([
+          sql`
+            SELECT
+              al.id AS audit_id, al.action AS event_type, al.resource_type AS target_type,
+              al.resource_id AS target_id, al.details::text AS description,
+              al.ip_address, al.created_at,
+              au.email AS user_email, au.first_name AS user_first_name, au.last_name AS user_last_name
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE au.org_id = ${orgId}
+              AND (${event_type ?? null}::text IS NULL OR al.action = ${event_type ?? null})
+              AND (${resource_type ?? null}::text IS NULL OR al.resource_type = ${resource_type ?? null})
+              AND (${actorPat}::text IS NULL OR au.email ILIKE ${actorPat} OR (au.first_name || ' ' || COALESCE(au.last_name, '')) ILIKE ${actorPat})
+              AND (${from ?? null}::text IS NULL OR al.created_at >= ${from ?? null}::timestamptz)
+              AND (${to ?? null}::text IS NULL OR al.created_at <= ${to ?? null}::timestamptz)
+              AND (${searchPat}::text IS NULL OR al.action ILIKE ${searchPat} OR COALESCE(al.resource_type, '') ILIKE ${searchPat} OR COALESCE(al.details::text, '') ILIKE ${searchPat})
+            ORDER BY al.created_at DESC
+            LIMIT ${parsedLimit} OFFSET ${parsedOffset}
+          `,
+          sql<{ count: string }[]>`
+            SELECT COUNT(*)::text AS count
+            FROM public.audit_log al
+            JOIN public.app_users au ON al.user_id = au.id
+            WHERE au.org_id = ${orgId}
+              AND (${event_type ?? null}::text IS NULL OR al.action = ${event_type ?? null})
+              AND (${resource_type ?? null}::text IS NULL OR al.resource_type = ${resource_type ?? null})
+              AND (${actorPat}::text IS NULL OR au.email ILIKE ${actorPat} OR (au.first_name || ' ' || COALESCE(au.last_name, '')) ILIKE ${actorPat})
+              AND (${from ?? null}::text IS NULL OR al.created_at >= ${from ?? null}::timestamptz)
+              AND (${to ?? null}::text IS NULL OR al.created_at <= ${to ?? null}::timestamptz)
+              AND (${searchPat}::text IS NULL OR al.action ILIKE ${searchPat} OR COALESCE(al.resource_type, '') ILIKE ${searchPat} OR COALESCE(al.details::text, '') ILIKE ${searchPat})
+          `,
+        ]);
+      }
     }
 
     const [{ count = 0 } = { count: 0 }] = countRows;
@@ -1803,45 +2110,6 @@ export default async function adminRoutes(app: FastifyInstance) {
     };
   });
 
-  const DEFAULT_STAR_MAT_VIEWS = [
-    'mv_patient_dashboard',
-    'mv_bundle_compliance_by_provider',
-    'mv_population_overview',
-    'mv_care_gap_worklist',
-    'mv_population_by_condition',
-    'mv_provider_scorecard',
-    'mv_patient_risk_tier',
-  ];
-
-  async function refreshAllStarMatViews(): Promise<Array<{ name: string; status: 'ok' | 'error'; duration_ms: number; detail?: string }>> {
-    const mvRows = await sql<{ matviewname: string }[]>`
-      SELECT matviewname FROM pg_matviews WHERE schemaname = 'phm_star' ORDER BY matviewname
-    `.catch(() => [] as { matviewname: string }[]);
-    const viewNames =
-      Array.isArray(mvRows) && mvRows.length > 0
-        ? mvRows.map((r) => r.matviewname)
-        : DEFAULT_STAR_MAT_VIEWS;
-    const steps: Array<{ name: string; status: 'ok' | 'error'; duration_ms: number; detail?: string }> = [];
-    for (const viewName of viewNames) {
-      const t0 = Date.now();
-      const qualified = `phm_star.${viewName}`;
-      try {
-        await sql.unsafe(`REFRESH MATERIALIZED VIEW CONCURRENTLY ${qualified}`).catch(async () => {
-          await sql.unsafe(`REFRESH MATERIALIZED VIEW ${qualified}`);
-        });
-        steps.push({ name: qualified, status: 'ok', duration_ms: Date.now() - t0 });
-      } catch (err) {
-        steps.push({
-          name: qualified,
-          status: 'error',
-          duration_ms: Date.now() - t0,
-          detail: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
-    return steps;
-  }
-
   // ---- Refresh Materialized Views ----
 
   app.post('/refresh-mat-views', async (req, reply) => {
@@ -1888,86 +2156,76 @@ export default async function adminRoutes(app: FastifyInstance) {
       .send({ success: allOk, data: { results } });
   });
 
-  // ---- On-Demand ETL Pipeline Runner ----
+  // ---- On-Demand ETL Pipeline Dry-Run, Async Queue & Runner ----
+
+  app.post('/etl/dry-run', async (req, reply) => {
+    const job = (req.body as { job?: string })?.job ?? 'mat_views';
+    const allowedJobs: readonly EtlJobKind[] = ['mat_views', 'measures', 'cohort_flags', 'full_pipeline'];
+    if (!allowedJobs.includes(job as EtlJobKind)) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'BAD_REQUEST', message: 'Unsupported ETL job' },
+      });
+    }
+    const estimate = await estimateEtlDryRun(job as EtlJobKind);
+    return { success: true, data: estimate };
+  });
+
+  app.get<{ Params: { jobId: string } }>('/etl/jobs/:jobId', async (req, reply) => {
+    const status = await getEtlJobStatus(req.params.jobId);
+    if (!status) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'ETL job not found' },
+      });
+    }
+    return { success: true, data: status };
+  });
 
   app.post('/etl/run', async (req, reply) => {
-    const job = (req.body as { job?: string })?.job ?? 'mat_views';
-    const allowedJobs = ['mat_views', 'measures', 'cohort_flags', 'full_pipeline'] as const;
-    if (!allowedJobs.includes(job as (typeof allowedJobs)[number])) {
+    const body = (req.body as { job?: string; mode?: 'async' | 'sync'; reason?: string }) ?? {};
+    const job = body.job ?? 'mat_views';
+    const allowedJobs: readonly EtlJobKind[] = ['mat_views', 'measures', 'cohort_flags', 'full_pipeline'];
+    if (!allowedJobs.includes(job as EtlJobKind)) {
       return reply.status(400).send({
         success: false,
         error: { code: 'BAD_REQUEST', message: 'Unsupported ETL job' },
       });
     }
 
-    const startedAt = new Date();
-    const totalStart = Date.now();
-    const steps: Array<{ name: string; status: 'ok' | 'error'; duration_ms: number; detail?: string }> = [];
-    let rowsAffected = 0;
-
-    if (job === 'mat_views' || job === 'full_pipeline') {
-      const mvSteps = await refreshAllStarMatViews();
-      steps.push(...mvSteps);
-      rowsAffected += mvSteps.filter((s) => s.status === 'ok').length;
-    }
-
-    if (job === 'measures' || job === 'full_pipeline') {
-      const t0 = Date.now();
+    if (body.mode === 'async') {
       try {
-        await getMeasureEvaluator().refresh();
-        steps.push({ name: 'quality_measure_evaluator', status: 'ok', duration_ms: Date.now() - t0, detail: 'fact_measure_result refreshed' });
-        rowsAffected += 1;
-      } catch (err) {
-        steps.push({ name: 'quality_measure_evaluator', status: 'error', duration_ms: Date.now() - t0, detail: err instanceof Error ? err.message : String(err) });
-      }
-    }
-
-    if (job === 'cohort_flags' || job === 'full_pipeline') {
-      const t0 = Date.now();
-      try {
-        await ensureStandardCohorts();
-        const res = await runCohortFlags();
-        rowsAffected += res.cohort;
-        steps.push({
-          name: 'cohort_safety_flags',
-          status: 'ok',
-          duration_ms: Date.now() - t0,
-          detail: `${res.cohort} patients evaluated (GFR<30: ${res.byFlag.GFR_LOW ?? 0}, ACE/ARB no BMP: ${res.byFlag.NEW_ACEARB_NO_BMP ?? 0}, K≥5.5: ${res.byFlag.HYPERKALEMIA ?? 0})`,
+        const queued = await enqueueEtlJob({
+          job: job as EtlJobKind,
+          triggeredBy: req.user.email ?? req.user.sub,
+          reason: body.reason?.trim() || undefined,
+        });
+        await req.auditLog('etl_run_queued', 'etl_pipeline', job, {
+          job,
+          mode: 'async',
+          reason_provided: Boolean(body.reason?.trim()),
+        });
+        return reply.status(202).send({
+          success: true,
+          data: { ...queued, job },
         });
       } catch (err) {
-        steps.push({ name: 'cohort_safety_flags', status: 'error', duration_ms: Date.now() - t0, detail: err instanceof Error ? err.message : String(err) });
+        app.log.warn({ err, job }, 'Async BullMQ enqueue failed; falling back to inline ETL execution');
       }
     }
 
-    const allOk = steps.every((s) => s.status === 'ok');
-    const totalDurationMs = Date.now() - totalStart;
-    await sql`
-      INSERT INTO phm_edw.etl_log (source_system, load_start_timestamp, load_end_timestamp, rows_inserted, load_status, error_message)
-      VALUES (
-        ${`etl_${job}`},
-        ${startedAt},
-        NOW(),
-        ${rowsAffected},
-        ${allOk ? 'success' : 'partial'},
-        ${allOk ? null : steps.filter((s) => s.status !== 'ok').map((s) => `${s.name}: ${s.detail}`).join('; ').slice(0, 1800)}
-      )
-    `.catch(() => undefined);
-
+    const result = await executeEtlJob(job as EtlJobKind);
+    const allOk = result.status === 'success';
     await req.auditLog('etl_run', 'etl_pipeline', job, {
       job,
       all_ok: allOk,
-      total_duration_ms: totalDurationMs,
-      steps: steps.length,
+      total_duration_ms: result.total_duration_ms,
+      steps: result.steps.length,
     });
 
     return reply.status(allOk ? 200 : 207).send({
       success: allOk,
-      data: {
-        job,
-        status: allOk ? 'success' : 'partial',
-        total_duration_ms: totalDurationMs,
-        steps,
-      },
+      data: result,
     });
   });
 

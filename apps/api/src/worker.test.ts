@@ -29,6 +29,7 @@ describe('worker entrypoint registry', () => {
       'ehr-bulk-import',
       'ehr-patient-context-refresh',
       'mpi-feed',
+      'etl-pipeline',
       'nightly-scheduler',
     ]);
   });
