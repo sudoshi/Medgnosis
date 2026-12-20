@@ -65,3 +65,7 @@ QDM-v5.6-508.pdf
 # Cached official CMS eCQM measure bundles (operator-fetched; never committed).
 # Populated by scripts/fetch-cms-measure-bundles.sh into data/cms-bundles/<year>/.
 data/cms-bundles/
+
+# Playwright run artifacts
+apps/web/playwright-report/
+apps/web/test-results/

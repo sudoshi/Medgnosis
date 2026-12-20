@@ -832,7 +832,7 @@ export function SystemHealthTab() {
                   disabled={dispatchAlerts.isPending}
                 >
                   {dispatchAlerts.isPending ? <RefreshCw /> : <Send />}
-                  Dispatch
+                  Dispatch EHR sync alert
                 </Button>
               </div>
               {dispatchAlerts.isError && (

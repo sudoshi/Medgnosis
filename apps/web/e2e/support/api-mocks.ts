@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import type { SystemAlertingStatus, SystemHealth } from '../../src/pages/admin/types.js';
 
 type MockResponseBody = Record<string, unknown>;
 
@@ -644,7 +645,24 @@ const releaseSmokeTenant = {
   updatedAt: releaseSmokeNow,
 };
 
-function releaseSmokeHealth() {
+function releaseSmokeSystemAlerting(): SystemAlertingStatus {
+  return {
+    status: 'disabled',
+    enabled: false,
+    configured: false,
+    nightly_enabled: false,
+    endpoint_host: null,
+    last_dispatch_at: null,
+    last_dispatch_status: null,
+    last_dispatch_reason: null,
+    last_severity: null,
+    last_issue_count: null,
+    last_critical_issue_count: null,
+    last_warning_issue_count: null,
+  };
+}
+
+function releaseSmokeHealth(): SystemHealth {
   return {
     api: { status: 'ok', node_env: 'test' },
     database: { status: 'ok' },
@@ -686,6 +704,9 @@ function releaseSmokeHealth() {
       status: 'ok',
       total_workers: 4,
       counts: { waiting: 0, active: 0, delayed: 1, failed: 0 },
+      completed_recent: 3,
+      failure_rate: 0,
+      stalled_queues: 0,
       queues: [
         {
           name: 'medgnosis-ehr-bulk-import',
@@ -709,6 +730,77 @@ function releaseSmokeHealth() {
           latest_completed_at: releaseSmokeNow,
         },
       ],
+    },
+    scheduler: {
+      status: 'ok',
+      queue: 'medgnosis-nightly',
+      workers: 1,
+      paused: false,
+      repeatable_scheduled: true,
+      next_run_at: '2026-06-27T02:00:00.000Z',
+      last_run_at: releaseSmokeNow,
+      last_success_at: releaseSmokeNow,
+      last_failure_at: null,
+      completed_recent: 3,
+      failed_recent: 0,
+      hours_since_last_run: 2,
+      missed: false,
+      stale_after_hours: 36,
+      issues: [],
+    },
+    migrations: {
+      status: 'ok',
+      migrations: {
+        applied: 93,
+        latest_name: '093_measure_drift_review.sql',
+        latest_applied_at: releaseSmokeNow,
+        pending: 0,
+      },
+      materialized_views: {
+        total: 4,
+        populated: 4,
+        unpopulated: 0,
+        names_unpopulated: [],
+      },
+      issues: [],
+    },
+    observability: {
+      status: 'ok',
+      worker_queue: {
+        depth: 1,
+        failed: 0,
+        failure_rate: 0,
+        completed_recent: 3,
+        stalled_queues: 0,
+      },
+      scheduler: {
+        last_run_at: releaseSmokeNow,
+        last_success_at: releaseSmokeNow,
+        missed: false,
+        hours_since_last_run: 2,
+      },
+      ehr_launch: {
+        started_24h: 2,
+        succeeded_24h: 2,
+        failed_24h: 0,
+        denied_24h: 0,
+        success_rate_24h: 1,
+      },
+      bulk_import: {
+        completed_24h: 1,
+        failed_24h: 0,
+        active: 0,
+        failure_rate_24h: 0,
+      },
+      cql_engine: {
+        status: 'disabled',
+        runtime_configured: false,
+        available: false,
+      },
+      qdm_bridge: {
+        status: 'disabled',
+        blocking_issues: 0,
+      },
     },
     ehr_tenants: {
       status: 'ok',
@@ -1205,6 +1297,10 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
 
     if (method === 'GET' && apiPath === '/admin/system-health') {
       return fulfillJson(route, successBody(releaseSmokeHealth()));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/system-health/system-alerts/status') {
+      return fulfillJson(route, successBody({ systemAlertingStatus: releaseSmokeSystemAlerting() }));
     }
 
     if (method === 'POST' && apiPath === '/admin/system-health/ehr-sync-alerts/dispatch') {

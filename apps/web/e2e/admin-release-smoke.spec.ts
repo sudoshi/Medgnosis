@@ -46,7 +46,7 @@ test.describe('Admin release smoke', () => {
     await expect(page.getByText('EHR Bulk Readiness')).toBeVisible();
     await expect(page.getByText('Standards Readiness')).toBeVisible();
     await expect(page.getByText('EHR Sync Alerts')).toBeVisible();
-    await page.getByRole('button', { name: 'Dispatch' }).click();
+    await page.getByRole('button', { name: 'Dispatch EHR sync alert' }).click();
     await expect(page.getByText('sent / sent / 3 issues')).toBeVisible();
 
     await page.getByRole('button', { name: 'EHR Integrations' }).click();

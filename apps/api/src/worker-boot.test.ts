@@ -70,7 +70,9 @@ describe('worker-boot smoke', () => {
     } finally {
       await closeBackgroundWorkers(workers, 'smoke-teardown', logger);
     }
-  });
+    // Cold-imports every worker module; exceeds vitest's 5s default when turbo
+    // runs the api and web suites concurrently on a loaded host.
+  }, 30_000);
 
   it('registers a uniquely-named worker for every expected queue', async () => {
     const { WORKER_REGISTRY } = await import('./worker.js');

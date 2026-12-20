@@ -448,7 +448,7 @@ describe('SystemHealthTab', () => {
     const user = userEvent.setup();
     renderHealthTab();
 
-    await user.click(await screen.findByRole('button', { name: /^dispatch$/i }));
+    await user.click(await screen.findByRole('button', { name: /^dispatch ehr sync alert$/i }));
 
     expect(mockApiPost).toHaveBeenCalledWith('/admin/system-health/ehr-sync-alerts/dispatch');
     expect(await screen.findByText('sent / sent / 3 issues')).toBeInTheDocument();

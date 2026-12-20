@@ -31,5 +31,7 @@ describe('app boot smoke', () => {
     } finally {
       await app.close();
     }
-  });
+    // Cold-importing the full route/plugin graph takes ~2s alone but exceeds
+    // vitest's 5s default when the whole suite runs in parallel on a loaded host.
+  }, 30_000);
 });
