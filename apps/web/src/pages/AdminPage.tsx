@@ -1,5 +1,5 @@
 // =============================================================================
-// Medgnosis Web — Admin Panel  (Clinical Obsidian v2)
+// Medgnosis Web — Admin Panel (Quiet-Precision Governance & Operations Console)
 // Admin interface for system configuration, governance, integration, and audit.
 // Access requires admin or super-admin — enforced at render time.
 // =============================================================================
@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../stores/auth.js';
 import { useAbbyStore } from '../stores/abby.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import { ADMIN_TABS } from './admin/helpers.js';
 import { DashboardTab } from './admin/DashboardTab.js';
 import { UsersTab } from './admin/UsersTab.js';
@@ -39,36 +40,49 @@ export function AdminPage() {
 
   if (!isAdmin()) return null;
 
-  return (
-    <div className="space-y-5">
-      {/* Page header */}
-      <div className="flex items-center gap-3">
-        <ShieldCheck size={20} className="text-[var(--primary)] flex-shrink-0" strokeWidth={1.5} />
-        <div>
-          <h1 className="text-2xl font-semibold text-bright">Admin Panel</h1>
-          <p className="text-xs text-ghost mt-0.5">System administration and configuration</p>
-        </div>
-      </div>
+  const visibleTabs = ADMIN_TABS.filter(
+    (tab) => !('superAdminOnly' in tab) || !tab.superAdminOnly || isSuperAdmin(),
+  );
+  const currentTabMeta = visibleTabs.find((t) => t.id === activeTab);
 
-      {/* Tab bar */}
-      <div className="overflow-x-auto border-b border-edge/25">
-        <div className="flex min-w-max items-center gap-0.5">
-          {ADMIN_TABS.filter((tab) => !('superAdminOnly' in tab) || !tab.superAdminOnly || isSuperAdmin()).map(({ id, label, icon: Icon }) => {
+  return (
+    <div className="space-y-3">
+      <SuitePageHeader
+        eyebrow="Platform Governance & Operations"
+        title="Admin Panel"
+        icon={<ShieldCheck size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <>
+            <span className={`sig-chip ${isSuperAdmin() ? 'caution' : 'info'}`}>
+              {isSuperAdmin() ? 'Super Admin' : 'Admin'}
+            </span>
+            {currentTabMeta && (
+              <span className="sig-chip nominal">{currentTabMeta.label}</span>
+            )}
+          </>
+        }
+      />
+
+      {/* Quiet-Precision Segmented Tab Bar */}
+      <div className="neo-surface p-1 overflow-x-auto scrollbar-thin">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-0.5">
+          {visibleTabs.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id;
             return (
               <button
                 key={id}
+                type="button"
                 aria-label={label}
                 title={label}
                 onClick={() => setActiveTab(id)}
                 className={[
-                  'flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px',
+                  'flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap',
                   isActive
-                    ? 'text-[var(--primary)] border-[var(--primary)]'
-                    : 'text-ghost border-transparent hover:text-dim hover:border-edge/40',
+                    ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]'
+                    : 'text-dim border border-transparent hover:text-bright hover:bg-[var(--bg-surface-hover)]',
                 ].join(' ')}
               >
-                <Icon size={14} strokeWidth={isActive ? 2 : 1.5} />
+                <Icon size={12} strokeWidth={isActive ? 2 : 1.6} aria-hidden="true" />
                 <span className="hidden sm:inline">{label}</span>
               </button>
             );
@@ -78,17 +92,17 @@ export function AdminPage() {
 
       {/* Tab content */}
       <div>
-        {activeTab === 'dashboard' && <DashboardTab />}
-        {activeTab === 'users'     && <UsersTab />}
-        {activeTab === 'auth'      && isSuperAdmin() && <AuthProvidersTab />}
-        {activeTab === 'health'    && <SystemHealthTab />}
+        {activeTab === 'dashboard'  && <DashboardTab />}
+        {activeTab === 'users'      && <UsersTab />}
+        {activeTab === 'auth'       && isSuperAdmin() && <AuthProvidersTab />}
+        {activeTab === 'health'     && <SystemHealthTab />}
         {activeTab === 'governance' && <MeasureGovernanceTab />}
-        {activeTab === 'identity'  && <IdentityReviewTab />}
-        {activeTab === 'roadmap'   && <RoadmapTab />}
-        {activeTab === 'fhir'      && <FhirTab />}
-        {activeTab === 'ehr'       && <EhrIntegrationsTab />}
-        {activeTab === 'etl'       && <EtlTab />}
-        {activeTab === 'audit'     && <AuditTab />}
+        {activeTab === 'identity'   && <IdentityReviewTab />}
+        {activeTab === 'roadmap'    && <RoadmapTab />}
+        {activeTab === 'fhir'       && <FhirTab />}
+        {activeTab === 'ehr'        && <EhrIntegrationsTab />}
+        {activeTab === 'etl'        && <EtlTab />}
+        {activeTab === 'audit'      && <AuditTab />}
       </div>
     </div>
   );

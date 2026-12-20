@@ -1,5 +1,5 @@
 // =============================================================================
-// Admin — Shared helpers & small components
+// Admin — Shared helpers & quiet-precision metric/status components
 // =============================================================================
 
 import {
@@ -72,11 +72,11 @@ export function MetricCard({ label, value, sub, color = 'teal', to }: {
   };
   const body = (
     <>
-      <p className="text-xs text-ghost uppercase tracking-wider mb-2">{label}</p>
-      <p className={`font-data text-data-2xl tabular-nums ${colorMap[color]}`}>
+      <p className="text-[9.5px] font-extrabold text-dim uppercase tracking-[0.08em] mb-1.5">{label}</p>
+      <p className={`font-data text-xl font-extrabold tabular-nums ${colorMap[color]}`}>
         {value === null ? '...' : typeof value === 'number' ? value.toLocaleString() : value}
       </p>
-      {sub && <p className="text-xs text-ghost mt-1">{sub}</p>}
+      {sub && <p className="text-[10.5px] text-ghost mt-1">{sub}</p>}
     </>
   );
 
@@ -84,34 +84,34 @@ export function MetricCard({ label, value, sub, color = 'teal', to }: {
     return (
       <Link
         to={to}
-        className="surface p-5 group relative block hover:border-teal/40 transition-colors duration-100"
+        className="neo-surface px-3.5 py-3 group relative block hover:border-info/45 transition-colors duration-100"
       >
         {body}
         <ArrowUpRight
-          size={14}
+          size={13}
           strokeWidth={2}
-          className="absolute top-3 right-3 text-ghost opacity-0 group-hover:opacity-100 group-hover:text-teal transition-all duration-100"
+          className="absolute top-2.5 right-2.5 text-ghost opacity-0 group-hover:opacity-100 group-hover:text-info transition-all duration-100"
           aria-hidden="true"
         />
       </Link>
     );
   }
 
-  return <div className="surface p-5">{body}</div>;
+  return <div className="neo-surface px-3.5 py-3">{body}</div>;
 }
 
 // ─── RoleBadge ───────────────────────────────────────────────────────────────
 
 export function RoleBadge({ role }: { role: string }) {
-  const styles: Record<string, string> = {
-    admin:             'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]',
-    super_admin:       'bg-amber/10 text-amber border border-amber/25',
-    provider:          'bg-emerald/10 text-emerald border border-emerald/25',
-    analyst:           'bg-violet/10 text-violet border border-violet/25',
-    care_coordinator:  'bg-info/10 text-info border border-info/25',
+  const tone: Record<string, string> = {
+    admin:             'info',
+    super_admin:       'caution',
+    provider:          'optimal',
+    analyst:           'nominal',
+    care_coordinator:  'info',
   };
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${styles[role] ?? 'bg-s2 text-ghost border border-edge/35'}`}>
+    <span className={`sig-chip text-[9.5px] capitalize ${tone[role] ?? 'nominal'}`}>
       {role.replace(/_/g, ' ')}
     </span>
   );
@@ -128,7 +128,7 @@ export function StatusBadge({ status }: { status: string }) {
   const entry = map[status] ?? map.disconnected;
   const Icon = entry.icon;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-medium ${entry.cls}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${entry.cls}`}>
       <Icon size={12} strokeWidth={2} />
       <span className="capitalize">{status}</span>
     </span>

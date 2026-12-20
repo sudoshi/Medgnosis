@@ -44,40 +44,36 @@ export function AuditTab() {
   };
 
   return (
-    <div className="space-y-5 animate-fade-up">
-      <div>
-        <h2 className="text-base font-semibold text-bright">Audit Log</h2>
-        <p className="text-xs text-ghost mt-0.5">{total.toLocaleString()} total events</p>
-      </div>
+    <div className="space-y-3.5 animate-fade-up">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 className="text-sm font-bold text-bright">Audit Log</h2>
+          <p className="font-data text-[11px] text-dim mt-0.5 tabular-nums">{total.toLocaleString()} total events</p>
+        </div>
 
-      {/* Event type filter chips */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => handleFilter(null)}
-          className={`px-3 py-1 rounded-pill text-xs font-medium border transition-colors ${
-            eventType === null
-              ? 'bg-[var(--primary-bg)] text-[var(--primary)] border-[var(--primary-border)]'
-              : 'text-ghost border-edge/35 hover:border-edge/60 hover:text-dim'
-          }`}
-        >
-          All
-        </button>
-        {EVENT_TYPES.map((et) => (
+        {/* Event type filter chips */}
+        <div className="flex flex-wrap gap-1">
           <button
-            key={et}
-            onClick={() => handleFilter(et)}
-            className={`px-3 py-1 rounded-pill text-xs font-medium border transition-colors ${
-              eventType === et
-                ? 'bg-[var(--primary-bg)] text-[var(--primary)] border-[var(--primary-border)]'
-                : 'text-ghost border-edge/35 hover:border-edge/60 hover:text-dim'
-            }`}
+            type="button"
+            onClick={() => handleFilter(null)}
+            className={`neo-btn py-0.5 px-2.5 text-[10.5px] ${eventType === null ? 'is-active' : ''}`}
           >
-            {et.replace(/_/g, ' ')}
+            All
           </button>
-        ))}
+          {EVENT_TYPES.map((et) => (
+            <button
+              key={et}
+              type="button"
+              onClick={() => handleFilter(et)}
+              className={`neo-btn py-0.5 px-2.5 text-[10.5px] capitalize ${eventType === et ? 'is-active' : ''}`}
+            >
+              {et.replace(/_/g, ' ')}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="surface p-0 overflow-hidden">
+      <div className="neo-surface p-0 overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

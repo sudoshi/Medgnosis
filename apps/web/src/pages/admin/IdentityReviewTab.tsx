@@ -1,9 +1,7 @@
 // =============================================================================
 // Admin — Identity Review Tab (EMPI steward queue)
-//
-// Lists open identity_review_queue items. For each, shows the persons involved
-// side by side; the steward picks a survivor and Merges the others into it, or
-// Dismisses the review as not-a-match.
+// Quiet-precision steward adjudication queue with side-by-side survivor merge
+// and audit-tracked un-merge controls.
 // =============================================================================
 
 import { useState } from 'react';
@@ -121,36 +119,36 @@ export function IdentityReviewTab() {
   });
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-3.5 animate-fade-up">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Identity Review</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-sm font-bold text-bright">Identity Review</h2>
+          <p className="text-xs text-dim">
             Possible-match and identifier-conflict cases awaiting steward adjudication.
           </p>
         </div>
-        <Badge variant="dim">{reviews.length} open</Badge>
+        <span className={`sig-chip font-data tabular-nums ${reviews.length > 0 ? 'caution' : 'nominal'}`}>
+          {reviews.length} open
+        </span>
       </div>
 
       {metrics && <MetricsPanel metrics={metrics} />}
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {isLoading && <p className="text-xs text-dim">Loading…</p>}
 
-      {/* Error must win over the empty state — a failed review-queue fetch must
-          never read as "No open reviews" (a steward would miss pending merges). */}
       {!isLoading && isError && (
         <QueryError what="the identity review queue" onRetry={() => void refetch()} />
       )}
 
       {!isLoading && !isError && reviews.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-10 text-center">
-          <ShieldQuestion className="h-8 w-8 text-muted-foreground" />
-          <p className="text-sm font-medium text-foreground">No open reviews</p>
-          <p className="text-sm text-muted-foreground">Identity resolution has nothing pending adjudication.</p>
+        <div className="neo-surface flex flex-col items-center gap-2 p-8 text-center">
+          <ShieldQuestion className="h-7 w-7 text-ghost" />
+          <p className="text-sm font-semibold text-bright">No open reviews</p>
+          <p className="text-xs text-dim">Identity resolution has nothing pending adjudication.</p>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {!isError && reviews.map((review) => (
           <ReviewCard
             key={review.id}
@@ -163,37 +161,40 @@ export function IdentityReviewTab() {
       </div>
 
       {merges.length > 0 && (
-        <div className="pt-2">
-          <h3 className="mb-2 text-sm font-semibold text-foreground">Recent merges</h3>
-          <div className="overflow-hidden rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <tbody>
-                {merges.map((m) => (
-                  <tr key={m.id} className="border-b border-border last:border-0">
-                    <td className="px-3 py-2 text-foreground">
-                      person #{m.sourcePersonId} → #{m.targetPersonId}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-muted-foreground">{m.performedBy}</td>
-                    <td className="px-3 py-2 text-xs text-muted-foreground">{fmtDate(m.createdAt)}</td>
-                    <td className="px-3 py-2 text-right">
-                      {m.reverted ? (
-                        <Badge variant="dim">reversed</Badge>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={unmerge.isPending}
-                          onClick={() => unmerge.mutate(m.id)}
-                        >
-                          <Undo2 className="mr-1 h-4 w-4" /> Un-merge
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="neo-surface p-0 overflow-hidden">
+          <div className="px-3.5 py-2 border-b border-edge/25">
+            <h3 className="text-xs font-bold text-bright">Recent merges</h3>
           </div>
+          <table className="w-full border-collapse text-left text-xs">
+            <tbody>
+              {merges.map((m) => (
+                <tr
+                  key={m.id}
+                  className="border-b border-edge/15 last:border-0 hover:bg-[var(--bg-surface-hover)]/75"
+                >
+                  <td className="px-3.5 py-2 font-data text-bright">
+                    person #{m.sourcePersonId} → #{m.targetPersonId}
+                  </td>
+                  <td className="px-3 py-2 text-dim">{m.performedBy}</td>
+                  <td className="px-3 py-2 font-data text-[11px] text-ghost">{fmtDate(m.createdAt)}</td>
+                  <td className="px-3.5 py-2 text-right">
+                    {m.reverted ? (
+                      <Badge variant="dim">reversed</Badge>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={unmerge.isPending}
+                        onClick={() => unmerge.mutate(m.id)}
+                      >
+                        <Undo2 className="mr-1 h-3.5 w-3.5" /> Un-merge
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -202,9 +203,11 @@ export function IdentityReviewTab() {
 
 function Stat({ label, value, tone }: { label: string; value: string | number; tone?: 'warn' | 'default' }) {
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2">
-      <div className={`text-lg font-semibold ${tone === 'warn' ? 'text-amber-400' : 'text-foreground'}`}>{value}</div>
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
+    <div className="neo-surface px-3 py-2.5">
+      <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">{label}</div>
+      <div className={`font-data text-lg font-extrabold tabular-nums mt-0.5 ${tone === 'warn' ? 'text-amber' : 'text-bright'}`}>
+        {value}
+      </div>
     </div>
   );
 }
@@ -215,7 +218,7 @@ function MetricsPanel({ metrics }: { metrics: EmpiMetrics }) {
     .join(' · ');
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Persons" value={metrics.persons.total.toLocaleString()} />
         <Stat label="MPI coverage" value={metrics.mpiCoverage.personsWithMaster.toLocaleString()} />
         <Stat label="Open reviews" value={metrics.reviewQueue.open} tone={metrics.reviewQueue.open > 0 ? 'warn' : 'default'} />
@@ -224,7 +227,7 @@ function MetricsPanel({ metrics }: { metrics: EmpiMetrics }) {
         <Stat label="Potential dups" value={metrics.potentialDuplicates} tone={metrics.potentialDuplicates > 0 ? 'warn' : 'default'} />
       </div>
       {metrics.reviewQueue.open > 0 && (
-        <p className="text-xs text-muted-foreground">Queue: {reviewByReason}</p>
+        <p className="text-xs text-dim">Queue: {reviewByReason}</p>
       )}
     </div>
   );
@@ -244,16 +247,16 @@ function ReviewCard({
   const [survivor, setSurvivor] = useState<number | null>(review.persons[0]?.personId ?? null);
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
-      <div className="mb-3 flex items-center justify-between">
+    <div className="neo-surface p-3.5">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Badge>{REASON_LABEL[review.reason] ?? review.reason}</Badge>
-          {review.sourceSystem && <span className="text-xs text-muted-foreground">via {review.sourceSystem}</span>}
+          {review.sourceSystem && <span className="text-xs text-dim">via {review.sourceSystem}</span>}
         </div>
-        <span className="text-xs text-muted-foreground">{fmtDate(review.createdAt)}</span>
+        <span className="font-data text-[11px] text-ghost">{fmtDate(review.createdAt)}</span>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
         {review.persons.map((person) => (
           <PersonCard
             key={person.personId}
@@ -264,16 +267,16 @@ function ReviewCard({
         ))}
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-2">
+      <div className="mt-3 flex items-center justify-end gap-2">
         <Button variant="ghost" size="sm" disabled={busy} onClick={onDismiss}>
-          <X className="mr-1 h-4 w-4" /> Not a match
+          <X className="mr-1 h-3.5 w-3.5" /> Not a match
         </Button>
         <Button
           size="sm"
           disabled={busy || survivor === null || review.persons.length < 2}
           onClick={() => survivor !== null && onMerge(survivor)}
         >
-          <GitMerge className="mr-1 h-4 w-4" /> Merge into selected
+          <GitMerge className="mr-1 h-3.5 w-3.5" /> Merge into selected
         </Button>
       </div>
     </div>
@@ -293,27 +296,32 @@ function PersonCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex flex-col gap-2 rounded-md border p-3 text-left transition ${
-        selected ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-muted-foreground'
+      className={`flex flex-col gap-1.5 rounded-md border p-3 text-left transition ${
+        selected
+          ? 'border-[var(--primary)] bg-[var(--primary-bg)]'
+          : 'border-edge/25 bg-[var(--bg-well)] hover:border-info/45'
       }`}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-bright">
           {person.lastName}, {person.firstName}
         </span>
         {selected && <Badge variant="teal">survivor</Badge>}
       </div>
-      <div className="text-xs text-muted-foreground">
+      <div className="font-data text-[11px] text-dim">
         DOB {person.dateOfBirth}{person.sex ? ` · ${person.sex}` : ''} · person #{person.personId}
         {person.status !== 'active' ? ` · ${person.status}` : ''}
       </div>
-      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Users className="h-3 w-3" /> {person.linkedPatientCount} linked record{person.linkedPatientCount === 1 ? '' : 's'}
+      <div className="flex items-center gap-1 text-[11px] text-dim">
+        <Users className="h-3 w-3 text-ghost" /> {person.linkedPatientCount} linked record{person.linkedPatientCount === 1 ? '' : 's'}
       </div>
       {person.identifiers.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {person.identifiers.slice(0, 4).map((id) => (
-            <span key={`${id.system}|${id.value}`} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <span
+              key={`${id.system}|${id.value}`}
+              className="rounded bg-[var(--bg-surface)] border border-edge/20 px-1.5 py-0.5 font-data text-[10px] text-dim"
+            >
               {id.value}
             </span>
           ))}

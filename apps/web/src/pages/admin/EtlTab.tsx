@@ -53,11 +53,11 @@ export function EtlTab() {
   ] : [];
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-3.5 animate-fade-up">
       {/* Star schema health */}
-      <div className="surface p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xs font-semibold text-bright uppercase tracking-wider">Star Schema Health</h3>
+      <div className="neo-surface p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[10px] font-extrabold text-info uppercase tracking-[0.09em]">Star Schema Health</h3>
           <Button
             variant="secondary"
             size="sm"

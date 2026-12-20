@@ -27,6 +27,7 @@ import { useUpdateProfile, useUserPreferences, useSavePreferences, useDbOverview
 import { api, apiErrorMessage } from '../services/api.js';
 import type { User as UserType } from '@medgnosis/shared';
 import { ConfirmModal } from '../components/ConfirmModal.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import { PALETTES } from '../styles/palettes.js';
 import { useThemeStore } from '../stores/theme.js';
 import { Button } from '@/components/ui/button';
@@ -1249,35 +1250,49 @@ export function SettingsPage() {
   );
 
   return (
-    <div className="space-y-5">
-
-      {/* ── Page header ──────────────────────────────────────────────────── */}
-      <h1 className="text-2xl font-semibold text-bright">Settings</h1>
+    <div className="space-y-3.5">
+      <SuitePageHeader
+        eyebrow="Account & Workspace"
+        title="Settings"
+        icon={<User size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <>
+            {user?.role && (
+              <span className="sig-chip info capitalize">
+                {user.role.replace(/_/g, ' ')}
+              </span>
+            )}
+            <span className={`sig-chip ${user?.mfa_enabled ? 'optimal' : 'nominal'}`}>
+              {user?.mfa_enabled ? '2FA Active' : '2FA Off'}
+            </span>
+          </>
+        }
+      />
 
       {/* ── Body ─────────────────────────────────────────────────────────── */}
-      <div className="flex gap-6 items-start">
+      <div className="flex flex-col md:flex-row gap-4 items-start">
 
         {/* Left nav */}
-        <div className="w-[196px] flex-shrink-0">
-          <nav className="surface p-1.5 space-y-0.5" aria-label="Settings navigation">
+        <div className="w-full md:w-[192px] flex-shrink-0">
+          <nav className="neo-surface p-1.5 flex md:flex-col gap-0.5 overflow-x-auto scrollbar-thin" aria-label="Settings navigation">
             {TABS.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
                 <button
                   key={id}
+                  type="button"
                   onClick={() => setActiveTab(id)}
                   className={[
-                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-card text-left',
-                    'transition-colors duration-100 text-sm font-ui',
+                    'md:w-full flex items-center gap-2 px-3 py-2 rounded-md text-left whitespace-nowrap',
+                    'transition-colors duration-100 text-xs font-semibold font-ui',
                     isActive
-                      ? 'bg-teal/10 text-teal'
-                      : 'text-dim hover:bg-s2 hover:text-bright',
+                      ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]'
+                      : 'text-dim border border-transparent hover:bg-[var(--bg-surface-hover)] hover:text-bright',
                   ].join(' ')}
-                  style={isActive ? { boxShadow: 'inset 3px 0 0 var(--primary)' } : undefined}
                 >
                   <Icon
-                    size={15}
-                    strokeWidth={isActive ? 2 : 1.5}
+                    size={14}
+                    strokeWidth={isActive ? 2 : 1.6}
                     className="flex-shrink-0"
                     aria-hidden="true"
                   />
@@ -1289,7 +1304,7 @@ export function SettingsPage() {
         </div>
 
         {/* Right content */}
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 w-full">
           {activeTab === 'profile'       && <ProfileSection user={user} />}
           {activeTab === 'appearance'    && <PaletteSection />}
           {activeTab === 'notifications' && (

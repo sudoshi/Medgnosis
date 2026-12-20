@@ -93,11 +93,11 @@ export function AuthProvidersTab() {
   }
 
   return (
-    <div className="space-y-5 animate-fade-up">
+    <div className="space-y-3.5 animate-fade-up">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-bright">Authentication Providers</h2>
-          <p className="text-xs text-ghost mt-0.5">Local break-glass and Authentik OIDC configuration</p>
+          <h2 className="text-sm font-bold text-bright">Authentication Providers</h2>
+          <p className="text-xs text-dim mt-0.5">Local break-glass and Authentik OIDC configuration</p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => test.mutate()} disabled={test.isPending}>
@@ -111,7 +111,7 @@ export function AuthProvidersTab() {
         </div>
       </div>
 
-      <div className="surface p-5 space-y-5">
+      <div className="neo-surface p-4 space-y-4">
         <div className="flex items-center justify-between gap-4 border-b border-edge/25 pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-card bg-[var(--primary-bg)] text-[var(--primary)]">

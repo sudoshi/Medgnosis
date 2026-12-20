@@ -21,7 +21,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Security' }).click();
 
     await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible();
-    await expect(page.getByText('Current')).toBeVisible();
+    await expect(page.getByText('Current', { exact: true })).toBeVisible();
     await expect(page.getByText('Chrome browser')).toBeVisible();
     await expect(page.getByText('Safari browser')).toBeVisible();
     await expect(page.getByText('IP 203.0.113.10')).toBeVisible();
