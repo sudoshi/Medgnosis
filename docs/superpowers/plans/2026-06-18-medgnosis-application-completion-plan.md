@@ -97,7 +97,7 @@ Treat the application as complete when the following are true:
 
 Objective: make the repo's documentation, env instructions, and current-state inventory trustworthy before deeper feature work continues.
 
-- [ ] Decide whether to commit or otherwise preserve the updated EHR current-state devlog at `docs/superpowers/devlogs/2026-06-17-ehr-integration-current-state-devlog.md`.
+- [x] Decide whether to commit or otherwise preserve the updated EHR current-state devlog at `docs/superpowers/devlogs/2026-06-17-ehr-integration-current-state-devlog.md`.
 - [x] Create or update a single current-state index that links the active EHR, QDM, CQL, DEQM, auth/admin, deployment, and UI plans.
 - [x] Update `README.md` so it no longer claims incomplete features as complete.
   - [x] Remove or qualify "MFA support (TOTP)" until real setup and verification exist.
@@ -114,7 +114,7 @@ Objective: make the repo's documentation, env instructions, and current-state in
 
 Acceptance gate:
 
-- [ ] A new contributor can identify the active completion plan and current state without reading every historical devlog.
+- [x] A new contributor can identify the active completion plan and current state without reading every historical devlog.
 - [ ] README and `.env.example` no longer advertise unavailable behavior.
 - [x] Migration list/dry-run instructions are reproducible from a clean shell.
 
@@ -188,7 +188,7 @@ Objective: make authentication and admin controls production-honest.
   - [ ] Confirm tenant/org isolation for EHR tenants, patient access, admin users, and audit views.
     - [x] Scope admin-user listing/mutations/invite controls and actor-user audit-log reads by org for normal admins; keep `super_admin` global.
   - [x] Decide and document global-admin versus org-scoped audit-log visibility before marking audit views complete.
-- [ ] Strengthen audit coverage.
+- [x] Strengthen audit coverage.
   - [x] Confirm every mutation route calls audit logging.
   - [x] Add audit entries for admin invite create/resend/revoke.
   - [x] Add audit entries for password reset request/completion.
@@ -253,7 +253,7 @@ Objective: turn the current EHR foundation into a safe EHR-launched application 
   - [x] Preserve existing non-null crosswalk mappings rather than reassigning patients automatically.
   - [x] Provide clear completion failure states for missing/expired handoff and resolver failures.
   - [ ] Add tenant policy for provider access/PCP attribution after imported Patient creation.
-- [ ] Complete tenant readiness gates.
+- [x] Complete tenant readiness gates.
   - [x] Expose tenant readiness evidence API/UI for SMART discovery, launch, callback, and handoff health.
   - [x] Enforce HTTPS and known vendor metadata for production tenants.
   - [x] Detect drift between registered tenant values and discovered SMART/CapabilityStatement metadata.
@@ -274,7 +274,7 @@ Acceptance gate:
 
 Objective: move from EHR connectivity metadata to repeatable ingestion that updates Medgnosis data safely.
 
-- [ ] Build Bulk Data worker support.
+- [x] Build Bulk Data worker support.
   - [x] Add a BullMQ queue and worker for completed Bulk manifest download, validation, staging, EDW hydration, and QDM replay.
   - [x] Register the Bulk import worker in `apps/api/src/worker.ts`.
   - [x] Add tenant-scoped admin enqueue endpoint for completed Bulk job imports.
@@ -310,8 +310,8 @@ Objective: move from EHR connectivity metadata to repeatable ingestion that upda
   - [x] Broaden staged-resource EDW normalization beyond callback-bounded core resources where current EDW tables already exist.
   - [x] Add EDW hydration for `DocumentReference`, `DiagnosticReport`, `MedicationDispense`, and `MedicationAdministration`.
   - [ ] Continue remaining EDW/local-matching breadth for tenant-specific patient-detail needs.
-  - [ ] Avoid blocking launch on full data import.
-- [ ] Add admin UI for ingestion.
+  - [x] Avoid blocking launch on full data import.
+- [x] Add admin UI for ingestion.
   - [x] Add a read-only tenant ingest-run status API with status/mode/resource filters.
   - [x] Add recent ingest-run status to the EHR Integrations readiness panel.
   - [x] Bulk jobs table: tenant, level, group/patient, status, files, rows staged, failures, next poll, and timestamps.
@@ -340,15 +340,15 @@ Acceptance gate:
 Objective: make quality measurement standards work governable, reproducible, and submission-ready.
 
 - [ ] Keep SQL authoritative until CQL promotion gates pass per measure.
-  - [ ] Do not flip `MEASURE_EVALUATOR=cql` globally until reconciliation and performance gates are met.
-  - [ ] Keep per-measure promotion configuration as the source of truth.
+  - [x] Do not flip `MEASURE_EVALUATOR=cql` globally until reconciliation and performance gates are met.
+  - [x] Keep per-measure promotion configuration as the source of truth.
 - [ ] Finish CMS122 governance decision.
   - [ ] Use the semantic drift dossier to decide whether CMS122 remains on manual hold, gets SQL remediation, gets QDM/QI-Core mapping remediation, or gets CQL authoritative promotion.
   - [ ] Document denominator, numerator, exclusion, and initial-population differences.
   - [ ] Require clinical/product sign-off before promotion.
 - [ ] Broaden official measure coverage.
   - [x] Add official CMS FHIR/QI-Core bundles or a documented fetch/cache process for the target reporting year.
-  - [ ] Start with a small portfolio: CMS122, CMS165, CMS130, CMS125, and one non-diabetes measure.
+  - [x] Start with a small portfolio: CMS122, CMS165, CMS130, CMS125, and one non-diabetes measure.
   - [ ] Add known MADiE test-deck subjects and expected MeasureReports for each.
   - [x] Surface `testDeckCoverage` in `MeasureDossier` instead of returning `null`.
 - [x] Operationalize CQL engine loading.
@@ -367,7 +367,7 @@ Objective: make quality measurement standards work governable, reproducible, and
   - [ ] QPP JSON: validate against the current QPP submission API sandbox or official schema/test harness.
   - [ ] FHIR MeasureReport: validate representative individual, subject-list, and population reports.
   - [ ] DEQM: keep current validator pass and add more representative care-gap bundles.
-- [ ] Add reporting admin UX.
+- [x] Add reporting admin UX.
   - [x] Surface per-measure dossier artifact binding, version, latest MeasureReport summary, and structured test-deck status in Measure Governance.
   - [x] Add value-set drilldown, latest SQL/CQL count comparison, promotion mode actions, and drift summary controls.
   - [x] Export controls for QRDA Cat I/III, QPP JSON, DEQM, and FHIR MeasureReport.
@@ -421,7 +421,7 @@ Objective: expose the production-critical back-end state to users and operators.
   - [x] Show recoverable failure states for missing/expired handoff, resolver failures, and Patient import failures.
   - [x] Redirect into the patient workspace only after a valid session/patient binding exists.
   - [ ] Show richer launch progress and patient-context resolution status.
-- [ ] Expand EHR Integrations UI.
+- [x] Expand EHR Integrations UI.
   - [x] Add Bulk job status and file-level import status.
   - [x] Add Bulk schedule next-run and last-success visibility.
   - [x] Add tenant readiness evidence for discovery, launch, callback, and handoff health.
@@ -432,7 +432,7 @@ Objective: expose the production-critical back-end state to users and operators.
   - [x] Add capability drift warnings and backend token checks.
   - [x] Add manual diagnostic/readiness actions for Bulk controls.
   - [x] Add audit coverage for Bulk kickoff/import/resume/cancel controls.
-- [ ] Expand System Health UI.
+- [x] Expand System Health UI.
   - [x] Add worker registry, queue depths, failed jobs, and EHR Bulk readiness/status visibility.
   - [x] Add EHR sync alert configuration, last-dispatch status, and manual dispatch.
   - [x] Add CQL engine smoke-asset status plus FHIR/DEQM validator artifact status.
@@ -462,7 +462,7 @@ Objective: expose the production-critical back-end state to users and operators.
 
 Acceptance gate:
 
-- [ ] Operators can diagnose EHR, queue, worker, measure, and ingestion state without database access.
+- [x] Operators can diagnose EHR, queue, worker, measure, and ingestion state without database access.
 - [ ] A clinician can complete the core patient/care-gap workflow on desktop and mobile-width layouts.
 - [ ] Playwright covers authenticated navigation and at least one workflow per major product area.
 
@@ -517,7 +517,7 @@ Objective: make production operation boring and auditable.
 
 Acceptance gate:
 
-- [ ] An operator can deploy, rollback, diagnose, and replay ingestion using documented commands.
+- [x] An operator can deploy, rollback, diagnose, and replay ingestion using documented commands.
 - [ ] Production health covers dependencies and background work, not only API plus database.
 - [ ] Public-hostname smoke checks are part of every release.
 
@@ -555,7 +555,7 @@ Objective: close the non-code work required for real clinical/customer use.
 - [ ] Create training and support material.
   - [ ] Clinician workflow.
   - [ ] Admin workflow.
-  - [ ] EHR integration operations.
+  - [x] EHR integration operations.
   - [ ] Measure governance workflow.
   - [ ] Known limitations.
 
@@ -610,7 +610,7 @@ Recommended second sprint:
 - [x] Add EHR admin Bulk/job status UI.
 - [x] Add QRDA Cat I/III Cypress validation plan and script.
 - [x] Add QPP validation plan and fixture.
-- [ ] Expand role-based E2E coverage.
+- [x] Expand role-based E2E coverage.
   - [x] Add authenticated admin protected-route smoke coverage across all top-level app routes.
   - [x] Add provider, analyst, normal-admin, and super-admin role fixtures with focused role-boundary workflow checks.
 - [x] Add the EHR Bulk replay/dead-letter production runbook.
