@@ -98,12 +98,10 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
 
   // ── Build priority-ordered bands per mode ─────────────────────────────────
   let eyebrow = 'WORKSPACE';
-  let title = 'Medgnosis';
   let bands: RailBand[] = [];
 
   if (mode === 'panel') {
     eyebrow = 'PANEL PRIORITY';
-    title = 'Panel Command';
     bands = [
       {
         label: 'Immediate Action',
@@ -197,7 +195,6 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
     ];
   } else if (mode === 'patient') {
     eyebrow = 'PATIENT PRIORITY';
-    title = 'Organ Cockpit';
     bands = [
       {
         label: 'Immediate Risks',
@@ -286,7 +283,6 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
     ];
   } else {
     eyebrow = 'ANALYTICS & OPS';
-    title = 'Medgnosis Suite';
     bands = [
       {
         label: 'Safety & Acute',
@@ -335,22 +331,19 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
       ].join(' ')}
       aria-label="Clinical Priority Navigation"
     >
-      {/* Rail Header + Collapse Toggle */}
-      <div className="flex items-center justify-between gap-1 px-1 pb-2 border-b border-edge/30">
+      {/* Sleek Rail Mode Strip + Collapse Toggle */}
+      <div className="flex items-center justify-between gap-1 px-1 pb-1.5 border-b border-edge/25">
         {!railCollapsed && (
-          <div className="min-w-0">
-            <div className="text-[8.5px] font-extrabold tracking-[0.09em] uppercase text-info truncate">
-              {eyebrow}
-            </div>
-            <div className="text-[11.5px] font-bold text-bright truncate">{title}</div>
-          </div>
+          <span className="text-[9px] font-extrabold tracking-[0.09em] uppercase text-info truncate">
+            {eyebrow}
+          </span>
         )}
         <button
           type="button"
           onClick={toggleRailCollapsed}
           title={railCollapsed ? 'Expand navigation rail ([)' : 'Collapse navigation rail ([)'}
           aria-label={railCollapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
-          className="neo-btn px-1.5 py-1 justify-center flex-shrink-0"
+          className="neo-btn px-1.5 py-0.5 justify-center flex-shrink-0"
         >
           {railCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
         </button>

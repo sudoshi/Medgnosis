@@ -194,25 +194,41 @@
       radial-gradient(ellipse 56% 40% at 88% 106%, rgba(5, 150, 105, 0.04) 0%, transparent 65%);
   }
 
-  /* ── Persistent Top Two-Tier Ribbon & Switchers (Floating Sculpted Island) */
+  /* ── Persistent Top Two-Tier Ribbon & Switchers (Ultra-Slim 44px Island) ─ */
   .tier-nav-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 7px 12px;
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 10px;
     border-radius: var(--neo-radius-md);
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
     box-shadow: var(--neo-raised);
     flex-shrink: 0;
-    z-index: 20;
+    z-index: 30;
+  }
+
+  /* ── Reusable 44px Collapsed Sub-View Context Bar ───────────────────────── */
+  .context-bar-44 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: var(--neo-radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neo-raised-sm);
+    flex-shrink: 0;
   }
 
   .medgnosis-emblem {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
     background: var(--bg-well);
     box-shadow: var(--neo-inset);
     border: 1px solid var(--sig-info-glow);
@@ -576,9 +592,9 @@
   /* ── Persistent Bottom EHR Staging Dock & Clinician-First Drawer ────────── */
   .staging-dock {
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
     max-width: 1920px;
     margin: 0 auto;
     z-index: 40;
@@ -586,20 +602,21 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 8px 14px;
+    min-height: 42px;
+    padding: 6px 12px;
     border-radius: var(--neo-radius-md);
     background: var(--bg-glass-strong);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border-medium);
-    box-shadow: var(--neo-raised-hover);
+    box-shadow: var(--neo-raised);
   }
 
   .staging-drawer {
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: 64px;
+    left: 8px;
+    right: 8px;
+    bottom: 58px;
     z-index: 45;
     max-width: 1920px;
     margin: 0 auto;
@@ -608,8 +625,8 @@
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border-bright);
-    box-shadow: 0 -14px 48px rgba(0, 0, 0, 0.45);
-    padding: 14px 16px;
+    box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.36);
+    padding: 12px 14px;
   }
 }
 

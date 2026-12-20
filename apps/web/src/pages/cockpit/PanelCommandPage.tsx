@@ -150,11 +150,6 @@ export function PanelCommandPage() {
     [filteredNodes],
   );
 
-  const archetypes = useMemo(
-    () => (panel?.leverageNodes ?? []).filter((n) => n.isArchetype),
-    [panel],
-  );
-
   // Active preview node for the Matrix hover card (defaults cleanly to top matching patient)
   const activePreviewNode = useMemo(() => {
     if (!panel) return null;
@@ -202,7 +197,7 @@ export function PanelCommandPage() {
             )}
           </div>
 
-          {/* Row 1: Cadence Toggle · Row 2: 4 Golden Archetype Quick-Jump Pills */}
+          {/* Compact Cadence Switcher (Current Cases moved cleanly into top bar dropdown) */}
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
             {(
               [
@@ -230,27 +225,6 @@ export function PanelCommandPage() {
               </button>
             ))}
           </div>
-
-          {archetypes.length > 0 && (
-            <div className="flex items-center gap-1 flex-wrap">
-              {archetypes.map((a) => (
-                <button
-                  key={a.patientId}
-                  type="button"
-                  onClick={() => handleDrillDown(a.patientId)}
-                  className="archetype-pill"
-                  title={`Open ${a.name} (${a.ageSex}) Organ Cockpit — ${a.headline}`}
-                >
-                  <span
-                    className={`beacon ${a.safetyHazardCount > 0 ? 'critical' : 'info'}`}
-                    aria-hidden="true"
-                  />
-                  <span>{a.name.split(' ')[0]}</span>
-                  <span className="font-data text-[9.5px] text-dim">{a.ageSex}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* 4 Tactile Neomorphic KPI Wells */}

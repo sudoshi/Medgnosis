@@ -5,25 +5,28 @@
 // Priority-Ordered Left Navigation Rail + Main Clinical Canvas.
 // =============================================================================
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
+  ChevronDown,
+  FolderKanban,
   Moon,
   Search,
   Sparkles,
   Sun,
-  WifiOff,
   BarChart3,
   Compass,
 } from 'lucide-react';
+import type { CockpitPanelCommandResponse } from '@medgnosis/shared';
 import { useAuthStore } from '../stores/auth.js';
 import { useUiStore } from '../stores/ui.js';
 import { useWsStore } from '../stores/ws.js';
 import { useThemeStore } from '../stores/theme.js';
 import { useCockpitStore } from '../stores/cockpit.js';
 import { useAbbyStore } from '../stores/abby.js';
+import { useCockpitArchetypes } from '../hooks/useCockpit.js';
 import { api } from '../services/api.js';
 import { ConfirmModal } from './ConfirmModal.js';
 import { ClinicalNavRail, type ShellMode } from './cockpit/ClinicalNavRail.js';
@@ -32,37 +35,29 @@ import { AbbyPanel } from './abby/AbbyPanel.js';
 
 function WsIndicator() {
   const status = useWsStore((s) => s.status);
-  const label =
-    status === 'connected'
-      ? 'Real-time: Connected'
-      : status === 'reconnecting'
-        ? 'Real-time: Reconnecting'
-        : 'Real-time: Offline';
-
   if (status === 'connected') {
     return (
-      <div className="hidden lg:flex items-center gap-1.5" title={label} aria-label={label}>
+      <span
+        className="hidden lg:inline-flex items-center"
+        title="Real-time clinical feed: Connected"
+        aria-label="Real-time: Connected"
+      >
         <span className="beacon optimal pulse" aria-hidden="true" />
-        <span className="text-[11px] font-data text-dim">Live</span>
-      </div>
+      </span>
     );
   }
-
   if (status === 'reconnecting') {
     return (
-      <div className="hidden lg:flex items-center gap-1.5" title={label} aria-label={label}>
+      <span
+        className="hidden lg:inline-flex items-center"
+        title="Real-time clinical feed: Reconnecting"
+        aria-label="Real-time: Reconnecting"
+      >
         <span className="beacon caution" aria-hidden="true" />
-        <span className="text-[11px] font-data text-amber">Syncing</span>
-      </div>
+      </span>
     );
   }
-
-  return (
-    <div className="hidden lg:flex items-center gap-1.5" title={label} aria-label={label}>
-      <WifiOff size={12} strokeWidth={1.6} className="text-ghost" aria-hidden="true" />
-      <span className="text-[11px] font-data text-ghost">Offline</span>
-    </div>
-  );
+  return null;
 }
 
 const PATIENT_COCKPIT_RE = /^\/patients\/([^/]+)$/;
@@ -71,7 +66,8 @@ export function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const { patientId } = useParams();
-  const { clearAuth, isAdmin } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { clearAuth } = useAuthStore();
   const { toggleSearch } = useUiStore();
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -86,6 +82,52 @@ export function AppShell() {
   } = useCockpitStore();
   const abbyDocked = useAbbyStore((s) => s.prefs.docked);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [casesOpen, setCasesOpen] = useState(false);
+  const casesRef = useRef<HTMLDivElement>(null);
+
+  // Lazily fetch curated archetypes only when Current Cases dropdown is opened (reuses panel cache when present)
+  const archetypesQuery = useCockpitArchetypes({ enabled: casesOpen });
+  const cachedPanel = queryClient.getQueryData<{ data?: CockpitPanelCommandResponse }>([
+    'cockpit',
+    'panel',
+    'command',
+  ]);
+  const panelArchetypes = (cachedPanel?.data?.leverageNodes ?? []).filter((n) => n.isArchetype);
+  const currentCases =
+    panelArchetypes.length > 0
+      ? panelArchetypes.map((n) => ({
+          patientId: n.patientId,
+          name: n.name,
+          badge: `${n.ageSex} · LEV ${n.leverageScore}`,
+          subtitle: n.headline,
+          hasHazard: n.safetyHazardCount > 0,
+        }))
+      : (archetypesQuery.data?.data ?? []).map((a) => ({
+          patientId: a.patientId,
+          name: a.name,
+          badge: a.sex,
+          subtitle: `MRN ${a.mrn}`,
+          hasHazard: true,
+        }));
+
+  // Close Current Cases popover on outside click or Escape
+  useEffect(() => {
+    if (!casesOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (casesRef.current && !casesRef.current.contains(e.target as Node)) {
+        setCasesOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCasesOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [casesOpen]);
 
   // Determine current shell mode from route
   const isPanelRoute = location.pathname === '/dashboard' || location.pathname === '/';
@@ -127,8 +169,8 @@ export function AppShell() {
   return (
     <div
       className={[
-        'flex flex-col h-screen aetheris-canvas overflow-hidden p-2.5 gap-2.5',
-        hasBottomStagingDock ? 'pb-[66px]' : '',
+        'flex flex-col h-screen aetheris-canvas overflow-hidden p-2 gap-2',
+        hasBottomStagingDock ? 'pb-[58px]' : '',
       ].join(' ')}
     >
       {/* Skip link for keyboard & screen-reader users */}
@@ -212,8 +254,76 @@ export function AppShell() {
             </button>
           </div>
 
-          {/* Workspace Mode Switcher: Cockpit vs Analytics/Quality vs Admin */}
-          <div className="hidden xl:inline-flex items-center gap-1">
+          {/* Workspace Mode Switcher + Subtle Current Cases Dropdown */}
+          <div className="hidden lg:inline-flex items-center gap-1.5">
+            <div ref={casesRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setCasesOpen((v) => !v)}
+                aria-expanded={casesOpen}
+                aria-haspopup="menu"
+                className={['neo-btn text-[11px] py-1 px-2.5', casesOpen ? 'is-active' : ''].join(' ')}
+                title="Jump to curated active clinical cases"
+              >
+                <FolderKanban size={12} className="text-info" aria-hidden="true" />
+                <span>Current Cases</span>
+                <ChevronDown size={11} className="text-dim" aria-hidden="true" />
+              </button>
+
+              {casesOpen && (
+                <div
+                  role="menu"
+                  aria-label="Current Cases"
+                  className="absolute left-0 top-full mt-1.5 w-72 neo-surface p-1.5 shadow-xl border-edge/50 z-50 space-y-0.5"
+                >
+                  <div className="px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim flex items-center justify-between">
+                    <span>Curated Clinical Cases</span>
+                    <span className="font-data text-ghost">{currentCases.length}</span>
+                  </div>
+                  {currentCases.length === 0 ? (
+                    <div className="px-2.5 py-2 text-[11px] text-dim">
+                      {archetypesQuery.isLoading ? 'Loading cases…' : 'No active cases available'}
+                    </div>
+                  ) : (
+                    currentCases.map((c) => (
+                      <button
+                        key={c.patientId}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActivePatient(c.patientId, c.name);
+                          setCasesOpen(false);
+                          navigate(`/patients/${encodeURIComponent(c.patientId)}`);
+                        }}
+                        className={[
+                          'w-full text-left px-2.5 py-1.5 rounded-lg transition-colors hover:bg-[var(--bg-surface-hover)] flex items-start justify-between gap-2',
+                          activePatientId === c.patientId ? 'bg-[var(--sig-info-soft)]' : '',
+                        ].join(' ')}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`beacon ${c.hasHazard ? 'critical' : 'info'}`}
+                              aria-hidden="true"
+                            />
+                            <span className="text-xs font-semibold text-bright truncate">
+                              {c.name}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-dim truncate mt-0.5 pl-3">
+                            {c.subtitle}
+                          </div>
+                        </div>
+                        <span className="font-data text-[9.5px] text-info flex-shrink-0 mt-0.5">
+                          {c.badge}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => navigate('/measures')}
@@ -228,7 +338,7 @@ export function AppShell() {
               title="Quality Measures, Bundles, Surveillance, Cohorts, Data Quality & Coding"
             >
               <BarChart3 size={12} aria-hidden="true" />
-              <span>Analytics Suite</span>
+              <span>Analytics</span>
             </button>
 
             {shellMode === 'analytics' && (
@@ -245,31 +355,23 @@ export function AppShell() {
           </div>
         </div>
 
-        {/* Right: Command Search + Silent FHIR Pill + WS Live + Theme + Alerts */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        {/* Right: Command Search + Live Dot + Abby AI + Theme + Alerts */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           <button
             type="button"
             onClick={toggleSearch}
-            className="neo-well flex items-center gap-2 h-8 px-2.5 text-left text-dim hover:text-bright hover:border-edge/70 transition-colors cursor-text w-40 md:w-56"
+            className="neo-well flex items-center gap-2 h-7 px-2.5 text-left text-dim hover:text-bright hover:border-edge/70 transition-colors cursor-text w-36 md:w-48"
             aria-label="Search patients"
             aria-haspopup="dialog"
           >
-            <Search size={13} strokeWidth={1.6} className="flex-shrink-0 text-ghost" aria-hidden="true" />
-            <span className="flex-1 text-xs truncate">Search patients…</span>
+            <Search size={12} strokeWidth={1.7} className="flex-shrink-0 text-ghost" aria-hidden="true" />
+            <span className="flex-1 text-[11.5px] truncate">Search patients…</span>
             <span className="neo-kbd hidden sm:inline-flex">⌘K</span>
           </button>
 
-          <span
-            className="fhir-silent-pill hidden 2xl:inline-flex"
-            title="Connected transparently to Host EHR & EDW via FHIR R4"
-          >
-            <span className="beacon optimal" aria-hidden="true" />
-            <span>EHR Sync · FHIR R4</span>
-          </span>
-
           <WsIndicator />
 
-          {/* Global Abby 2.0 Co-Pilot Trigger (Every Page: Clinician + Admin) */}
+          {/* Single Global Abby 2.0 Co-Pilot Trigger (Every Page: Clinician + Admin) */}
           <button
             type="button"
             onClick={toggleAbbyDrawerOpen}
@@ -277,33 +379,27 @@ export function AppShell() {
             aria-label="Open Abby AI Assistant"
             title="Ask Abby AI — Full Context Co-Pilot (Shortcut: G)"
           >
-            <Sparkles size={13} strokeWidth={1.8} className="text-info" aria-hidden="true" />
+            <Sparkles size={12} strokeWidth={1.8} className="text-info" aria-hidden="true" />
             <span className="hidden sm:inline font-semibold">Abby AI</span>
             <span className="neo-kbd hidden lg:inline-flex">G</span>
           </button>
 
-          {/* Dual-Mode Obsidian / Daylight Ceramic Alabaster Toggle (L) */}
+          {/* Dual-Mode Obsidian / Daylight Ceramic Toggle (L) */}
           <button
             type="button"
             onClick={toggleTheme}
-            className="neo-btn py-1 px-2.5 text-[11px]"
+            className="neo-btn py-1 px-2 text-[11px]"
             aria-label={
               resolvedTheme === 'dark'
                 ? 'Switch to Daylight Ceramic Light theme'
                 : 'Switch to Dark Obsidian theme'
             }
-            title="Switch Dark Obsidian / Daylight Ceramic Alabaster (Shortcut: L)"
+            title="Switch Dark Obsidian / Daylight Ceramic Light (Shortcut: L)"
           >
             {resolvedTheme === 'dark' ? (
-              <>
-                <Sun size={13} strokeWidth={1.7} aria-hidden="true" />
-                <span className="hidden md:inline">Ceramic Light</span>
-              </>
+              <Sun size={13} strokeWidth={1.7} aria-hidden="true" />
             ) : (
-              <>
-                <Moon size={13} strokeWidth={1.7} aria-hidden="true" />
-                <span className="hidden md:inline">Dark Obsidian</span>
-              </>
+              <Moon size={13} strokeWidth={1.7} aria-hidden="true" />
             )}
             <span className="neo-kbd hidden lg:inline-flex">L</span>
           </button>
@@ -316,33 +412,23 @@ export function AppShell() {
             aria-label={unreadCount > 0 ? `View ${unreadCount} unread alerts` : 'View alerts'}
             title="Active Clinical Alerts"
           >
-            <Bell size={14} strokeWidth={1.7} aria-hidden="true" />
+            <Bell size={13} strokeWidth={1.7} aria-hidden="true" />
             {unreadCount > 0 && (
               <span
-                className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-crimson text-white font-data text-[9.5px] font-bold tabular-nums flex items-center justify-center leading-none"
+                className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-crimson text-white font-data text-[9px] font-bold tabular-nums flex items-center justify-center leading-none"
                 aria-hidden="true"
               >
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
           </button>
-
-          {isAdmin() && location.pathname !== '/admin' && (
-            <Link
-              to="/admin"
-              className="hidden sm:inline-flex neo-btn py-1 px-2.5 text-[11px]"
-              title="System Administration"
-            >
-              Admin
-            </Link>
-          )}
         </div>
       </header>
 
       {/* ══════════════════════════════════════════════════════════════════
           MAIN WORKSPACE FRAME: PRIORITY LEFT RAIL + FOCUSED CLINICAL CANVAS
           ══════════════════════════════════════════════════════════════════ */}
-      <div className="flex flex-1 min-h-0 overflow-hidden gap-2.5">
+      <div className="flex flex-1 min-h-0 overflow-hidden gap-2">
         <ClinicalNavRail
           mode={shellMode}
           onRequestLogout={() => setConfirmLogout(true)}

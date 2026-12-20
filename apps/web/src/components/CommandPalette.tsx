@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import {
   LayoutDashboard,
@@ -16,8 +17,11 @@ import {
   Bell,
   Settings,
   Search,
+  FolderKanban,
 } from 'lucide-react';
+import type { CockpitPanelCommandResponse } from '@medgnosis/shared';
 import { useUiStore } from '../stores/ui.js';
+import { useCockpitArchetypes } from '../hooks/useCockpit.js';
 import { api } from '../services/api.js';
 
 // ─── Navigation items ────────────────────────────────────────────────────────
@@ -47,11 +51,34 @@ interface SearchResult {
 
 export function CommandPalette() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { searchOpen, setSearchOpen } = useUiStore();
   const [query, setQuery] = useState('');
   const [patients, setPatients] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const archetypesQuery = useCockpitArchetypes({ enabled: searchOpen });
+  const cachedPanel = queryClient.getQueryData<{ data?: CockpitPanelCommandResponse }>([
+    'cockpit',
+    'panel',
+    'command',
+  ]);
+  const currentCases = (cachedPanel?.data?.leverageNodes ?? [])
+    .filter((n) => n.isArchetype)
+    .map((n) => ({
+      patientId: n.patientId,
+      name: n.name,
+      meta: `${n.ageSex} · LEV ${n.leverageScore}`,
+    }));
+  const caseList =
+    currentCases.length > 0
+      ? currentCases
+      : (archetypesQuery.data?.data ?? []).map((a) => ({
+          patientId: a.patientId,
+          name: a.name,
+          meta: a.mrn,
+        }));
 
   // ── Search patients on debounced query ─────────────────────────────────
   useEffect(() => {
@@ -180,6 +207,30 @@ export function CommandPalette() {
                     <span className="text-xs text-dim font-data">
                       {pt.mrn}
                     </span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+
+            {/* Current Cases quick-jump */}
+            {caseList.length > 0 && (
+              <Command.Group
+                heading="Current Cases"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-ghost"
+              >
+                {caseList.map((c) => (
+                  <Command.Item
+                    key={`case-${c.patientId}`}
+                    value={`Current Case ${c.name} ${c.meta}`}
+                    onSelect={() => {
+                      navigate(`/patients/${c.patientId}`);
+                      close();
+                    }}
+                    className="flex items-center gap-3 px-3 py-2 rounded-card cursor-pointer text-sm text-bright transition-colors duration-100 data-[selected=true]:bg-s1 data-[selected=true]:border-l-2 data-[selected=true]:border-teal"
+                  >
+                    <FolderKanban size={15} strokeWidth={1.6} className="flex-shrink-0 text-info" />
+                    <span className="flex-1 truncate">{c.name}</span>
+                    <span className="text-xs text-info font-data">{c.meta}</span>
                   </Command.Item>
                 ))}
               </Command.Group>

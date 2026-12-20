@@ -46,53 +46,51 @@
   --text-ghost:     #647890;
   --text-inverse:   #f4f8fc;
 
-  /* ── Borders ────────────────────────────────────────────────────────────── */
-  --border-default: rgba(20, 42, 70, 0.14);
-  --border-subtle:  rgba(20, 42, 70, 0.08);
-  --border-medium:  rgba(20, 42, 70, 0.15);
-  --border-bright:  rgba(20, 42, 70, 0.26);
-  --border-hover:   rgba(2, 132, 199, 0.35);
-  --border-focus:   rgba(2, 132, 199, 0.60);
+  /* ── Borders (Crisp 1px Quiet-Precision Instrument Hairlines) ───────────── */
+  --border-default: rgba(20, 42, 70, 0.15);
+  --border-subtle:  rgba(20, 42, 70, 0.105);
+  --border-medium:  rgba(20, 42, 70, 0.18);
+  --border-bright:  rgba(20, 42, 70, 0.28);
+  --border-hover:   rgba(2, 132, 199, 0.38);
+  --border-focus:   rgba(2, 132, 199, 0.62);
 
-  /* ── Aetheris Daylight Ceramic Neomorphism ──────────────────────────────── */
-  --bg-canvas:           #e5ebf2;
-  --bg-surface:          #ecf1f7;
-  --bg-surface-elevated: #f3f7fb;
-  --bg-surface-hover:    #f7fafe;
-  --bg-well:             #dfe6ef;
-  --bg-well-deep:        #d6dfe9;
-  --bg-glass:            rgba(238, 243, 249, 0.90);
-  --bg-glass-strong:     rgba(244, 248, 252, 0.96);
+  /* ── Aetheris Quiet-Precision Daylight Ceramic Neomorphism ──────────────── */
+  --bg-canvas:           #e8edf3;
+  --bg-surface:          #f2f5f9;
+  --bg-surface-elevated: #f8fafd;
+  --bg-surface-hover:    #ffffff;
+  --bg-well:             #e3e9f1;
+  --bg-well-deep:        #dae2ec;
+  --bg-glass:            rgba(242, 245, 249, 0.92);
+  --bg-glass-strong:     rgba(248, 250, 253, 0.97);
 
-  --shadow-light:        rgba(255, 255, 255, 0.92);
-  --shadow-light-strong: rgba(255, 255, 255, 1);
-  --shadow-dark:         rgba(152, 169, 190, 0.48);
-  --shadow-dark-deep:    rgba(132, 152, 176, 0.58);
+  --shadow-light:        rgba(255, 255, 255, 0.78);
+  --shadow-light-strong: rgba(255, 255, 255, 0.95);
+  --shadow-dark:         rgba(138, 156, 178, 0.28);
+  --shadow-dark-deep:    rgba(120, 140, 165, 0.38);
 
   --neo-raised:
-    -5px -5px 12px var(--shadow-light),
-     6px  6px 14px var(--shadow-dark),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.95),
-    inset -1px -1px 0 rgba(160, 178, 198, 0.22);
+    -2px -2px 6px var(--shadow-light),
+     3px  3px 8px var(--shadow-dark),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   --neo-raised-sm:
-    -3px -3px 7px var(--shadow-light),
-     4px  4px 9px var(--shadow-dark),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.90);
+    -1px -1px 4px var(--shadow-light),
+     2px  2px 5px var(--shadow-dark),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 
   --neo-raised-hover:
-    -7px -7px 16px var(--shadow-light-strong),
-     8px  8px 18px var(--shadow-dark-deep),
-    inset 1px 1px 0 rgba(255, 255, 255, 1);
+    -3px -3px 9px var(--shadow-light-strong),
+     4px  5px 12px var(--shadow-dark-deep),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 
   --neo-inset:
-    inset  4px  4px 9px rgba(148, 166, 188, 0.45),
-    inset -4px -4px 9px rgba(255, 255, 255, 0.88),
-    0 1px 0 rgba(255, 255, 255, 0.75);
+    inset  2px  2px 5px rgba(140, 158, 180, 0.30),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.72);
 
   --neo-inset-deep:
-    inset  6px  6px 13px rgba(136, 156, 180, 0.52),
-    inset -5px -5px 11px rgba(255, 255, 255, 0.90);
+    inset  3px  3px 7px rgba(130, 150, 174, 0.36),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.78);
 
   /* ── Preattentive Clinical Signals (Deepened for Exam Room Luminance) ───── */
   --sig-nominal:       #5a748f;

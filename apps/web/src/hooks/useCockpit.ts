@@ -26,10 +26,11 @@ export interface ArchetypeSummary {
   dob: string;
 }
 
-export function useCockpitArchetypes() {
+export function useCockpitArchetypes(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['cockpit', 'archetypes'],
     queryFn: () => api.get<ArchetypeSummary[]>('/cockpit/archetypes'),
+    enabled: options?.enabled ?? true,
     staleTime: 5 * 60_000,
   });
 }
