@@ -25,7 +25,14 @@ const SEVERITY_BADGE: Record<string, string> = {
 };
 
 function StatStrip() {
-  const { data } = useLoopStats();
+  const { data, isError, refetch } = useLoopStats();
+  if (isError) {
+    return (
+      <div className="card p-4">
+        <QueryError what="close-the-loop statistics" onRetry={() => void refetch()} />
+      </div>
+    );
+  }
   const byStatus = data?.data?.by_status ?? [];
   const byClosure = data?.data?.by_closure ?? [];
   const open = byStatus.find((s) => s.loop_status === 'open')?.n ?? 0;
@@ -116,7 +123,14 @@ function LoopRow({ loop }: { loop: OpenLoop }) {
 }
 
 function RiskPanel() {
-  const { data } = useRiskScores('CHA2DS2_VASC', false);
+  const { data, isError, refetch } = useRiskScores('CHA2DS2_VASC', false);
+  if (isError) {
+    return (
+      <div className="card p-4">
+        <QueryError what="CHA₂DS₂-VASc stroke risk scores" onRetry={() => void refetch()} />
+      </div>
+    );
+  }
   const scores = (data?.data ?? []).slice().sort((a, b) => (b.score_numeric ?? 0) - (a.score_numeric ?? 0));
   if (scores.length === 0) return null;
 
@@ -151,8 +165,12 @@ function RiskPanel() {
 
 export function CloseTheLoopPage() {
   const [status, setStatus] = useState<'open' | 'closed'>('open');
-  const { data, isLoading, isError } = useOpenLoops(status);
+  const [page, setPage] = useState(1);
+  const perPage = 50;
+  const { data, isLoading, isError, refetch } = useOpenLoops(status, page, perPage);
   const loops = data?.data ?? [];
+  const total = (data?.meta as { total?: number } | undefined)?.total ?? loops.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   return (
     <div className="space-y-5">
@@ -167,14 +185,39 @@ export function CloseTheLoopPage() {
 
       <StatStrip />
 
-      <div className="flex items-center gap-1 border-b border-edge/30">
-        {(['open', 'closed'] as const).map((t) => (
-          <button key={t} onClick={() => setStatus(t)}
-            className={['px-3 py-2 text-sm font-ui border-b-2 -mb-px transition-colors capitalize',
-              status === t ? 'border-teal text-bright' : 'border-transparent text-dim hover:text-bright'].join(' ')}>
-            {t} loops
-          </button>
-        ))}
+      <div className="flex items-center justify-between gap-2 border-b border-edge/30 flex-wrap">
+        <div className="flex items-center gap-1">
+          {(['open', 'closed'] as const).map((t) => (
+            <button key={t} onClick={() => { setStatus(t); setPage(1); }}
+              className={['px-3 py-2 text-sm font-ui border-b-2 -mb-px transition-colors capitalize',
+                status === t ? 'border-teal text-bright' : 'border-transparent text-dim hover:text-bright'].join(' ')}>
+              {t} loops
+            </button>
+          ))}
+        </div>
+        {total > perPage && (
+          <div className="flex items-center gap-2 pb-1.5 text-xs text-dim">
+            <span className="font-data tabular-nums">
+              Page {page} of {totalPages} ({total} total)
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="neo-btn disabled:opacity-40"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="neo-btn disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
       {isLoading ? (
@@ -182,7 +225,7 @@ export function CloseTheLoopPage() {
           <span className="inline-block w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
         </div>
       ) : isError ? (
-        <QueryError what={`${status} loops`} />
+        <QueryError what={`${status} loops`} onRetry={() => void refetch()} />
       ) : loops.length === 0 ? (
         <div className="card p-10 flex flex-col items-center gap-2 text-center">
           <AlertTriangle size={26} strokeWidth={1.5} className="text-ghost" aria-hidden="true" />

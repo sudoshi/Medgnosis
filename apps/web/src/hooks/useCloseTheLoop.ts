@@ -28,10 +28,10 @@ export interface LoopStats {
 
 export type ClosureType = 'appropriate_care' | 'refused' | 'unable_to_reach' | 'reviewed';
 
-export function useOpenLoops(status = 'open') {
+export function useOpenLoops(status = 'open', page = 1, perPage = 50) {
   return useQuery({
-    queryKey: ['close-the-loop', status],
-    queryFn: () => api.get<OpenLoop[]>(`/close-the-loop?status=${status}&per_page=100`),
+    queryKey: ['close-the-loop', status, page, perPage],
+    queryFn: () => api.get<OpenLoop[]>(`/close-the-loop?status=${status}&page=${page}&per_page=${perPage}`),
     staleTime: 60_000,
   });
 }

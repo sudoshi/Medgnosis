@@ -1668,6 +1668,13 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       }));
     }
 
+    if (apiPath === '/insights/chat' && method === 'POST') {
+      return fulfillJson(route, successBody({
+        response: 'Hello! I am Abby, reviewing Launch, Ehr with Layer 4 deterministic guardrails.',
+        context_summary: 'CKD G3aA2 · 1 active safety hazard · 2 active medications',
+      }));
+    }
+
     if (apiPath === '/dashboard') {
       return fulfillJson(route, successBody({
         stats: {
@@ -1957,6 +1964,13 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         },
         latencyMs: 642.0,
         fdaPosture: 'Non-Device CDS (§3060 Compliant · Layer 4 Verified)',
+      }));
+    }
+
+    if (apiPath === '/insights/chat' && method === 'POST') {
+      return fulfillJson(route, successBody({
+        response: 'Hello! I am Abby, reviewing Launch, Ehr with Layer 4 deterministic guardrails.',
+        context_summary: 'CKD G3aA2 · 1 active safety hazard · 2 active medications',
       }));
     }
 

@@ -73,6 +73,7 @@ apps/web/test-results/
 # Python / Aetheris clinical engine artifacts
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
 .pytest_cache/
 aetheris/aegis-clinical-engine/models/*.gguf

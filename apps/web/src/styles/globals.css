@@ -124,16 +124,17 @@
      ══════════════════════════════════════════════════════════════════════════ */
 
   .surface {
-    @apply rounded-panel;
-    background-color: var(--surface-raised);
+    border-radius: var(--neo-radius-md);
+    background-color: var(--bg-surface);
     background-image: var(--gradient-panel);
-    border: 1px solid var(--border-default);
-    box-shadow: var(--shadow-panel);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neo-raised);
     padding: var(--padding-panel);
     position: relative;
     overflow: hidden;
     transition: box-shadow var(--duration-std) var(--ease-std),
-                border-color var(--duration-std) var(--ease-std);
+                border-color var(--duration-std) var(--ease-std),
+                background-color var(--duration-std) var(--ease-std);
   }
 
   /* Top-edge shimmer — simulates light catching the panel rim */
@@ -142,20 +143,17 @@
     position: absolute;
     top: 0; left: 0; right: 0; height: 1px;
     background: linear-gradient(90deg,
-      transparent 0%, rgba(255,255,255,0.12) 30%,
-      rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.12) 70%,
+      transparent 0%, rgba(255,255,255,0.09) 30%,
+      rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.09) 70%,
       transparent 100%);
     pointer-events: none;
   }
 
   .surface-raised {
-    @apply bg-s1 rounded-panel border border-edge/35;
-    background-image: linear-gradient(
-      150deg,
-      rgba(255, 255, 255, 0.018) 0%,
-      transparent 55%
-    );
-    box-shadow: var(--shadow-panel);
+    border-radius: var(--neo-radius-md);
+    background-color: var(--bg-surface-elevated);
+    border: 1px solid var(--border-medium);
+    box-shadow: var(--neo-raised);
     padding: var(--padding-panel);
   }
 
