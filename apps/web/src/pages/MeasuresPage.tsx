@@ -19,8 +19,8 @@ import {
 import { api } from '../services/api.js';
 import { ArcGauge } from '../components/charts/ArcGauge.js';
 import { QueryError } from '../components/QueryError.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Dialog,
   DialogClose,
@@ -354,137 +354,110 @@ export function MeasuresPage() {
   }, [measures, search]);
 
   return (
-    <div className="flex h-[calc(100vh-7.5rem)] -m-4 overflow-hidden">
-
-      {/* ── Measure list ─────────────────────────────────────────────── */}
-      <div className="w-[340px] flex-shrink-0 flex flex-col border-r border-edge/35 bg-s0">
-
-        {/* Header */}
-        <div className="px-5 pt-5 pb-3 border-b border-edge/25 flex-shrink-0">
-          <h1 className="text-base font-semibold text-bright">Quality Measures</h1>
-          <p className="text-xs text-dim mt-0.5">
-            {isLoading ? '—' : `${measures.length} measures`}
-          </p>
-          <div className="relative mt-3">
-            <Search
-              size={13}
-              strokeWidth={1.5}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-ghost pointer-events-none"
-              aria-hidden="true"
-            />
-            <Input
+    <div className="space-y-3">
+      <SuitePageHeader
+        eyebrow="Quality Analytics"
+        title="Quality Measures"
+        icon={<BarChart3 size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <span className="sig-chip info font-data tabular-nums">
+            {isLoading ? '…' : `${filtered.length}${search ? ` / ${measures.length}` : ''} Measures`}
+          </span>
+        }
+        actions={
+          <div className="neo-well flex items-center gap-1.5 h-7 px-2.5 w-60">
+            <Search size={12} className="text-ghost flex-shrink-0" aria-hidden="true" />
+            <input
               type="text"
-              placeholder="Search by code or name..."
+              placeholder="Search code or measure…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 text-sm"
               autoComplete="off"
               spellCheck={false}
               aria-label="Search measures"
+              className="w-full bg-transparent text-[11.5px] text-bright placeholder:text-ghost focus:outline-none"
             />
           </div>
-        </div>
+        }
+      />
 
-        {/* Count row */}
-        {search && (
-          <div className="px-5 py-2 border-b border-edge/20 flex-shrink-0">
-            <p className="text-xs text-dim">
-              <span className="font-data text-bright tabular-nums">{filtered.length}</span>
-              {' '}of {measures.length} measures
-            </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch h-[calc(100vh-146px)] min-h-[460px]">
+        {/* Left 4 Cols: Measure Catalog */}
+        <section className="lg:col-span-4 neo-surface p-0 flex flex-col overflow-hidden min-h-0">
+          <div className="px-3 py-2 border-b border-edge/25 bg-[var(--bg-surface-elevated)] flex items-center justify-between text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim flex-shrink-0">
+            <span>eCQM / dQM Catalog</span>
+            <span className="font-data tabular-nums">{filtered.length}</span>
           </div>
-        )}
 
-        {/* List */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin">
-          {isLoading ? (
-            <div className="p-3 space-y-2">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="rounded-card px-3 py-3 bg-s1 space-y-1.5">
-                  <div className="skeleton h-2.5 w-16 rounded" />
-                  <div className="skeleton h-3 w-4/5 rounded" />
-                </div>
-              ))}
-            </div>
-          ) : isError ? (
-            // Error must win over the empty state — a failed fetch must never
-            // read as "No measures found".
-            <div className="p-3">
-              <QueryError what="quality measures" onRetry={() => void refetch()} />
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="py-12 px-5 text-center">
-              <p className="text-sm text-dim">No measures found</p>
-              {search && (
-                <p className="text-xs text-ghost mt-1">
-                  Try a different search term
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="p-3 space-y-1">
-              {filtered.map((m) => {
+          <div className="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1">
+            {isLoading ? (
+              <div className="space-y-1.5">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="neo-well p-2.5 space-y-1.5">
+                    <div className="skeleton h-2.5 w-16 rounded" />
+                    <div className="skeleton h-3 w-4/5 rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : isError ? (
+              <div className="p-2">
+                <QueryError what="quality measures" onRetry={() => void refetch()} />
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="py-12 px-4 text-center">
+                <p className="text-xs font-semibold text-dim">No measures found</p>
+              </div>
+            ) : (
+              filtered.map((m) => {
                 const isSelected = selectedId === m.id;
                 return (
                   <button
                     key={m.id}
+                    type="button"
                     onClick={() => setSelectedId(m.id)}
                     className={[
-                      'w-full text-left rounded-card px-3 py-3',
-                      'border transition-colors duration-100',
-                      'group flex items-center gap-2',
+                      'w-full text-left rounded-lg px-2.5 py-2 border transition-colors group flex items-center gap-2',
                       isSelected
-                        ? 'bg-s1 border-teal/30 shadow-teal-glow'
-                        : 'border-edge/20 hover:bg-s1 hover:border-edge/40',
+                        ? 'bg-[var(--sig-info-soft)]/55 border-info/45'
+                        : 'border-transparent hover:bg-[var(--bg-surface-hover)] hover:border-edge/30',
                     ].join(' ')}
                   >
                     <div className="flex-1 min-w-0">
                       <p
-                        className={[
-                          'font-data text-xs tabular-nums font-medium leading-none',
-                          isSelected ? 'text-teal' : 'text-dim group-hover:text-teal transition-colors',
-                        ].join(' ')}
+                        className={`font-data text-[11px] tabular-nums font-bold leading-none ${
+                          isSelected ? 'text-info' : 'text-dim group-hover:text-info transition-colors'
+                        }`}
                       >
                         {m.code}
                       </p>
-                      <p className="text-xs font-medium text-bright mt-1.5 leading-snug line-clamp-2">
+                      <p className="text-xs font-medium text-bright mt-1 leading-snug line-clamp-2">
                         {m.title}
                       </p>
                     </div>
                     <ChevronRight
-                      size={13}
-                      strokeWidth={1.5}
-                      className={[
-                        'flex-shrink-0 transition-colors',
-                        isSelected ? 'text-teal' : 'text-ghost group-hover:text-dim',
-                      ].join(' ')}
+                      size={12}
+                      strokeWidth={1.6}
+                      className={`flex-shrink-0 ${isSelected ? 'text-info' : 'text-ghost'}`}
                       aria-hidden="true"
                     />
                   </button>
                 );
-              })}
+              })
+            )}
+          </div>
+        </section>
+
+        {/* Right 8 Cols: Measure Detail Panel */}
+        <section className="lg:col-span-8 neo-surface p-4 overflow-y-auto scrollbar-thin min-h-0">
+          {selectedId ? (
+            <MeasureDetailPanel key={selectedId} measureId={selectedId} />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full gap-2 text-center">
+              <BarChart3 size={22} className="text-ghost" aria-hidden="true" />
+              <p className="text-xs font-semibold text-dim">Select a measure to inspect compliance</p>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* ── Detail panel ─────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin bg-void">
-        {selectedId ? (
-          <div className="p-6">
-            <MeasureDetailPanel key={selectedId} measureId={selectedId} />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-full gap-3">
-            <div className="w-14 h-14 rounded-full bg-s1 flex items-center justify-center">
-              <BarChart3 size={24} strokeWidth={1.5} className="text-2xl text-ghost" />
-            </div>
-            <p className="text-sm font-medium text-dim">Select a measure</p>
-            <p className="text-xs text-ghost">
-              Choose a measure from the list to view population analysis
-            </p>
-          </div>
-        )}
+        </section>
       </div>
     </div>
   );

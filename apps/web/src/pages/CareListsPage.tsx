@@ -7,14 +7,14 @@ import { useState, useRef, useEffect } from 'react';
 import {
   Search,
   FileCode2,
+  ClipboardList,
 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { useOrderWorklist, usePlaceOrder, usePlaceOrderBatch } from '../hooks/useApi.js';
 import { Pagination } from '../components/Pagination.js';
 import { DataBoundary } from '../components/DataBoundary.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import { useToast } from '../stores/ui.js';
 import type { OrderItem, WorklistMeasure, WorklistPatient } from './care-lists/types.js';
-import { CareListsStatsStrip } from './care-lists/StatsStrip.js';
 import { PatientBundleGroup } from './care-lists/PatientBundleGroup.js';
 import { OrderPanel } from './care-lists/OrderPanel.js';
 import { BatchOrderModal } from './care-lists/BatchOrderModal.js';
@@ -142,52 +142,51 @@ export function CareListsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-semibold text-bright">Care Lists</h1>
-        <p className="text-sm text-dim mt-0.5">
-          Bundle-grouped care gaps with CDS Hooks order placement
-        </p>
-      </div>
+    <div className="space-y-3">
+      {/* Compact 44px Header + Inline KPIs + Search */}
+      <SuitePageHeader
+        eyebrow="CDS Hooks Order Worklist"
+        title="Care Lists"
+        icon={<ClipboardList size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <>
+            <span className="sig-chip nominal font-data tabular-nums">
+              {isLoading ? '…' : `${(meta?.total ?? patients.length).toLocaleString()} Patients`}
+            </span>
+            <span className="sig-chip caution font-data tabular-nums">
+              {totalGaps} Open Gaps
+            </span>
+            <span className="sig-chip optimal font-data tabular-nums">
+              {totalActionable} Actionable Orders
+            </span>
+          </>
+        }
+        actions={
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="neo-well flex items-center gap-1.5 h-7 px-2.5 w-56">
+              <Search size={12} className="text-ghost flex-shrink-0" aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Search patients…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Search patients"
+                className="w-full bg-transparent text-[11.5px] text-bright placeholder:text-ghost focus:outline-none"
+              />
+            </div>
 
-      {/* Stats strip */}
-      <CareListsStatsStrip
-        isLoading={isLoading}
-        patients={patients}
-        totalGaps={totalGaps}
-        totalActionable={totalActionable}
-        totalPatients={meta?.total ?? 0}
+            <span className="sig-chip info font-data text-[9.5px] hidden md:inline-flex">
+              <FileCode2 size={10} aria-hidden="true" />
+              <span>order-sign</span>
+            </span>
+          </div>
+        }
       />
 
-      {/* Toolbar */}
-      <div className="flex items-center gap-3 animate-fade-up stagger-2">
-        <div className="relative flex-1 max-w-sm">
-          <Search
-            size={14}
-            strokeWidth={1.5}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-ghost pointer-events-none"
-          />
-          <Input
-            type="text"
-            placeholder="Search patients..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-            autoComplete="off"
-            spellCheck={false}
-            aria-label="Search patients"
-          />
-        </div>
-
-        <div className="ml-auto flex items-center gap-2 text-xs text-ghost">
-          <FileCode2 size={12} strokeWidth={1.5} />
-          <span>CDS Hooks: order-sign</span>
-        </div>
-      </div>
-
       {/* Worklist */}
-      <div className="surface p-0 overflow-hidden animate-fade-up stagger-3">
+      <div className="neo-surface p-0 overflow-hidden">
         <DataBoundary
           isLoading={isLoading}
           isError={isError}

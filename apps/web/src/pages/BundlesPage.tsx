@@ -16,7 +16,6 @@ import {
   Activity,
   Layers,
 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import {
   useBundlePopulation,
   useBundlePatients,
@@ -26,6 +25,7 @@ import { PatientAvatar, getInitialsFromParts } from '../components/PatientAvatar
 import { Pagination } from '../components/Pagination.js';
 import { QueryError } from '../components/QueryError.js';
 import { ArcGauge } from '../components/charts/ArcGauge.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -681,114 +681,105 @@ export function BundlesPage() {
   const filteredCount = filteredGrouped.reduce((s, [, items]) => s + items.length, 0);
 
   return (
-    <div className="flex h-[calc(100vh-7.5rem)] -m-4 overflow-hidden">
-
-      {/* ── Bundle list (left) ─────────────────────────────────────── */}
-      <div className="w-[340px] flex-shrink-0 flex flex-col border-r border-edge/35 bg-s0">
-
-        {/* Header */}
-        <div className="px-5 pt-5 pb-3 border-b border-edge/25 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <Layers size={16} strokeWidth={1.5} className="text-teal flex-shrink-0" />
-            <h1 className="text-base font-semibold text-bright">Disease Bundles</h1>
-            {!isLoading && summary && (
-              <span className="ml-auto inline-flex items-center px-1.5 py-0.5 rounded bg-s2 text-[10px] font-data text-ghost tabular-nums">
-                {summary.total_bundles}
+    <div className="space-y-3">
+      <SuitePageHeader
+        eyebrow="Disease Protocols"
+        title="Disease Bundles"
+        icon={<Layers size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          !isLoading && summary ? (
+            <>
+              <span className="sig-chip info font-data tabular-nums">
+                {summary.total_bundles} Bundles
               </span>
-            )}
-          </div>
-          {!isLoading && summary && (
-            <p className="text-[10px] text-ghost mt-0.5 font-data tabular-nums">
-              {summary.total_patients.toLocaleString()} patients &middot; {summary.avg_compliance}% avg compliance
-            </p>
-          )}
-          <div className="relative mt-3">
-            <Search
-              size={13}
-              strokeWidth={1.5}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-ghost pointer-events-none"
-              aria-hidden="true"
-            />
-            <Input
+              <span className="sig-chip nominal font-data tabular-nums hidden sm:inline-flex">
+                {summary.total_patients.toLocaleString()} Patients
+              </span>
+              <span
+                className={`sig-chip font-data tabular-nums ${
+                  summary.avg_compliance >= 75
+                    ? 'optimal'
+                    : summary.avg_compliance >= 50
+                      ? 'caution'
+                      : 'critical'
+                }`}
+              >
+                {summary.avg_compliance}% Avg Compliance
+              </span>
+            </>
+          ) : undefined
+        }
+        actions={
+          <div className="neo-well flex items-center gap-1.5 h-7 px-2.5 w-60">
+            <Search size={12} className="text-ghost flex-shrink-0" aria-hidden="true" />
+            <input
               type="text"
-              placeholder="Search bundles..."
+              placeholder="Search bundles or codes…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 text-sm"
               autoComplete="off"
               spellCheck={false}
               aria-label="Search bundles"
+              className="w-full bg-transparent text-[11.5px] text-bright placeholder:text-ghost focus:outline-none"
             />
           </div>
-        </div>
+        }
+      />
 
-        {/* Filter count */}
-        {search && (
-          <div className="px-5 py-2 border-b border-edge/20 flex-shrink-0">
-            <p className="text-xs text-dim">
-              <span className="font-data text-bright tabular-nums">{filteredCount}</span>
-              {' '}of {bundles.length} bundles
-            </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch h-[calc(100vh-146px)] min-h-[460px]">
+        {/* Left 4 Cols: Category-Grouped Bundle Catalog */}
+        <section className="lg:col-span-4 neo-surface p-0 flex flex-col overflow-hidden min-h-0">
+          <div className="px-3 py-2 border-b border-edge/25 bg-[var(--bg-surface-elevated)] flex items-center justify-between text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim flex-shrink-0">
+            <span>Condition Protocols</span>
+            <span className="font-data tabular-nums">
+              {filteredCount}
+              {search ? ` / ${bundles.length}` : ''}
+            </span>
           </div>
-        )}
 
-        {/* Category groups */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin">
+          <div className="flex-1 overflow-y-auto scrollbar-thin">
+            {isLoading ? (
+              <LeftPanelSkeleton />
+            ) : isError ? (
+              <div className="p-4">
+                <QueryError what="disease bundles" onRetry={() => void refetch()} />
+              </div>
+            ) : filteredGrouped.length === 0 ? (
+              <div className="py-12 px-5 text-center">
+                <p className="text-xs font-semibold text-dim">No bundles found</p>
+              </div>
+            ) : (
+              <div className="py-2 space-y-0.5">
+                {filteredGrouped.map(([category, items]) => (
+                  <CategoryGroup
+                    key={category}
+                    category={category}
+                    bundles={items}
+                    selectedCode={selectedCode}
+                    onSelect={setSelectedCode}
+                    defaultOpen={items.some((b) => b.bundle_code === selectedCode) || !search}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right 8 Cols: Bundle Population Performance & Patient Drilldown */}
+        <section className="lg:col-span-8 neo-surface p-4 overflow-y-auto scrollbar-thin min-h-0">
           {isLoading ? (
-            <LeftPanelSkeleton />
+            <RightPanelSkeleton />
           ) : isError ? (
-            <div className="p-5">
-              <QueryError what="disease bundles" onRetry={() => void refetch()} />
-            </div>
-          ) : filteredGrouped.length === 0 ? (
-            <div className="py-12 px-5 text-center">
-              <p className="text-sm text-dim">No bundles found</p>
-              {search && (
-                <p className="text-xs text-ghost mt-1">Try a different search term</p>
-              )}
-            </div>
+            <QueryError what="disease bundles" onRetry={() => void refetch()} />
+          ) : selectedBundle ? (
+            <BundleDetailPanel key={selectedBundle.bundle_code} bundle={selectedBundle} />
           ) : (
-            <div className="py-2 space-y-0.5">
-              {filteredGrouped.map(([category, items]) => (
-                <CategoryGroup
-                  key={category}
-                  category={category}
-                  bundles={items}
-                  selectedCode={selectedCode}
-                  onSelect={setSelectedCode}
-                  defaultOpen={items.some((b) => b.bundle_code === selectedCode) || !search}
-                />
-              ))}
+            <div className="flex flex-col items-center justify-center h-full gap-2 text-center">
+              <Activity size={22} className="text-ghost" aria-hidden="true" />
+              <p className="text-xs font-semibold text-dim">Select a disease bundle</p>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* ── Detail panel (right) ───────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin bg-void">
-        {isLoading ? (
-          <div className="p-6">
-            <RightPanelSkeleton />
-          </div>
-        ) : isError ? (
-          <div className="p-6">
-            <QueryError what="disease bundles" onRetry={() => void refetch()} />
-          </div>
-        ) : selectedBundle ? (
-          <div className="p-6">
-            <BundleDetailPanel key={selectedBundle.bundle_code} bundle={selectedBundle} />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-full gap-3">
-            <div className="w-14 h-14 rounded-full bg-s1 flex items-center justify-center">
-              <Activity size={24} strokeWidth={1.5} className="text-ghost" />
-            </div>
-            <p className="text-sm font-medium text-dim">Select a bundle</p>
-            <p className="text-xs text-ghost">
-              Choose a disease bundle to view population performance
-            </p>
-          </div>
-        )}
+        </section>
       </div>
     </div>
   );

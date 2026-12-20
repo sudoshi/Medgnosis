@@ -1,137 +1,239 @@
 // =============================================================================
-// Medgnosis Web — Data Quality (the rogues' gallery + five-tests feed board)
-// "Trust isn't a feeling about your data. It's a deliverable you engineer."
+// Medgnosis Web — Data Quality (Five-Tests Feed Matrix + Anomaly Ledger)
+// Quiet-precision tabular governance with 1-click standing regression checks
 // =============================================================================
 
 import { Link } from 'react-router-dom';
-import { ShieldAlert, Check, X, CheckCircle2, XCircle } from 'lucide-react';
+import { ShieldAlert, Check, X, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import { useToast } from '../stores/ui.js';
 import { QueryError } from '../components/QueryError.js';
-import { useDqFindings, useDqFeeds, useDqActions, type DqFinding, type DqFeed } from '../hooks/useDataQuality.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  useDqFindings,
+  useDqFeeds,
+  useDqActions,
+  type DqFinding,
+  type DqFeed,
+} from '../hooks/useDataQuality.js';
 
 const DETECTOR_LABEL: Record<string, string> = {
-  impossible_height: 'Impossible height',
-  impossible_temp: 'Impossible temperature',
-  impossible_weight: 'Impossible weight',
-  weight_jump: 'Implausible weight change',
-  provider_trailing_space: 'Trailing-space identity',
+  impossible_height: 'Impossible Height',
+  impossible_temp: 'Impossible Temp',
+  impossible_weight: 'Impossible Weight',
+  weight_jump: 'Implausible Weight Δ',
+  provider_trailing_space: 'Trailing-Space Identity',
 };
 
-const SEV_CLASS: Record<string, string> = { critical: 'badge badge-crimson', warning: 'badge badge-amber', info: 'badge badge-dim' };
+function sevTone(sev: string): 'critical' | 'caution' | 'nominal' {
+  if (sev === 'critical') return 'critical';
+  if (sev === 'warning') return 'caution';
+  return 'nominal';
+}
 
 function TestCell({ ok }: { ok: boolean | null }) {
-  if (ok === null) return <span className="text-ghost">—</span>;
-  return ok
-    ? <CheckCircle2 size={14} className="text-emerald" aria-label="pass" />
-    : <XCircle size={14} className="text-crimson" aria-label="fail" />;
+  if (ok === null) return <span className="text-ghost font-data">—</span>;
+  return ok ? (
+    <CheckCircle2 size={13} className="text-emerald mx-auto" aria-label="pass" />
+  ) : (
+    <XCircle size={13} className="text-crimson mx-auto" aria-label="fail" />
+  );
 }
 
 function FeedBoard() {
   const { data } = useDqFeeds();
   const feeds = data?.data ?? [];
   if (feeds.length === 0) return null;
+
   return (
-    <div className="card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Feed</TableHead>
-            <TableHead className="text-center">Accurate</TableHead>
-            <TableHead className="text-center">Timely</TableHead>
-            <TableHead className="text-center">Complete</TableHead>
-            <TableHead className="text-center">Understood</TableHead>
-            <TableHead className="text-center">Trusted</TableHead>
-            <TableHead>Latency</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {feeds.map((f: DqFeed) => (
-            <TableRow key={f.feed_name}>
-              <TableCell className="py-2">{f.feed_name}<div className="text-[11px] text-ghost">{f.source}</div></TableCell>
-              <TableCell className="py-2 text-center"><TestCell ok={f.accurate} /></TableCell>
-              <TableCell className="py-2 text-center"><TestCell ok={f.timely} /></TableCell>
-              <TableCell className="py-2 text-center"><TestCell ok={f.complete} /></TableCell>
-              <TableCell className="py-2 text-center"><TestCell ok={f.understood} /></TableCell>
-              <TableCell className="py-2 text-center"><TestCell ok={f.trusted} /></TableCell>
-              <TableCell className="py-2 text-xs text-dim">{f.latency}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <section className="neo-surface p-0 overflow-hidden">
+      <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-info">
+            Pipeline Governance
+          </span>
+          <h2 className="text-xs font-bold text-bright">Five-Test Feed Scorecard</h2>
+        </div>
+        <span className="sig-chip nominal font-data tabular-nums">{feeds.length} Feeds</span>
+      </div>
+
+      <div className="overflow-x-auto scrollbar-thin">
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+              <th className="py-2 pl-3 pr-2">Feed &amp; Source</th>
+              <th className="py-2 px-2 text-center w-[84px]">Accurate</th>
+              <th className="py-2 px-2 text-center w-[84px]">Timely</th>
+              <th className="py-2 px-2 text-center w-[84px]">Complete</th>
+              <th className="py-2 px-2 text-center w-[92px]">Understood</th>
+              <th className="py-2 px-2 text-center w-[84px]">Trusted</th>
+              <th className="py-2 pl-2 pr-3 text-right w-[110px]">Latency</th>
+            </tr>
+          </thead>
+          <tbody>
+            {feeds.map((f: DqFeed) => (
+              <tr
+                key={f.feed_name}
+                className="border-b border-edge/15 last:border-0 hover:bg-[var(--bg-surface-hover)]/65 transition-colors"
+              >
+                <td className="py-2 pl-3 pr-2">
+                  <div className="text-xs font-semibold text-bright">{f.feed_name}</div>
+                  <div className="text-[10px] font-data text-ghost">{f.source}</div>
+                </td>
+                <td className="py-2 px-2 text-center"><TestCell ok={f.accurate} /></td>
+                <td className="py-2 px-2 text-center"><TestCell ok={f.timely} /></td>
+                <td className="py-2 px-2 text-center"><TestCell ok={f.complete} /></td>
+                <td className="py-2 px-2 text-center"><TestCell ok={f.understood} /></td>
+                <td className="py-2 px-2 text-center"><TestCell ok={f.trusted} /></td>
+                <td className="py-2 pl-2 pr-3 text-right font-data text-[11px] text-dim tabular-nums">
+                  {f.latency}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
-function FindingRow({ f }: { f: DqFinding }) {
+function FindingTableRow({ f }: { f: DqFinding }) {
   const { confirm, dismiss } = useDqActions();
   const toast = useToast();
   const busy = confirm.isPending || dismiss.isPending;
+  const tone = sevTone(f.severity);
+
   return (
-    <div className="card p-3 flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={SEV_CLASS[f.severity] ?? 'badge badge-dim'}>{DETECTOR_LABEL[f.detector] ?? f.detector}</span>
-          <span className="font-data text-bright">{f.observed}</span>
+    <tr className="border-b border-edge/20 last:border-0 hover:bg-[var(--bg-surface-hover)]/75 transition-colors">
+      <td className="py-2 pl-3 pr-2 whitespace-nowrap">
+        <span className={`sig-chip ${tone} uppercase font-extrabold text-[9.5px]`}>
+          <span className={`beacon ${tone}`} aria-hidden="true" />
+          <span>{f.severity}</span>
+        </span>
+      </td>
+      <td className="py-2 px-2 text-xs font-bold text-bright whitespace-nowrap">
+        {DETECTOR_LABEL[f.detector] ?? f.detector}
+      </td>
+      <td className="py-2 px-2 font-data text-xs font-semibold text-amber tabular-nums">
+        {f.observed}
+      </td>
+      <td className="py-2 px-2 text-[11px] text-dim whitespace-nowrap">
+        <span className="font-data text-ghost">
+          {f.entity_table}
+          {f.entity_id ? ` #${f.entity_id}` : ''}
+        </span>
+        {f.patient_id && (
+          <>
+            <span className="mx-1.5 text-ghost">·</span>
+            <Link
+              to={`/patients/${f.patient_id}`}
+              className="inline-flex items-center gap-1 font-semibold text-info hover:underline"
+            >
+              <span>{f.patient_name ?? `Patient #${f.patient_id}`}</span>
+              <ExternalLink size={9} aria-hidden="true" />
+            </Link>
+          </>
+        )}
+      </td>
+      <td className="py-2 pl-2 pr-3 text-right whitespace-nowrap">
+        <div className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() =>
+              confirm.mutate(f.finding_id, {
+                onSuccess: () => toast.success('Confirmed — now a standing check'),
+                onError: () => toast.error('Failed'),
+              })
+            }
+            disabled={busy}
+            title="Confirm → standing regression check"
+            className="neo-btn neo-btn-optimal py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+          >
+            <Check size={10} aria-hidden="true" />
+            <span>Confirm</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              dismiss.mutate(f.finding_id, {
+                onSuccess: () => toast.success('Dismissed'),
+                onError: () => toast.error('Failed'),
+              })
+            }
+            disabled={busy}
+            className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+          >
+            <X size={10} aria-hidden="true" />
+            <span>Dismiss</span>
+          </button>
         </div>
-        <div className="text-xs text-ghost mt-0.5">
-          {f.entity_table}{f.entity_id ? ` #${f.entity_id}` : ''}
-          {f.patient_id ? <> · <Link to={`/patients/${f.patient_id}`} className="hover:text-teal">{f.patient_name ?? `Patient ${f.patient_id}`}</Link></> : null}
-        </div>
-      </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <button onClick={() => confirm.mutate(f.finding_id, { onSuccess: () => toast.success('Confirmed — now a standing check'), onError: () => toast.error('Failed') })}
-          disabled={busy} title="Confirm → standing regression check"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-emerald/40 text-emerald hover:bg-emerald/10 transition-colors disabled:opacity-50">
-          <Check size={13} strokeWidth={2} aria-hidden="true" /> Confirm
-        </button>
-        <button onClick={() => dismiss.mutate(f.finding_id, { onSuccess: () => toast.success('Dismissed'), onError: () => toast.error('Failed') })}
-          disabled={busy}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-bright transition-colors disabled:opacity-50">
-          <X size={13} strokeWidth={2} aria-hidden="true" /> Dismiss
-        </button>
-      </div>
-    </div>
+      </td>
+    </tr>
   );
 }
 
 export function DataQualityPage() {
-  const { data, isLoading, isError } = useDqFindings('open');
+  const { data, isLoading, isError, refetch } = useDqFindings('open');
   const findings = data?.data ?? [];
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <ShieldAlert size={22} strokeWidth={1.5} className="text-teal" aria-hidden="true" />
-        <h1 className="text-2xl font-semibold text-bright">Data Quality</h1>
-        {findings.length > 0 && <span className="badge badge-amber">{findings.length} open</span>}
-      </div>
-      <p className="text-sm text-dim max-w-2xl">
-        Disciplined doubt: a bad value is the visible symptom of a process problem upstream.
-        Confirm an anomaly and it becomes a standing regression check.
-      </p>
+    <div className="space-y-3">
+      <SuitePageHeader
+        eyebrow="Data Integrity"
+        title="Data Quality"
+        icon={<ShieldAlert size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <span className={`sig-chip font-data tabular-nums ${findings.length > 0 ? 'caution' : 'optimal'}`}>
+            {findings.length} Open Anomalies
+          </span>
+        }
+      />
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-bright">The five tests, per feed</h2>
-        <FeedBoard />
-      </section>
+      <FeedBoard />
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-bright">Rogues&apos; gallery</h2>
+      <section className="neo-surface p-0 overflow-hidden">
+        <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-amber">
+              Anomaly Triage
+            </span>
+            <h2 className="text-xs font-bold text-bright">Rogues&apos; Gallery</h2>
+          </div>
+          <span className="sig-chip nominal font-data tabular-nums">{findings.length}</span>
+        </div>
+
         {isLoading ? (
-          <div className="py-8 text-center text-dim">Scanning…</div>
+          <div className="p-3 space-y-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton h-9 rounded" />
+            ))}
+          </div>
         ) : isError ? (
-          <QueryError what="data-quality findings" />
+          <div className="p-4">
+            <QueryError what="data-quality findings" onRetry={() => void refetch()} />
+          </div>
         ) : findings.length === 0 ? (
-          <div className="card p-8 text-center text-dim text-sm">No open anomalies.</div>
+          <div className="p-8 text-center text-xs text-emerald font-medium">
+            No open anomalies detected.
+          </div>
         ) : (
-          <div className="space-y-2">{findings.map((f) => <FindingRow key={f.finding_id} f={f} />)}</div>
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+                  <th className="py-2 pl-3 pr-2 w-[96px]">Severity</th>
+                  <th className="py-2 px-2">Detector</th>
+                  <th className="py-2 px-2">Observed Value</th>
+                  <th className="py-2 px-2">Record &amp; Patient</th>
+                  <th className="py-2 pl-2 pr-3 text-right w-[180px]">Decision</th>
+                </tr>
+              </thead>
+              <tbody>
+                {findings.map((f) => (
+                  <FindingTableRow key={f.finding_id} f={f} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
