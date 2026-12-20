@@ -141,8 +141,8 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
   // Setup state (identical to Glance in-app Gemini configurator)
   const [setupProvider, setSetupProvider] = useState<'gemini' | 'ollama' | 'offline'>('gemini');
   const [setupKey, setSetupKey] = useState('');
-  const [setupModel, setSetupModel] = useState('gemini-2.5-flash');
-  const [setupProModel, setSetupProModel] = useState('gemini-2.5-pro');
+  const [setupModel, setSetupModel] = useState('gemini-helium');
+  const [setupProModel, setSetupProModel] = useState('gemini-helium');
   const [setupVoice, setSetupVoice] = useState(abby.prefs.geminiVoice || 'Kore');
   const [setupSaving, setSetupSaving] = useState(false);
 
@@ -777,7 +777,7 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
               verify,
             }
           : setupProvider === 'ollama'
-            ? { model: setupModel || 'qwen3:8b' }
+            ? { model: setupModel || 'medgemma2' }
             : {}),
       });
       abby.setPrefs({ geminiVoice: setupVoice });
@@ -786,7 +786,7 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
         setupProvider === 'gemini'
           ? `Abby connected to Gemini (${setupModel} / ${setupProModel})`
           : setupProvider === 'ollama'
-            ? `Abby switched to local Ollama (${setupModel || 'qwen3:8b'})`
+            ? `Abby switched to local Ollama (${setupModel || 'medgemma2'})`
             : 'Abby switched to Deterministic Clinical Core',
       );
       setSetupKey('');
@@ -1517,9 +1517,9 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
               Abby AI Engine Configuration (Glance Architecture)
             </div>
             <p className="text-[11px] text-dim leading-relaxed">
-              Connect <strong>Gemini 2.5 Flash / Pro</strong> for true streaming, native Medgnosis
-              tool execution, Google Search guideline grounding, multimodal vision, and HD voice —
-              or run 100% locally via <strong>Ollama</strong> on your RTX 3080.
+              Connect <strong>Gemini Helium</strong> (or Gemini 2.5 Flash / Pro) for true streaming,
+              native Medgnosis tool execution, Google Search guideline grounding, multimodal vision,
+              and HD voice — or run 100% locally via <strong>Ollama MedGemma 2</strong> on your RTX 3080.
             </p>
           </div>
 
@@ -1534,8 +1534,11 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
                   type="button"
                   onClick={() => {
                     setSetupProvider(p);
-                    if (p === 'gemini') setSetupModel('gemini-2.5-flash');
-                    if (p === 'ollama') setSetupModel('qwen3:8b');
+                    if (p === 'gemini') {
+                      setSetupModel('gemini-helium');
+                      setSetupProModel('gemini-helium');
+                    }
+                    if (p === 'ollama') setSetupModel('medgemma2');
                   }}
                   className={`neo-btn justify-center capitalize ${setupProvider === p ? 'is-active' : ''}`}
                 >
@@ -1585,6 +1588,28 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
                 </div>
               </div>
 
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] text-dim">Presets:</span>
+                {[
+                  { label: 'Gemini Helium', fast: 'gemini-helium', pro: 'gemini-helium' },
+                  { label: 'Gemini 2.5 Flash / Pro', fast: 'gemini-2.5-flash', pro: 'gemini-2.5-pro' },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setSetupModel(preset.fast);
+                      setSetupProModel(preset.pro);
+                    }}
+                    className={`neo-btn text-[10px] py-0.5 px-2 ${
+                      setupModel === preset.fast ? 'is-active' : ''
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
               <div>
                 <label className="block text-[10.5px] font-semibold text-dim mb-1">
                   Gemini HD Voice
@@ -1605,17 +1630,29 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
           )}
 
           {setupProvider === 'ollama' && (
-            <div>
-              <label className="block text-[10.5px] font-semibold text-dim mb-1">
+            <div className="space-y-2">
+              <label className="block text-[10.5px] font-semibold text-dim">
                 Local Ollama Model (GPU)
               </label>
               <input
                 type="text"
                 value={setupModel}
                 onChange={(e) => setSetupModel(e.target.value)}
-                placeholder="qwen3:8b"
+                placeholder="medgemma2"
                 className="w-full neo-well px-2.5 py-1.5 text-xs font-data text-bright focus:outline-none"
               />
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {['medgemma2', 'medgemma2:26b', 'qwen3:8b'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSetupModel(preset)}
+                    className={`neo-btn text-[10px] py-0.5 px-2 font-data ${setupModel === preset ? 'is-active' : ''}`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

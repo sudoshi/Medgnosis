@@ -494,7 +494,7 @@ export default async function abbyRoutes(
     }
 
     if (requestedProvider === 'ollama') {
-      const model = parsed.data.model || config.abbyOllamaModel || 'qwen3:8b';
+      const model = parsed.data.model || config.abbyOllamaModel || 'medgemma2';
       runtimeOverride = {
         ai: {
           provider: 'ollama',
@@ -553,8 +553,8 @@ export default async function abbyRoutes(
 
     const voice =
       parsed.data.voice && GEMINI_VOICE_IDS.has(parsed.data.voice) ? parsed.data.voice : 'Kore';
-    const model = parsed.data.model || 'gemini-2.5-flash';
-    const proModel = parsed.data.proModel || 'gemini-2.5-pro';
+    const model = parsed.data.model || 'gemini-helium';
+    const proModel = parsed.data.proModel || 'gemini-helium';
 
     runtimeOverride = {
       ai: {
