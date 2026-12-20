@@ -25,17 +25,17 @@ import { Link } from 'react-router-dom';
 // ─── Tab config ──────────────────────────────────────────────────────────────
 
 export const ADMIN_TABS = [
-  { id: 'dashboard',  label: 'Dashboard',     icon: LayoutDashboard },
-  { id: 'users',      label: 'Users',         icon: Users           },
-  { id: 'auth',       label: 'Auth Providers',icon: KeyRound,       superAdminOnly: true },
-  { id: 'health',     label: 'System Health', icon: ServerCog       },
-  { id: 'governance', label: 'Measure Governance', icon: Scale      },
-  { id: 'identity',   label: 'Identity Review', icon: Fingerprint   },
-  { id: 'roadmap',    label: 'Roadmap',       icon: KanbanSquare     },
-  { id: 'fhir',       label: 'FHIR Endpoints',icon: Globe           },
-  { id: 'ehr',        label: 'EHR Integrations', icon: PlugZap      },
-  { id: 'etl',        label: 'ETL & Database',icon: Database        },
-  { id: 'audit',      label: 'Audit Log',     icon: ScrollText      },
+  { id: 'dashboard',  label: 'Dashboard',          icon: LayoutDashboard },
+  { id: 'users',      label: 'Users',              icon: Users           },
+  { id: 'auth',       label: 'Auth Providers',     icon: KeyRound,       superAdminOnly: true },
+  { id: 'health',     label: 'System Health',      icon: ServerCog       },
+  { id: 'governance', label: 'Measure Governance', icon: Scale           },
+  { id: 'identity',   label: 'Identity Review',    icon: Fingerprint     },
+  { id: 'fhir',       label: 'FHIR Endpoints',     icon: Globe           },
+  { id: 'ehr',        label: 'EHR Integrations',   icon: PlugZap         },
+  { id: 'etl',        label: 'ETL & Database',     icon: Database        },
+  { id: 'audit',      label: 'Audit Log',          icon: ScrollText      },
+  { id: 'roadmap',    label: 'Roadmap',            icon: KanbanSquare    },
 ] as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[number]['id'];

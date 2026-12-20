@@ -687,7 +687,7 @@ function DossierPanel({
   isLoading: boolean;
   error: unknown;
 }) {
-  const coverage = dossier?.components.testDeckCoverage ?? null;
+  const coverage = dossier?.components?.testDeckCoverage ?? null;
 
   return (
     <div className="surface p-5">
@@ -705,7 +705,7 @@ function DossierPanel({
               <Badge variant={coverage ? 'emerald' : 'dim'}>{coverage ? labelize(coverage.status) : 'No test deck'}</Badge>
             </div>
             <p className="mt-2 truncate font-data text-ghost">
-              {dossier?.components.fhirMeasureUrl ?? 'No FHIR Measure binding'}
+              {dossier?.components?.fhirMeasureUrl ?? 'No FHIR Measure binding'}
             </p>
           </div>
 
@@ -1213,158 +1213,255 @@ export function MeasureGovernanceTab() {
   });
 
   return (
-    <div className="space-y-5 animate-fade-up">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-card bg-[var(--primary-bg)] text-[var(--primary)]">
-            <ShieldCheck size={18} strokeWidth={1.7} />
+    <div className="space-y-3.5 animate-fade-up">
+      {/* Band 1: Header + Promotion Configs Horizontal Selector & Filter Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
+            <ShieldCheck size={16} strokeWidth={1.7} />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-bright">Measure Governance</h2>
-            <p className="text-xs text-ghost mt-0.5">Promotion status, semantic drift, and evidence drilldown</p>
+            <h2 className="text-sm font-bold text-bright">Measure Governance</h2>
+            <p className="text-[11px] text-dim">
+              Promotion status, SQL vs. CQL parity, semantic drift adjudication, and evidence exports
+            </p>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            configsQuery.refetch();
-            worklistQuery.refetch();
-            opsStatusQuery.refetch();
-            opsIssuesQuery.refetch();
-            dossierQuery.refetch();
-            if (selectedRowId) detailQuery.refetch();
-          }}
-          disabled={
-            configsQuery.isFetching ||
-            worklistQuery.isFetching ||
-            detailQuery.isFetching ||
-            opsStatusQuery.isFetching ||
-            opsIssuesQuery.isFetching ||
-            dossierQuery.isFetching
-          }
-        >
-          <RefreshCw />
-          Refresh
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-[155px]">
+            <Select value={selectedMeasure} onValueChange={setSelectedMeasure}>
+              <SelectTrigger aria-label="Measure">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {measureOptions.map((measureCode) => (
+                  <SelectItem key={measureCode} value={measureCode}>
+                    {measureCode}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="w-[270px]">
+            <Select value={denominatorDrift} onValueChange={setDenominatorDrift}>
+              <SelectTrigger aria-label="Denominator drift">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[
+                  'residual_cql_or_qicore_semantic_gap',
+                  'denominator_exclusion_evidence_present_but_not_cql_flagged',
+                  'missing_cql_diabetes_value_set_evidence',
+                  'missing_cql_qualifying_encounter_or_initial_population',
+                  'outside_cms122_age_range',
+                ].map((drift) => (
+                  <SelectItem key={drift} value={drift}>
+                    {labelize(drift)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              configsQuery.refetch();
+              worklistQuery.refetch();
+              opsStatusQuery.refetch();
+              opsIssuesQuery.refetch();
+              dossierQuery.refetch();
+              if (selectedRowId) detailQuery.refetch();
+            }}
+            disabled={
+              configsQuery.isFetching ||
+              worklistQuery.isFetching ||
+              detailQuery.isFetching ||
+              opsStatusQuery.isFetching ||
+              opsIssuesQuery.isFetching ||
+              dossierQuery.isFetching
+            }
+          >
+            <RefreshCw />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)_31rem]">
-        <div className="space-y-5">
-          <div className="surface p-5">
-            <div className="mb-4 flex items-center gap-2">
-              <GitCompareArrows size={16} className="text-[var(--primary)]" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-bright">Promotion Configs</h3>
+      {/* Horizontal Promotion Configs Selector Strip */}
+      <div className="surface p-3.5">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <GitCompareArrows size={14} className="text-[var(--primary)]" />
+            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+              Promotion Configs
+            </h3>
+          </div>
+          <span className="font-data text-[11px] text-dim tabular-nums">
+            {configs.length > 0 ? `${configs.length} governed measures` : 'No governed measures returned'}
+          </span>
+        </div>
+        {configsQuery.isLoading && <p className="text-xs text-dim">Loading configs...</p>}
+        {configsQuery.error && (
+          <p className="text-xs text-crimson">{apiErrorMessage(configsQuery.error, 'Config load failed')}</p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          {configs.map((config) => (
+            <ConfigRow
+              key={config.measureCode}
+              config={config}
+              selected={selectedMeasure === config.measureCode}
+              onSelect={() => setSelectedMeasure(config.measureCode)}
+            />
+          ))}
+          {configs.length === 0 && !configsQuery.isLoading && (
+            <button
+              type="button"
+              className="w-full rounded-card border border-edge/30 bg-s0 p-3 text-left"
+              onClick={() => setSelectedMeasure(DEFAULT_MEASURE)}
+            >
+              <p className="font-data text-sm text-bright">{DEFAULT_MEASURE}</p>
+              <p className="mt-1 text-xs text-ghost">Default measure</p>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Band 2: 3-Column Analytical Summary & Promotion Controls */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start">
+        <CountComparisonPanel config={selectedConfig} />
+        <DriftSummaryPanel worklist={worklist} />
+        <GovernanceActions
+          config={selectedConfig}
+          evidence={selectedEvidence}
+          isSettingShadow={setShadowModeMutation.isPending}
+          isGeneratingDossier={generateDossierMutation.isPending}
+          isDryRunningPromotion={dryRunPromotionMutation.isPending}
+          isRequestingPromotion={requestPromotionMutation.isPending}
+          onSetShadow={() => setShadowModeMutation.mutate()}
+          onGenerateDossier={() => generateDossierMutation.mutate()}
+          onDryRunPromotion={() => dryRunPromotionMutation.mutate()}
+          onRequestPromotion={() => {
+            if (window.confirm(`Promote ${selectedMeasure} to CQL authoritative?`)) {
+              requestPromotionMutation.mutate();
+            }
+          }}
+        />
+      </div>
+
+      {/* Band 3: Full-Width Split Investigation Workspace (Worklist 7 cols + Detail 5 cols) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+        <div className="xl:col-span-7 surface p-0 overflow-hidden">
+          <div className="px-4 py-3 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-bright">{selectedMeasure}</h3>
+              <p className="mt-0.5 text-[11px] text-dim font-data tabular-nums">
+                {worklist
+                  ? `${worklist.pagination.total.toLocaleString()} rows, dossier ${worklist.dossierId}`
+                  : 'Semantic drift worklist'}
+              </p>
             </div>
-            <p className="mb-3 text-xs text-ghost">
-              {configs.length > 0 ? `${configs.length} governed measures` : 'No governed measures returned'}
-            </p>
-            {configsQuery.isLoading && <p className="text-sm text-ghost">Loading configs...</p>}
-            {configsQuery.error && (
-              <p className="text-sm text-crimson">{apiErrorMessage(configsQuery.error, 'Config load failed')}</p>
-            )}
-            <div className="space-y-2">
-              {configs.map((config) => (
-                <ConfigRow
-                  key={config.measureCode}
-                  config={config}
-                  selected={selectedMeasure === config.measureCode}
-                  onSelect={() => setSelectedMeasure(config.measureCode)}
-                />
-              ))}
-              {configs.length === 0 && !configsQuery.isLoading && (
-                <button
-                  type="button"
-                  className="w-full rounded-card border border-edge/30 bg-s0 p-3 text-left"
-                  onClick={() => setSelectedMeasure(DEFAULT_MEASURE)}
-                >
-                  <p className="font-data text-sm text-bright">{DEFAULT_MEASURE}</p>
-                  <p className="mt-1 text-xs text-ghost">Default measure</p>
-                </button>
+            <div className="flex items-center gap-1.5">
+              {selectedConfig && (
+                <Badge variant={statusVariant(selectedConfig.promotionMode)}>
+                  {labelize(selectedConfig.promotionMode)}
+                </Badge>
               )}
+              {worklist && <Badge variant="dim">{fmtDate(worklist.generatedAt)}</Badge>}
             </div>
           </div>
 
-          <div className="surface p-5 space-y-3">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-dim">Measure</span>
-              <Select value={selectedMeasure} onValueChange={setSelectedMeasure}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {measureOptions.map((measureCode) => (
-                    <SelectItem key={measureCode} value={measureCode}>
-                      {measureCode}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-dim">Denominator drift</span>
-              <Select value={denominatorDrift} onValueChange={setDenominatorDrift}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[
-                    'residual_cql_or_qicore_semantic_gap',
-                    'denominator_exclusion_evidence_present_but_not_cql_flagged',
-                    'missing_cql_diabetes_value_set_evidence',
-                    'missing_cql_qualifying_encounter_or_initial_population',
-                    'outside_cms122_age_range',
-                  ].map((drift) => (
-                    <SelectItem key={drift} value={drift}>
-                      {labelize(drift)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
+          <div className="p-3">
+            {worklistQuery.isLoading && <p className="text-xs text-dim py-6 text-center">Loading worklist...</p>}
+            {worklistQuery.error && (
+              <p className="text-xs text-crimson py-4">{apiErrorMessage(worklistQuery.error, 'Worklist load failed')}</p>
+            )}
+            {!worklistQuery.isLoading && rows.length === 0 && (
+              <p className="py-8 text-center text-xs text-dim">No rows for this filter</p>
+            )}
+            {rows.length > 0 && (
+              <div className="overflow-x-auto scrollbar-thin">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Patient</TableHead>
+                      <TableHead>Drift</TableHead>
+                      <TableHead>Bucket</TableHead>
+                      <TableHead>SQL / CQL</TableHead>
+                      <TableHead className="text-right">Detail</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((row) => (
+                      <DriftRow
+                        key={row.dossierPatientId}
+                        row={row}
+                        selected={selectedRowId === row.dossierPatientId}
+                        onSelect={() => setSelectedRowId(row.dossierPatientId)}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </div>
+        </div>
 
-          <GovernanceActions
-            config={selectedConfig}
-            evidence={selectedEvidence}
-            isSettingShadow={setShadowModeMutation.isPending}
-            isGeneratingDossier={generateDossierMutation.isPending}
-            isDryRunningPromotion={dryRunPromotionMutation.isPending}
-            isRequestingPromotion={requestPromotionMutation.isPending}
-            onSetShadow={() => setShadowModeMutation.mutate()}
-            onGenerateDossier={() => generateDossierMutation.mutate()}
-            onDryRunPromotion={() => dryRunPromotionMutation.mutate()}
-            onRequestPromotion={() => {
-              if (window.confirm(`Promote ${selectedMeasure} to CQL authoritative?`)) {
-                requestPromotionMutation.mutate();
-              }
-            }}
+        <div className="xl:col-span-5">
+          <DetailPanel
+            detail={detailQuery.data?.data?.detail}
+            isLoading={detailQuery.isLoading || detailQuery.isFetching}
+            error={detailQuery.error}
+            reviewWorkflow={
+              detailQuery.data?.data?.detail && selectedRowId ? (
+                <ReviewWorkflowSection
+                  row={detailQuery.data.data.detail.worklistRow}
+                  comments={comments}
+                  commentsLoading={commentsQuery.isLoading}
+                  commentsError={commentsQuery.error}
+                  commentDraft={commentDraft}
+                  onCommentDraftChange={setCommentDraft}
+                  isUpdatingState={setReviewStateMutation.isPending}
+                  isUpdatingAssignee={setAssigneeMutation.isPending}
+                  isAddingComment={addCommentMutation.isPending}
+                  onSetReviewState={(state) => setReviewStateMutation.mutate(state)}
+                  onClaimAssignee={() => {
+                    if (!currentUserId) {
+                      toast.error('No authenticated user to assign');
+                      return;
+                    }
+                    setAssigneeMutation.mutate(currentUserId);
+                  }}
+                  onClearAssignee={() => setAssigneeMutation.mutate(null)}
+                  onAddComment={() => {
+                    const trimmed = commentDraft.trim();
+                    if (trimmed.length > 0) addCommentMutation.mutate(trimmed);
+                  }}
+                />
+              ) : undefined
+            }
           />
+        </div>
+      </div>
 
-          <ExportControls
-            measureCode={selectedMeasure}
-            pendingArtifact={exportingArtifact}
-            lastExport={lastExport}
-            onExport={(artifact) => exportArtifactMutation.mutate(artifact)}
-          />
+      {/* Band 4: Governance Operations, Dossier Evidence & Reporting Exports Deck */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start">
+        <OpsPanel
+          statusRows={opsStatusQuery.data?.data?.status ?? []}
+          issues={opsIssuesQuery.data?.data?.issues ?? []}
+          isLoading={opsStatusQuery.isLoading || opsIssuesQuery.isLoading}
+          error={opsStatusQuery.error ?? opsIssuesQuery.error}
+        />
 
-          <OpsPanel
-            statusRows={opsStatusQuery.data?.data?.status ?? []}
-            issues={opsIssuesQuery.data?.data?.issues ?? []}
-            isLoading={opsStatusQuery.isLoading || opsIssuesQuery.isLoading}
-            error={opsStatusQuery.error ?? opsIssuesQuery.error}
-          />
-
+        <div className="space-y-3.5">
           <DossierPanel
             dossier={dossierQuery.data?.data}
             isLoading={dossierQuery.isLoading}
             error={dossierQuery.error}
           />
-
-          <CountComparisonPanel config={selectedConfig} />
-
-          <DriftSummaryPanel worklist={worklist} />
-
           <ValueSetDrilldownPanel
             dossier={dossierQuery.data?.data}
             isLoading={dossierQuery.isLoading}
@@ -1372,83 +1469,11 @@ export function MeasureGovernanceTab() {
           />
         </div>
 
-        <div className="surface p-5">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-bright">{selectedMeasure}</h3>
-              <p className="mt-1 text-xs text-ghost">
-                {worklist ? `${worklist.pagination.total.toLocaleString()} rows, dossier ${worklist.dossierId}` : 'Semantic drift worklist'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {selectedConfig && <Badge variant={statusVariant(selectedConfig.promotionMode)}>{labelize(selectedConfig.promotionMode)}</Badge>}
-              {worklist && <Badge variant="dim">{fmtDate(worklist.generatedAt)}</Badge>}
-            </div>
-          </div>
-          {worklistQuery.isLoading && <p className="text-sm text-ghost">Loading worklist...</p>}
-          {worklistQuery.error && (
-            <p className="text-sm text-crimson">{apiErrorMessage(worklistQuery.error, 'Worklist load failed')}</p>
-          )}
-          {!worklistQuery.isLoading && rows.length === 0 && (
-            <p className="py-8 text-center text-sm text-ghost">No rows for this filter</p>
-          )}
-          {rows.length > 0 && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Patient</TableHead>
-                  <TableHead>Drift</TableHead>
-                  <TableHead>Bucket</TableHead>
-                  <TableHead>SQL / CQL</TableHead>
-                  <TableHead className="text-right">Detail</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <DriftRow
-                    key={row.dossierPatientId}
-                    row={row}
-                    selected={selectedRowId === row.dossierPatientId}
-                    onSelect={() => setSelectedRowId(row.dossierPatientId)}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </div>
-
-        <DetailPanel
-          detail={detailQuery.data?.data?.detail}
-          isLoading={detailQuery.isLoading || detailQuery.isFetching}
-          error={detailQuery.error}
-          reviewWorkflow={
-            detailQuery.data?.data?.detail && selectedRowId ? (
-              <ReviewWorkflowSection
-                row={detailQuery.data.data.detail.worklistRow}
-                comments={comments}
-                commentsLoading={commentsQuery.isLoading}
-                commentsError={commentsQuery.error}
-                commentDraft={commentDraft}
-                onCommentDraftChange={setCommentDraft}
-                isUpdatingState={setReviewStateMutation.isPending}
-                isUpdatingAssignee={setAssigneeMutation.isPending}
-                isAddingComment={addCommentMutation.isPending}
-                onSetReviewState={(state) => setReviewStateMutation.mutate(state)}
-                onClaimAssignee={() => {
-                  if (!currentUserId) {
-                    toast.error('No authenticated user to assign');
-                    return;
-                  }
-                  setAssigneeMutation.mutate(currentUserId);
-                }}
-                onClearAssignee={() => setAssigneeMutation.mutate(null)}
-                onAddComment={() => {
-                  const trimmed = commentDraft.trim();
-                  if (trimmed.length > 0) addCommentMutation.mutate(trimmed);
-                }}
-              />
-            ) : undefined
-          }
+        <ExportControls
+          measureCode={selectedMeasure}
+          pendingArtifact={exportingArtifact}
+          lastExport={lastExport}
+          onExport={(artifact) => exportArtifactMutation.mutate(artifact)}
         />
       </div>
     </div>

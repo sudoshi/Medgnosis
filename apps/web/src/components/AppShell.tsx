@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   ChevronDown,
+  Clock,
   FolderKanban,
   Moon,
   Search,
@@ -58,6 +59,41 @@ function WsIndicator() {
     );
   }
   return null;
+}
+
+function TopBarClock() {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const dateStr = now.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const timeStr = now.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  return (
+    <div
+      className="hidden xl:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-well)] border border-edge/35 shadow-inner select-none"
+      aria-label="Current date and time"
+    >
+      <Clock size={12} className="text-info shrink-0" aria-hidden="true" />
+      <span className="text-[11.5px] font-semibold text-soft tracking-tight">{dateStr}</span>
+      <span className="text-ghost" aria-hidden="true">·</span>
+      <span className="font-data text-[12px] font-bold text-bright tabular-nums tracking-tight">
+        {timeStr}
+      </span>
+    </div>
+  );
 }
 
 const PATIENT_COCKPIT_RE = /^\/patients\/([^/]+)$/;
@@ -324,23 +360,6 @@ export function AppShell() {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('/measures')}
-              className={[
-                'neo-btn text-[11px] py-1 px-2.5',
-                shellMode === 'analytics' &&
-                !location.pathname.startsWith('/admin') &&
-                !location.pathname.startsWith('/settings')
-                  ? 'is-active'
-                  : '',
-              ].join(' ')}
-              title="Quality Measures, Bundles, Surveillance, Cohorts, Data Quality & Coding"
-            >
-              <BarChart3 size={12} aria-hidden="true" />
-              <span>Analytics</span>
-            </button>
-
             {shellMode === 'analytics' && (
               <button
                 type="button"
@@ -355,18 +374,40 @@ export function AppShell() {
           </div>
         </div>
 
-        {/* Right: Command Search + Live Dot + Abby AI + Theme + Alerts */}
+        {/* Center: Prominent Live Date & Time */}
+        <div className="flex items-center justify-center flex-shrink-0">
+          <TopBarClock />
+        </div>
+
+        {/* Right: Command Search + Analytics + Live Dot + Abby AI + Theme + Alerts */}
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <button
             type="button"
             onClick={toggleSearch}
-            className="neo-well flex items-center gap-2 h-7 px-2.5 text-left text-dim hover:text-bright hover:border-edge/70 transition-colors cursor-text w-36 md:w-48"
+            className="neo-well flex items-center gap-2 h-7 px-2.5 text-left text-dim hover:text-bright hover:border-edge/70 transition-colors cursor-text w-36 md:w-44"
             aria-label="Search patients"
             aria-haspopup="dialog"
           >
             <Search size={12} strokeWidth={1.7} className="flex-shrink-0 text-ghost" aria-hidden="true" />
             <span className="flex-1 text-[11.5px] truncate">Search patients…</span>
             <span className="neo-kbd hidden sm:inline-flex">⌘K</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/measures')}
+            className={[
+              'hidden md:inline-flex neo-btn text-[11px] py-1 px-2.5',
+              shellMode === 'analytics' &&
+              !location.pathname.startsWith('/admin') &&
+              !location.pathname.startsWith('/settings')
+                ? 'is-active'
+                : '',
+            ].join(' ')}
+            title="Quality Measures, Bundles, Surveillance, Cohorts, Data Quality & Coding"
+          >
+            <BarChart3 size={12} aria-hidden="true" />
+            <span>Analytics</span>
           </button>
 
           <WsIndicator />

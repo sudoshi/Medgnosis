@@ -18,6 +18,7 @@ import {
 } from '../../services/omopExport.js';
 import { sql } from '@medgnosis/db';
 import { getMeasureEvaluator } from '../../services/measureEvaluator.js';
+import { ensureStandardCohorts, runCohortFlags } from '../../services/cohortFlags.js';
 import { getSolrClient, isSolrAvailable } from '../../plugins/solr.js';
 import { config } from '../../config.js';
 import { fetchOidcDiscovery } from '../../services/auth/oidc/discovery.js';
@@ -1405,10 +1406,216 @@ export default async function adminRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
+  interface FhirProbeResult {
+    reachable: boolean;
+    http_status: number | null;
+    latency_ms: number;
+    fhir_version: string | null;
+    software_name: string | null;
+    software_version: string | null;
+    publisher: string | null;
+    supported_resources: string[];
+    total_resources: number;
+    status: 'connected' | 'degraded' | 'disconnected';
+    message: string;
+    checked_at: string;
+  }
+
+  async function probeFhirEndpoint(baseUrl: string): Promise<FhirProbeResult> {
+    const checked_at = new Date().toISOString();
+    const start = Date.now();
+    const cleaned = baseUrl.replace(/\/+$/, '');
+    let metadataUrl: URL;
+    try {
+      metadataUrl = new URL(`${cleaned}/metadata`);
+      if (!['http:', 'https:'].includes(metadataUrl.protocol)) {
+        throw new Error('Only HTTP/HTTPS endpoints are supported');
+      }
+    } catch (err) {
+      return {
+        reachable: false,
+        http_status: null,
+        latency_ms: Date.now() - start,
+        fhir_version: null,
+        software_name: null,
+        software_version: null,
+        publisher: null,
+        supported_resources: [],
+        total_resources: 0,
+        status: 'disconnected',
+        message: err instanceof Error ? err.message : 'Invalid FHIR URL',
+        checked_at,
+      };
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(metadataUrl.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/fhir+json, application/json' },
+        signal: controller.signal,
+      });
+      const latency_ms = Date.now() - start;
+
+      if (res.status === 401 || res.status === 403) {
+        return {
+          reachable: true,
+          http_status: res.status,
+          latency_ms,
+          fhir_version: null,
+          software_name: null,
+          software_version: null,
+          publisher: null,
+          supported_resources: [],
+          total_resources: 0,
+          status: 'degraded',
+          message: `Reachable (${res.status}) — SMART/OAuth bearer token required for /metadata`,
+          checked_at,
+        };
+      }
+
+      if (!res.ok) {
+        return {
+          reachable: false,
+          http_status: res.status,
+          latency_ms,
+          fhir_version: null,
+          software_name: null,
+          software_version: null,
+          publisher: null,
+          supported_resources: [],
+          total_resources: 0,
+          status: 'disconnected',
+          message: `HTTP ${res.status} ${res.statusText || 'error'} from /metadata`,
+          checked_at,
+        };
+      }
+
+      const body = (await res.json().catch(() => null)) as {
+        resourceType?: string;
+        fhirVersion?: string;
+        publisher?: string;
+        software?: { name?: string; version?: string };
+        rest?: Array<{ resource?: Array<{ type?: string }> }>;
+      } | null;
+
+      if (!body || body.resourceType !== 'CapabilityStatement') {
+        return {
+          reachable: true,
+          http_status: res.status,
+          latency_ms,
+          fhir_version: body?.fhirVersion ?? null,
+          software_name: body?.software?.name ?? null,
+          software_version: body?.software?.version ?? null,
+          publisher: body?.publisher ?? null,
+          supported_resources: [],
+          total_resources: 0,
+          status: 'degraded',
+          message: 'HTTP 200 received, but response was not a FHIR CapabilityStatement',
+          checked_at,
+        };
+      }
+
+      const allResources = Array.from(
+        new Set(
+          (body.rest ?? [])
+            .flatMap((r) => r.resource ?? [])
+            .map((r) => r.type)
+            .filter((t): t is string => typeof t === 'string' && t.length > 0),
+        ),
+      );
+      const priority = [
+        'Patient',
+        'Observation',
+        'Condition',
+        'MedicationRequest',
+        'Encounter',
+        'DiagnosticReport',
+        'AllergyIntolerance',
+        'Immunization',
+        'CarePlan',
+        'MeasureReport',
+      ];
+      const supported_resources = [
+        ...priority.filter((p) => allResources.includes(p)),
+        ...allResources.filter((r) => !priority.includes(r)),
+      ].slice(0, 12);
+
+      return {
+        reachable: true,
+        http_status: res.status,
+        latency_ms,
+        fhir_version: body.fhirVersion ?? null,
+        software_name: body.software?.name ?? null,
+        software_version: body.software?.version ?? null,
+        publisher: body.publisher ?? null,
+        supported_resources,
+        total_resources: allResources.length,
+        status: 'connected',
+        message: `CapabilityStatement verified (${body.fhirVersion ?? 'R4'} · ${allResources.length} resources · ${latency_ms}ms)`,
+        checked_at,
+      };
+    } catch (err) {
+      const latency_ms = Date.now() - start;
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      return {
+        reachable: false,
+        http_status: null,
+        latency_ms,
+        fhir_version: null,
+        software_name: null,
+        software_version: null,
+        publisher: null,
+        supported_resources: [],
+        total_resources: 0,
+        status: 'disconnected',
+        message: isAbort
+          ? 'Connection timed out after 6s probing /metadata'
+          : err instanceof Error
+            ? err.message
+            : 'Network probe failed',
+        checked_at,
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  app.post('/fhir-endpoints/:id/test', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const [existing] = await sql<{ endpoint_id: number; base_url: string; version: string }[]>`
+      SELECT endpoint_id, base_url, version FROM phm_edw.fhir_endpoint
+      WHERE endpoint_id = ${id} AND is_active = TRUE
+      LIMIT 1
+    `;
+    if (!existing) return reply.status(404).send({ success: false, error: { message: 'Endpoint not found' } });
+
+    const probe = await probeFhirEndpoint(existing.base_url);
+    const detectedVersion = probe.fhir_version?.startsWith('4.') ? 'R4' : existing.version;
+    const [endpoint] = await sql`
+      UPDATE phm_edw.fhir_endpoint
+      SET status = ${probe.status},
+          version = ${detectedVersion},
+          updated_at = NOW()
+      WHERE endpoint_id = ${id}
+      RETURNING *
+    `;
+
+    await req.auditLog('fhir_endpoint_test', 'fhir_endpoint', String(existing.endpoint_id), {
+      status: probe.status,
+      http_status: probe.http_status,
+      latency_ms: probe.latency_ms,
+      fhir_version: probe.fhir_version,
+      total_resources: probe.total_resources,
+    });
+    return { success: true, data: { endpoint, probe } };
+  });
+
   app.post('/fhir-endpoints/:id/sync', async (req, reply) => {
     const { id } = req.params as { id: string };
 
-    const [endpoint] = await sql`
+    const [initial] = await sql<{ endpoint_id: number; base_url?: string; status?: string }[]>`
       UPDATE phm_edw.fhir_endpoint
       SET
         last_sync_at = NOW(),
@@ -1418,12 +1625,28 @@ export default async function adminRoutes(app: FastifyInstance) {
       RETURNING *
     `;
 
-    if (!endpoint) return reply.status(404).send({ success: false, error: { message: 'Endpoint not found' } });
-    await req.auditLog('fhir_endpoint_sync', 'fhir_endpoint', String(endpoint.endpoint_id ?? id), {
-      status: endpoint.status ?? 'connected',
+    if (!initial) return reply.status(404).send({ success: false, error: { message: 'Endpoint not found' } });
+
+    if (typeof initial.base_url === 'string' && initial.base_url.trim().length > 0) {
+      const probe = await probeFhirEndpoint(initial.base_url);
+      const [endpoint] = await sql`
+        UPDATE phm_edw.fhir_endpoint
+        SET status = ${probe.status}, last_sync_at = NOW(), updated_at = NOW()
+        WHERE endpoint_id = ${id}
+        RETURNING *
+      `;
+      await req.auditLog('fhir_endpoint_sync', 'fhir_endpoint', String(initial.endpoint_id ?? id), {
+        status: probe.status,
+        synced: probe.reachable,
+      });
+      return { success: true, data: { endpoint: endpoint ?? initial, probe } };
+    }
+
+    await req.auditLog('fhir_endpoint_sync', 'fhir_endpoint', String(initial.endpoint_id ?? id), {
+      status: initial.status ?? 'connected',
       synced: true,
     });
-    return { success: true, data: { endpoint } };
+    return { success: true, data: { endpoint: initial } };
   });
 
   // ---- Audit Log ----
@@ -1521,12 +1744,12 @@ export default async function adminRoutes(app: FastifyInstance) {
   // ---- ETL Status ----
 
   app.get('/etl-status', async () => {
-    const [etlLogs, migrations, starCounts] = await Promise.all([
+    const [etlLogs, migrations, starCounts, matViews, edwTables] = await Promise.all([
       sql`
         SELECT source_system, load_status, rows_inserted, created_date AS created_at
         FROM phm_edw.etl_log
         ORDER BY created_date DESC
-        LIMIT 10
+        LIMIT 15
       `,
       sql`
         SELECT name AS migration_name, applied_at
@@ -1542,6 +1765,30 @@ export default async function adminRoutes(app: FastifyInstance) {
           (SELECT COUNT(*) FROM phm_star.dim_provider)               AS dim_provider_rows,
           (SELECT COUNT(*) FROM phm_star.dim_bundle)                 AS dim_bundle_rows
       `,
+      sql<{ view_name: string; is_populated: boolean; approx_rows: number }[]>`
+        SELECT
+          m.matviewname AS view_name,
+          m.ispopulated AS is_populated,
+          GREATEST(0, COALESCE(c.reltuples, 0))::bigint::int AS approx_rows
+        FROM pg_matviews m
+        LEFT JOIN pg_namespace n ON n.nspname = m.schemaname
+        LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = m.matviewname
+        WHERE m.schemaname = 'phm_star'
+        ORDER BY m.matviewname ASC
+      `,
+      sql<{ table_name: string; approx_rows: number }[]>`
+        SELECT
+          c.relname AS table_name,
+          GREATEST(0, COALESCE(c.reltuples, 0))::bigint AS approx_rows
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'phm_edw'
+          AND c.relname IN (
+            'observation', 'medication_order', 'encounter', 'patient',
+            'care_gap', 'problem_list', 'patient_flag', 'cohort_definition'
+          )
+        ORDER BY GREATEST(0, COALESCE(c.reltuples, 0)) DESC
+      `,
     ]);
 
     return {
@@ -1550,43 +1797,85 @@ export default async function adminRoutes(app: FastifyInstance) {
         etl_logs:    etlLogs,
         migrations,
         star_counts: starCounts[0] ?? {},
+        mat_views:   matViews,
+        edw_tables:  edwTables.map((t) => ({ table_name: t.table_name, approx_rows: Number(t.approx_rows) })),
       },
     };
   });
 
+  const DEFAULT_STAR_MAT_VIEWS = [
+    'mv_patient_dashboard',
+    'mv_bundle_compliance_by_provider',
+    'mv_population_overview',
+    'mv_care_gap_worklist',
+    'mv_population_by_condition',
+    'mv_provider_scorecard',
+    'mv_patient_risk_tier',
+  ];
+
+  async function refreshAllStarMatViews(): Promise<Array<{ name: string; status: 'ok' | 'error'; duration_ms: number; detail?: string }>> {
+    const mvRows = await sql<{ matviewname: string }[]>`
+      SELECT matviewname FROM pg_matviews WHERE schemaname = 'phm_star' ORDER BY matviewname
+    `.catch(() => [] as { matviewname: string }[]);
+    const viewNames =
+      Array.isArray(mvRows) && mvRows.length > 0
+        ? mvRows.map((r) => r.matviewname)
+        : DEFAULT_STAR_MAT_VIEWS;
+    const steps: Array<{ name: string; status: 'ok' | 'error'; duration_ms: number; detail?: string }> = [];
+    for (const viewName of viewNames) {
+      const t0 = Date.now();
+      const qualified = `phm_star.${viewName}`;
+      try {
+        await sql.unsafe(`REFRESH MATERIALIZED VIEW CONCURRENTLY ${qualified}`).catch(async () => {
+          await sql.unsafe(`REFRESH MATERIALIZED VIEW ${qualified}`);
+        });
+        steps.push({ name: qualified, status: 'ok', duration_ms: Date.now() - t0 });
+      } catch (err) {
+        steps.push({
+          name: qualified,
+          status: 'error',
+          duration_ms: Date.now() - t0,
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+    return steps;
+  }
+
   // ---- Refresh Materialized Views ----
 
   app.post('/refresh-mat-views', async (req, reply) => {
-    // REFRESH CONCURRENTLY cannot run inside a transaction — iterate sequentially
-    const views = [
-      'phm_star.mv_patient_dashboard',
-      'phm_star.mv_bundle_compliance_by_provider',
-      'phm_star.mv_population_overview',
-      'phm_star.mv_care_gap_worklist',
-      'phm_star.mv_population_by_condition',
-      'phm_star.mv_provider_scorecard',
-      'phm_star.mv_patient_risk_tier',
-    ];
-
-    const results: Array<{ view: string; status: string; error?: string }> = [];
-    for (const view of views) {
-      try {
-        await sql.unsafe(`REFRESH MATERIALIZED VIEW CONCURRENTLY ${view}`);
-        results.push({ view, status: 'ok' });
-      } catch (err) {
-        results.push({ view, status: 'error', error: String(err) });
-      }
-    }
+    const startedAt = new Date();
+    const mvSteps = await refreshAllStarMatViews();
+    const results: Array<{ view: string; status: string; duration_ms: number; error?: string }> = mvSteps.map((s) => ({
+      view: s.name,
+      status: s.status,
+      duration_ms: s.duration_ms,
+      ...(s.detail ? { error: s.detail } : {}),
+    }));
 
     // Also refresh measure results after mat views
+    const mStart = Date.now();
     try {
       await getMeasureEvaluator().refresh();
-      results.push({ view: 'fact_measure_result', status: 'ok' });
+      results.push({ view: 'fact_measure_result', status: 'ok', duration_ms: Date.now() - mStart });
     } catch (err) {
-      results.push({ view: 'fact_measure_result', status: 'error', error: String(err) });
+      results.push({ view: 'fact_measure_result', status: 'error', duration_ms: Date.now() - mStart, error: String(err) });
     }
 
     const allOk = results.every((r) => r.status === 'ok');
+    await sql`
+      INSERT INTO phm_edw.etl_log (source_system, load_start_timestamp, load_end_timestamp, rows_inserted, load_status, error_message)
+      VALUES (
+        'star_mat_views',
+        ${startedAt},
+        NOW(),
+        ${results.filter((r) => r.status === 'ok').length},
+        ${allOk ? 'success' : 'partial'},
+        ${allOk ? null : results.filter((r) => r.status !== 'ok').map((r) => `${r.view}: ${r.error}`).join('; ').slice(0, 1800)}
+      )
+    `.catch(() => undefined);
+
     await req.auditLog('materialized_views_refresh', 'materialized_view', 'admin_refresh', {
       total: results.length,
       ok: results.filter((result) => result.status === 'ok').length,
@@ -1597,6 +1886,89 @@ export default async function adminRoutes(app: FastifyInstance) {
     return reply
       .status(allOk ? 200 : 207)
       .send({ success: allOk, data: { results } });
+  });
+
+  // ---- On-Demand ETL Pipeline Runner ----
+
+  app.post('/etl/run', async (req, reply) => {
+    const job = (req.body as { job?: string })?.job ?? 'mat_views';
+    const allowedJobs = ['mat_views', 'measures', 'cohort_flags', 'full_pipeline'] as const;
+    if (!allowedJobs.includes(job as (typeof allowedJobs)[number])) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'BAD_REQUEST', message: 'Unsupported ETL job' },
+      });
+    }
+
+    const startedAt = new Date();
+    const totalStart = Date.now();
+    const steps: Array<{ name: string; status: 'ok' | 'error'; duration_ms: number; detail?: string }> = [];
+    let rowsAffected = 0;
+
+    if (job === 'mat_views' || job === 'full_pipeline') {
+      const mvSteps = await refreshAllStarMatViews();
+      steps.push(...mvSteps);
+      rowsAffected += mvSteps.filter((s) => s.status === 'ok').length;
+    }
+
+    if (job === 'measures' || job === 'full_pipeline') {
+      const t0 = Date.now();
+      try {
+        await getMeasureEvaluator().refresh();
+        steps.push({ name: 'quality_measure_evaluator', status: 'ok', duration_ms: Date.now() - t0, detail: 'fact_measure_result refreshed' });
+        rowsAffected += 1;
+      } catch (err) {
+        steps.push({ name: 'quality_measure_evaluator', status: 'error', duration_ms: Date.now() - t0, detail: err instanceof Error ? err.message : String(err) });
+      }
+    }
+
+    if (job === 'cohort_flags' || job === 'full_pipeline') {
+      const t0 = Date.now();
+      try {
+        await ensureStandardCohorts();
+        const res = await runCohortFlags();
+        rowsAffected += res.cohort;
+        steps.push({
+          name: 'cohort_safety_flags',
+          status: 'ok',
+          duration_ms: Date.now() - t0,
+          detail: `${res.cohort} patients evaluated (GFR<30: ${res.byFlag.GFR_LOW ?? 0}, ACE/ARB no BMP: ${res.byFlag.NEW_ACEARB_NO_BMP ?? 0}, K≥5.5: ${res.byFlag.HYPERKALEMIA ?? 0})`,
+        });
+      } catch (err) {
+        steps.push({ name: 'cohort_safety_flags', status: 'error', duration_ms: Date.now() - t0, detail: err instanceof Error ? err.message : String(err) });
+      }
+    }
+
+    const allOk = steps.every((s) => s.status === 'ok');
+    const totalDurationMs = Date.now() - totalStart;
+    await sql`
+      INSERT INTO phm_edw.etl_log (source_system, load_start_timestamp, load_end_timestamp, rows_inserted, load_status, error_message)
+      VALUES (
+        ${`etl_${job}`},
+        ${startedAt},
+        NOW(),
+        ${rowsAffected},
+        ${allOk ? 'success' : 'partial'},
+        ${allOk ? null : steps.filter((s) => s.status !== 'ok').map((s) => `${s.name}: ${s.detail}`).join('; ').slice(0, 1800)}
+      )
+    `.catch(() => undefined);
+
+    await req.auditLog('etl_run', 'etl_pipeline', job, {
+      job,
+      all_ok: allOk,
+      total_duration_ms: totalDurationMs,
+      steps: steps.length,
+    });
+
+    return reply.status(allOk ? 200 : 207).send({
+      success: allOk,
+      data: {
+        job,
+        status: allOk ? 'success' : 'partial',
+        total_duration_ms: totalDurationMs,
+        steps,
+      },
+    });
   });
 
   // ---- Measure Promotion Governance ----

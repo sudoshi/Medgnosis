@@ -1,5 +1,5 @@
 // =============================================================================
-// Admin — FHIR Endpoints Tab
+// Admin — FHIR Endpoints Tab (Live R4 CapabilityStatement Probe & Sync Console)
 // =============================================================================
 
 import { useState } from 'react';
@@ -13,9 +13,14 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  Radio,
+  Zap,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
 } from 'lucide-react';
 import { useToast } from '../../stores/ui.js';
-import { api } from '../../services/api.js';
+import { api, apiErrorMessage } from '../../services/api.js';
 import { StatusBadge, fmtDateTime } from './helpers.js';
 import type { FhirEndpoint } from './types.js';
 import { ConfirmModal } from '../../components/ConfirmModal.js';
@@ -36,6 +41,60 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+
+interface FhirProbeResult {
+  reachable: boolean;
+  http_status: number | null;
+  latency_ms: number;
+  fhir_version: string | null;
+  software_name: string | null;
+  software_version: string | null;
+  publisher: string | null;
+  supported_resources: string[];
+  total_resources: number;
+  status: 'connected' | 'degraded' | 'disconnected';
+  message: string;
+  checked_at: string;
+}
+
+const FHIR_PRESETS = [
+  {
+    label: 'SMART Health IT R4',
+    name: 'SMART Health IT R4 Sandbox',
+    ehrType: 'custom',
+    baseUrl: 'https://r4.smarthealthit.org',
+    authType: 'none',
+    version: 'R4',
+    notes: 'Public SMART on FHIR R4 test server with synthetic Synthea patients.',
+  },
+  {
+    label: 'HAPI FHIR R4 Public',
+    name: 'HAPI FHIR R4 Public Test Server',
+    ehrType: 'custom',
+    baseUrl: 'https://hapi.fhir.org/baseR4',
+    authType: 'none',
+    version: 'R4',
+    notes: 'Public HL7 FHIR R4 reference server for live CapabilityStatement verification.',
+  },
+  {
+    label: 'Epic Interconnect R4',
+    name: 'Epic Sandbox R4',
+    ehrType: 'epic',
+    baseUrl: 'https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4',
+    authType: 'smart',
+    version: 'R4',
+    notes: 'Epic SMART on FHIR R4 developer sandbox.',
+  },
+  {
+    label: 'Oracle Cerner R4',
+    name: 'Oracle Health Open Sandbox R4',
+    ehrType: 'oracle',
+    baseUrl: 'https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d',
+    authType: 'smart',
+    version: 'R4',
+    notes: 'Oracle Health (Cerner) open R4 clinical sandbox.',
+  },
+];
 
 // ─── Modal: Add / Edit FHIR Endpoint ─────────────────────────────────────────
 
@@ -66,7 +125,7 @@ function FhirEndpointModal({
       onSuccess();
       onClose();
     },
-    onError: () => toast.error('Failed to save endpoint'),
+    onError: (err) => toast.error(apiErrorMessage(err, 'Failed to save endpoint')),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -80,7 +139,36 @@ function FhirEndpointModal({
         <DialogHeader>
           <DialogTitle>{endpoint ? 'Edit Endpoint' : 'Add FHIR Endpoint'}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+
+        {!endpoint && (
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-dim">
+              Quick-Fill Live R4 Presets
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {FHIR_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setName(p.name);
+                    setEhrType(p.ehrType);
+                    setBaseUrl(p.baseUrl);
+                    setAuthType(p.authType);
+                    setVersion(p.version);
+                    setNotes(p.notes);
+                  }}
+                  className="neo-btn py-0.5 px-2 text-[10.5px]"
+                >
+                  <Zap size={10} className="text-info" aria-hidden="true" />
+                  <span>{p.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-dim mb-1.5">Name *</label>
@@ -96,7 +184,7 @@ function FhirEndpointModal({
                   <SelectItem value="epic">Epic</SelectItem>
                   <SelectItem value="oracle">Oracle Health</SelectItem>
                   <SelectItem value="cerner">Cerner</SelectItem>
-                  <SelectItem value="custom">Custom</SelectItem>
+                  <SelectItem value="custom">Custom / Public R4</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -116,7 +204,7 @@ function FhirEndpointModal({
                   <SelectItem value="oauth2">OAuth 2.0</SelectItem>
                   <SelectItem value="smart">SMART on FHIR</SelectItem>
                   <SelectItem value="apikey">API Key</SelectItem>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">None (Open R4)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -162,6 +250,8 @@ export function FhirTab() {
   const [editing, setEditing] = useState<FhirEndpoint | undefined>();
   const [expanded, setExpanded] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FhirEndpoint | null>(null);
+  const [probes, setProbes] = useState<Record<number, FhirProbeResult>>({});
+  const [activeProbeId, setActiveProbeId] = useState<number | null>(null);
 
   const { data: epData, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'fhir-endpoints'],
@@ -171,13 +261,40 @@ export function FhirTab() {
 
   const endpoints = (epData as { data?: { endpoints: FhirEndpoint[] } })?.data?.endpoints ?? [];
 
-  const syncMutation = useMutation({
-    mutationFn: (id: number) => api.post(`/admin/fhir-endpoints/${id}/sync`, {}),
-    onSuccess: () => {
-      toast.success('Sync completed');
+  const testMutation = useMutation({
+    mutationFn: (id: number) =>
+      api.post<{ endpoint: FhirEndpoint; probe: FhirProbeResult }>(`/admin/fhir-endpoints/${id}/test`, {}),
+    onMutate: (id) => setActiveProbeId(id),
+    onSuccess: (res, id) => {
+      const probe = res.data?.probe;
+      if (probe) {
+        setProbes((prev) => ({ ...prev, [id]: probe }));
+        setExpanded(id);
+        if (probe.status === 'connected') toast.success(probe.message);
+        else if (probe.status === 'degraded') toast.warning(probe.message);
+        else toast.error(probe.message);
+      }
       qc.invalidateQueries({ queryKey: ['admin', 'fhir-endpoints'] });
     },
-    onError: () => toast.error('Sync failed'),
+    onError: (err) => toast.error(apiErrorMessage(err, 'Live FHIR probe failed')),
+    onSettled: () => setActiveProbeId(null),
+  });
+
+  const syncMutation = useMutation({
+    mutationFn: (id: number) =>
+      api.post<{ endpoint: FhirEndpoint; probe?: FhirProbeResult }>(`/admin/fhir-endpoints/${id}/sync`, {}),
+    onMutate: (id) => setActiveProbeId(id),
+    onSuccess: (res, id) => {
+      const probe = res.data?.probe;
+      if (probe) {
+        setProbes((prev) => ({ ...prev, [id]: probe }));
+        setExpanded(id);
+      }
+      toast.success(probe ? `Sync verified (${probe.latency_ms}ms)` : 'Sync completed');
+      qc.invalidateQueries({ queryKey: ['admin', 'fhir-endpoints'] });
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, 'Sync failed')),
+    onSettled: () => setActiveProbeId(null),
   });
 
   const deleteMutation = useMutation({
@@ -193,118 +310,222 @@ export function FhirTab() {
     epic: 'Epic', oracle: 'Oracle Health', cerner: 'Cerner', custom: 'Custom',
   };
 
+  const connectedCount = endpoints.filter((e) => e.status === 'connected').length;
+  const degradedCount = endpoints.filter((e) => e.status === 'degraded').length;
+  const totalLinked = endpoints.reduce((sum, e) => sum + Number(e.patients_linked ?? 0), 0);
+
   return (
-    <div className="space-y-5 animate-fade-up">
-      <div className="flex items-center justify-between">
+    <div className="space-y-3.5 animate-fade-up">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-bright">FHIR Endpoints</h2>
-          <p className="text-xs text-ghost mt-0.5">Connected EHR systems via FHIR R4</p>
+          <h2 className="text-sm font-bold text-bright">FHIR Endpoints</h2>
+          <p className="text-xs text-dim mt-0.5">
+            Live FHIR R4 /metadata CapabilityStatement probes, latency telemetry, and sync control
+          </p>
         </div>
-        <Button size="sm" onClick={() => setShowAdd(true)}>
-          <Plus />
-          Add endpoint
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+            <RefreshCw />
+            Refresh
+          </Button>
+          <Button size="sm" onClick={() => setShowAdd(true)}>
+            <Plus />
+            Add endpoint
+          </Button>
+        </div>
       </div>
 
-      {isLoading && (
-        <div className="surface p-8 text-center">
-          <p className="text-sm text-ghost">Loading endpoints...</p>
+      {/* KPI Strip */}
+      {!isError && endpoints.length > 0 && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Configured Endpoints</div>
+            <div className="font-data text-lg font-extrabold text-bright tabular-nums mt-0.5">{endpoints.length}</div>
+          </div>
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Verified Connected</div>
+            <div className="font-data text-lg font-extrabold text-emerald tabular-nums mt-0.5">{connectedCount}</div>
+          </div>
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Auth / Degraded</div>
+            <div className="font-data text-lg font-extrabold text-amber tabular-nums mt-0.5">{degradedCount}</div>
+          </div>
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Patients Linked</div>
+            <div className="font-data text-lg font-extrabold text-info tabular-nums mt-0.5">{totalLinked.toLocaleString()}</div>
+          </div>
         </div>
       )}
 
-      {/* Error must win over the empty state — a failed endpoint fetch must
-          never read as "No FHIR endpoints configured" (masking live links). */}
+      {isLoading && (
+        <div className="neo-surface p-8 text-center">
+          <p className="text-xs text-dim">Loading endpoints...</p>
+        </div>
+      )}
+
       {!isLoading && isError && (
         <QueryError what="FHIR endpoints" onRetry={() => void refetch()} />
       )}
 
       {!isLoading && !isError && endpoints.length === 0 && (
-        <div className="surface p-8 text-center">
+        <div className="neo-surface p-8 text-center">
           <Globe size={24} className="text-ghost mx-auto mb-3 text-2xl" />
-          <p className="text-sm text-bright">No FHIR endpoints configured</p>
-          <p className="text-xs text-ghost mt-1">Add an EHR integration to start syncing patient data.</p>
+          <p className="text-sm font-semibold text-bright">No FHIR endpoints configured</p>
+          <p className="text-xs text-dim mt-1">Add an EHR integration or public R4 sandbox to verify live CapabilityStatements.</p>
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {!isError && endpoints.map((ep) => {
           const isExpanded = expanded === ep.endpoint_id;
+          const probe = probes[ep.endpoint_id];
+          const isProbing = activeProbeId === ep.endpoint_id;
+
           return (
-            <div key={ep.endpoint_id} className="surface p-0 overflow-hidden">
+            <div key={ep.endpoint_id} className="neo-surface p-0 overflow-hidden">
               {/* Header row */}
               <div
-                className="flex items-center gap-4 px-5 py-4 cursor-pointer hover:bg-s1/50 transition-colors"
+                className="flex flex-wrap items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[var(--bg-surface-hover)]/75 transition-colors"
                 onClick={() => setExpanded(isExpanded ? null : ep.endpoint_id)}
               >
-                {/* Status dot */}
-                <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  ep.status === 'connected' ? 'bg-emerald' : ep.status === 'degraded' ? 'bg-amber' : 'bg-ghost'
-                }`} />
+                <div
+                  className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                    ep.status === 'connected' ? 'bg-emerald' : ep.status === 'degraded' ? 'bg-amber' : 'bg-ghost'
+                  }`}
+                />
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-bright">{ep.name}</p>
-                    <span className="text-[10px] bg-s2 text-ghost px-1.5 py-0.5 rounded font-ui border border-edge/30">
+                <div className="flex-1 min-w-[220px]">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-xs font-bold text-bright">{ep.name}</p>
+                    <span className="sig-chip nominal text-[9px]">
                       {ehrTypeLabel[ep.ehr_type] ?? ep.ehr_type}
                     </span>
-                    <span className="text-[10px] bg-s2 text-ghost px-1.5 py-0.5 rounded font-data border border-edge/30">
-                      FHIR {ep.version}
+                    <span className="sig-chip info font-data text-[9px]">
+                      FHIR {probe?.fhir_version ?? ep.version}
                     </span>
+                    {probe && (
+                      <span className="font-data text-[10px] text-dim tabular-nums">
+                        {probe.latency_ms}ms · {probe.total_resources} resources
+                      </span>
+                    )}
                   </div>
                   <p className="font-data text-[11px] text-ghost mt-0.5 truncate">{ep.base_url}</p>
                 </div>
 
                 <StatusBadge status={ep.status} />
 
-                <div className="flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1.5 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
                   <button
-                    onClick={() => syncMutation.mutate(ep.endpoint_id)}
-                    disabled={syncMutation.isPending}
-                    className="p-1.5 text-ghost hover:text-[var(--primary)] transition-colors rounded"
-                    title="Sync now"
+                    type="button"
+                    onClick={() => testMutation.mutate(ep.endpoint_id)}
+                    disabled={isProbing}
+                    className="neo-btn py-1 px-2 text-[10.5px] disabled:opacity-50"
+                    title="Live probe /metadata CapabilityStatement"
                   >
-                    <RefreshCw size={14} className={syncMutation.isPending ? 'animate-spin' : ''} />
+                    <Radio size={11} className={isProbing ? 'animate-pulse text-info' : 'text-info'} aria-hidden="true" />
+                    <span>Test Probe</span>
                   </button>
                   <button
+                    type="button"
+                    onClick={() => syncMutation.mutate(ep.endpoint_id)}
+                    disabled={isProbing}
+                    className="neo-btn py-1 px-2 text-[10.5px] disabled:opacity-50"
+                    title="Verify and record sync timestamp"
+                  >
+                    <RefreshCw size={11} className={isProbing ? 'animate-spin text-emerald' : 'text-emerald'} aria-hidden="true" />
+                    <span>Sync</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setEditing(ep)}
                     className="p-1.5 text-ghost hover:text-bright transition-colors rounded"
                     title="Edit"
                   >
-                    <Pencil size={14} />
+                    <Pencil size={13} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setDeleteTarget(ep)}
                     className="p-1.5 text-ghost hover:text-crimson transition-colors rounded"
                     title="Remove"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
 
                 {isExpanded ? <ChevronUp size={14} className="text-ghost flex-shrink-0" /> : <ChevronDown size={14} className="text-ghost flex-shrink-0" />}
               </div>
 
-              {/* Expanded details */}
+              {/* Expanded details + Live CapabilityStatement Telemetry */}
               {isExpanded && (
-                <div className="border-t border-edge/20 px-5 py-4 bg-s1/30">
-                  <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-xs">
-                    {[
-                      { label: 'Auth type',       value: ep.auth_type },
-                      { label: 'Patients linked', value: ep.patients_linked.toLocaleString() },
-                      { label: 'Last sync',       value: fmtDateTime(ep.last_sync_at) },
-                    ].map(({ label, value }) => (
-                      <div key={label} className="flex justify-between">
-                        <dt className="text-ghost">{label}</dt>
-                        <dd className="font-data text-bright">{value}</dd>
-                      </div>
-                    ))}
-                    {ep.notes && (
-                      <div className="col-span-2 flex justify-between">
-                        <dt className="text-ghost">Notes</dt>
-                        <dd className="text-dim ml-4 text-right">{ep.notes}</dd>
-                      </div>
-                    )}
+                <div className="border-t border-edge/20 px-4 py-3 bg-[var(--bg-well)]/55 space-y-3">
+                  <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                    <div className="neo-surface px-3 py-2">
+                      <dt className="text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-dim">Auth Type</dt>
+                      <dd className="font-data text-xs font-bold text-bright mt-0.5 uppercase">{ep.auth_type}</dd>
+                    </div>
+                    <div className="neo-surface px-3 py-2">
+                      <dt className="text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-dim">Patients Linked</dt>
+                      <dd className="font-data text-xs font-bold text-bright mt-0.5 tabular-nums">
+                        {ep.patients_linked.toLocaleString()}
+                      </dd>
+                    </div>
+                    <div className="neo-surface px-3 py-2">
+                      <dt className="text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-dim">Last Sync</dt>
+                      <dd className="font-data text-xs font-bold text-bright mt-0.5">{fmtDateTime(ep.last_sync_at)}</dd>
+                    </div>
+                    <div className="neo-surface px-3 py-2">
+                      <dt className="text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-dim">Capability Endpoint</dt>
+                      <dd className="font-data text-[10.5px] text-info truncate mt-0.5">
+                        {ep.base_url.replace(/\/+$/, '')}/metadata
+                      </dd>
+                    </div>
                   </dl>
+
+                  {probe && (
+                    <div className="neo-surface p-3 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-bright">
+                          {probe.status === 'connected' ? (
+                            <CheckCircle2 size={14} className="text-emerald" />
+                          ) : probe.status === 'degraded' ? (
+                            <AlertTriangle size={14} className="text-amber" />
+                          ) : (
+                            <XCircle size={14} className="text-crimson" />
+                          )}
+                          <span>{probe.message}</span>
+                        </div>
+                        <span className="font-data text-[10.5px] text-dim tabular-nums">
+                          HTTP {probe.http_status ?? 'ERR'} · {probe.latency_ms}ms
+                          {probe.software_name ? ` · ${probe.software_name} ${probe.software_version ?? ''}` : ''}
+                        </span>
+                      </div>
+                      {probe.supported_resources.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                          <span className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim mr-1">
+                            Resources:
+                          </span>
+                          {probe.supported_resources.map((resName) => (
+                            <span key={resName} className="sig-chip info font-data text-[9px]">
+                              {resName}
+                            </span>
+                          ))}
+                          {probe.total_resources > probe.supported_resources.length && (
+                            <span className="font-data text-[10px] text-ghost">
+                              +{probe.total_resources - probe.supported_resources.length} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {ep.notes && (
+                    <p className="text-xs text-dim">
+                      <span className="font-semibold text-bright">Notes: </span>
+                      {ep.notes}
+                    </p>
+                  )}
                 </div>
               )}
             </div>

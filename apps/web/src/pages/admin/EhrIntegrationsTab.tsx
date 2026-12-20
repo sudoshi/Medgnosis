@@ -546,13 +546,40 @@ export function EhrIntegrationsTab() {
   });
 
   const selectedTenant = tenants.find((tenant) => tenant.id === selectedTenantId) ?? detail?.tenant ?? null;
+  const activeTenantCount = tenants.filter((t) => t.status === 'active').length;
+  const testingTenantCount = tenants.filter((t) => t.status === 'testing').length;
+
+  const applyVendorPreset = (preset: {
+    name: string;
+    vendor: EhrVendor;
+    environment: EhrEnvironment;
+    fhirBaseUrl: string;
+    smartConfigUrl: string;
+    smartClientId: string;
+  }) => {
+    setForm((prev) => ({
+      ...prev,
+      tenantName: preset.name,
+      vendor: preset.vendor,
+      environment: preset.environment,
+      status: 'testing',
+      fhirBaseUrl: preset.fhirBaseUrl,
+      smartConfigUrl: preset.smartConfigUrl,
+      smartClientId: preset.smartClientId,
+    }));
+  };
 
   return (
-    <div className="space-y-5 animate-fade-up">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-bright">EHR Integrations</h2>
-          <p className="text-xs text-ghost mt-0.5">SMART, Backend Services, CDS Hooks, and capability readiness</p>
+    <div className="space-y-3.5 animate-fade-up">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
+            <PlugZap size={16} strokeWidth={1.7} />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-bright">EHR Integrations</h2>
+            <p className="text-[11px] text-dim">SMART on FHIR, Backend Services, CDS Hooks, and capability readiness</p>
+          </div>
         </div>
         <Button
           variant="secondary"
@@ -572,8 +599,42 @@ export function EhrIntegrationsTab() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1.25fr)_minmax(420px,0.75fr)] gap-4">
-        <section className="surface p-5">
+      {/* Executive EHR Integration Telemetry Strip */}
+      {!tenantsQuery.isError && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Registered Tenants</div>
+            <div className="font-data text-lg font-extrabold text-bright tabular-nums mt-0.5">{tenants.length}</div>
+          </div>
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Active / Testing</div>
+            <div className="font-data text-lg font-extrabold text-emerald tabular-nums mt-0.5">
+              {activeTenantCount} <span className="text-xs text-amber font-semibold">/ {testingTenantCount}</span>
+            </div>
+          </div>
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Selected Tenant</div>
+            <div className="text-xs font-bold text-info truncate mt-1">
+              {selectedTenant ? `${selectedTenant.name} (${vendorLabel(selectedTenant.vendor)})` : 'None selected'}
+            </div>
+          </div>
+          <div className="neo-surface px-3.5 py-2.5">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">Readiness Gate</div>
+            <div className="mt-1">
+              {detail ? (
+                <span className={`sig-chip text-[9.5px] ${readinessBlocked ? 'caution' : 'optimal'}`}>
+                  {readinessBlocked ? 'Action Needed' : 'Ready for Launch'}
+                </span>
+              ) : (
+                <span className="font-data text-xs text-ghost">—</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1.25fr)_minmax(420px,0.75fr)] gap-3.5">
+        <section className="surface p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
             <h3 className="text-xs font-semibold text-bright uppercase tracking-wider">Tenant Registry</h3>
             <div className="grid grid-cols-2 gap-2 sm:w-[360px]">
@@ -655,10 +716,53 @@ export function EhrIntegrationsTab() {
           )}
         </section>
 
-        <section className="surface p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <ClipboardCheck size={15} className="text-[var(--primary)]" />
-            <h3 className="text-xs font-semibold text-bright uppercase tracking-wider">Registration</h3>
+        <section className="surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <ClipboardCheck size={14} className="text-[var(--primary)]" />
+              <h3 className="text-[10px] font-extrabold text-info uppercase tracking-[0.09em]">Registration</h3>
+            </div>
+            <div className="flex items-center gap-1 flex-wrap">
+              {[
+                {
+                  short: 'SMART R4',
+                  name: 'SMART Health IT R4 Sandbox',
+                  vendor: 'smart_generic' as EhrVendor,
+                  environment: 'sandbox' as EhrEnvironment,
+                  fhirBaseUrl: 'https://launch.smarthealthit.org/v/r4/fhir',
+                  smartConfigUrl: 'https://launch.smarthealthit.org/v/r4/fhir/.well-known/smart-configuration',
+                  smartClientId: 'medgnosis-smart-sandbox',
+                },
+                {
+                  short: 'Epic R4',
+                  name: 'Epic Interconnect Sandbox',
+                  vendor: 'epic' as EhrVendor,
+                  environment: 'sandbox' as EhrEnvironment,
+                  fhirBaseUrl: 'https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4',
+                  smartConfigUrl: 'https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4/.well-known/smart-configuration',
+                  smartClientId: 'medgnosis-epic-nonprod',
+                },
+                {
+                  short: 'Oracle R4',
+                  name: 'Oracle Health Open Sandbox',
+                  vendor: 'cerner' as EhrVendor,
+                  environment: 'sandbox' as EhrEnvironment,
+                  fhirBaseUrl: 'https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d',
+                  smartConfigUrl: 'https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d/.well-known/smart-configuration',
+                  smartClientId: 'medgnosis-cerner-sandbox',
+                },
+              ].map((preset) => (
+                <button
+                  key={preset.short}
+                  type="button"
+                  onClick={() => applyVendorPreset(preset)}
+                  className="neo-btn py-0.5 px-2 text-[10px]"
+                  title={`Pre-fill ${preset.name}`}
+                >
+                  + {preset.short}
+                </button>
+              ))}
+            </div>
           </div>
           <form
             className="space-y-3"
