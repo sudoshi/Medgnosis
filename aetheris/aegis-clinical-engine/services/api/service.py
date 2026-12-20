@@ -13,10 +13,21 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from services.ai_orchestrator.gateway import MedGemmaGateway, extract_unstructured_facts
+from services.ai_orchestrator.gateway import (
+    MedGemmaGateway,
+    build_deterministic_snapshot_synthesis,
+    extract_unstructured_facts,
+    synthesize_clinical_snapshot,
+)
 from services.ai_orchestrator.verifier import AuditLedger, verify_clinical_synthesis
 from services.clinical_core.guidelines import GUIDELINE_BUNDLE_VERSION, evaluate_patient_deterministic
-from services.clinical_core.models import PatientClinicalState
+from services.clinical_core.models import (
+    ConditionRecord,
+    ExtractedFact,
+    MedicationRecord,
+    ObservationPoint,
+    PatientClinicalState,
+)
 from services.fhir.adapter import (
     FHIRClientPort,
     HapiRestFHIRAdapter,
@@ -222,3 +233,166 @@ class AetherisClinicalService:
             details={"providerId": provider_id, "protocolCount": len(protocols), "fhirReceipt": fhir_receipt},
         )
         return {"delegated": True, "fhirReceipt": fhir_receipt, "auditEntry": audit_entry}
+
+    def _state_from_snapshot(self, snapshot: dict[str, Any]) -> PatientClinicalState:
+        """Build a canonical PatientClinicalState from a Medgnosis CockpitPatientResponse snapshot."""
+        pt = snapshot.get("patient", {})
+        observations: dict[str, list[ObservationPoint]] = {}
+        for panel in snapshot.get("organPanels", []):
+            for a in panel.get("analytes", []):
+                key = str(a.get("key", "")).lower()
+                if not key:
+                    continue
+                pts: list[ObservationPoint] = []
+                for idx, p in enumerate(a.get("points", [])):
+                    pts.append(
+                        ObservationPoint(
+                            observed_at=str(p.get("date", "")),
+                            value=float(p.get("value", 0)),
+                            unit=str(a.get("unit", "")),
+                            source_fhir_ref=str(p.get("sourceRef") or f"Observation/{key}-{idx}"),
+                        )
+                    )
+                if not pts and a.get("latestValue") is not None:
+                    pts.append(
+                        ObservationPoint(
+                            observed_at=str(a.get("latestDate", "")),
+                            value=float(a.get("latestValue", 0)),
+                            unit=str(a.get("unit", "")),
+                            source_fhir_ref=f"Observation/{key}-latest",
+                        )
+                    )
+                if pts:
+                    observations[key] = pts
+
+        meds = [
+            MedicationRecord(
+                med_id=str(m.get("medId", "")),
+                name=str(m.get("name", "")),
+                rxnorm_code=str(m.get("rxnormCode", "")),
+                ingredient=str(m.get("ingredient", "")).lower(),
+                drug_class=str(m.get("drugClass", "")),
+                daily_dose_mg=float(m.get("dailyDoseMg", 0) or 0),
+                dose_text=str(m.get("doseText", "")),
+                source=str(m.get("source", "ehr_structured")),
+                source_ref=str(m.get("sourceRef") or f"MedicationRequest/{m.get('medId', '')}"),
+                quote_span=str(m.get("quoteSpan", "")),
+            )
+            for m in snapshot.get("medications", [])
+        ]
+
+        raw_allergies = snapshot.get("allergies", [])
+        allergies = [str(a.get("substance", "")) for a in raw_allergies if a.get("substance")]
+        allergy_classes = [str(a.get("drugClass", "")).upper() for a in raw_allergies if a.get("drugClass")]
+
+        listed = [
+            ConditionRecord(
+                condition_id=str(c.get("conditionId", "")),
+                name=str(c.get("name", "")),
+                icd10=str(c.get("icd10", "")),
+                snomed="",
+                ehr_status="listed",
+                severity="nominal",
+                confidence=100,
+                guideline="EHR",
+            )
+            for c in snapshot.get("listedConditions", [])
+        ]
+
+        extracted = [
+            ExtractedFact(
+                fact_id=str(f.get("factId", "")),
+                category=str(f.get("category", "")),
+                payload=dict(f.get("payload") or {}),
+                confidence=float(f.get("confidence", 0.9)),
+                source_document_ref=str(f.get("sourceDocumentRef", "")),
+                quote_span=str(f.get("quoteSpan", "")),
+                char_start=int(f.get("charStart", 0)),
+                char_end=int(f.get("charEnd", 0)),
+                model_version=str(f.get("modelVersion", "medgnosis-edw")),
+                verified_span=bool(f.get("verifiedSpan", True)),
+            )
+            for f in snapshot.get("extractedFacts", [])
+        ]
+
+        return PatientClinicalState(
+            patient_id=str(pt.get("id", "unknown")),
+            mrn=str(pt.get("mrn", "")),
+            name=str(pt.get("name", "Patient")),
+            sex="F" if str(pt.get("sex", "M")).upper().startswith("F") else "M",
+            age=int(pt.get("age", 55) or 55),
+            dob=str(pt.get("dob", "1970-01-01")),
+            cadence=str(pt.get("cadence", "today")),
+            visit_label=str(pt.get("visitLabel", "")),
+            allergies=allergies,
+            allergy_classes=allergy_classes,
+            observations=observations,
+            medications=meds,
+            listed_conditions=listed,
+            extracted_facts=extracted,
+        )
+
+    def synthesize_from_snapshot(
+        self,
+        snapshot: dict[str, Any],
+        candidate_override: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """
+        Run MedGemma grounded synthesis on a canonical Medgnosis patient snapshot
+        and enforce Layer 4 deterministic verification before returning.
+        """
+        t0 = time.perf_counter()
+        state = self._state_from_snapshot(snapshot)
+        eval_stub = {"derived": snapshot.get("derived", {})}
+
+        if candidate_override is not None:
+            candidate = candidate_override
+            model_version = str(candidate_override.get("modelVersion", "candidate-override"))
+            used_llm = True
+        else:
+            candidate, model_version, used_llm = synthesize_clinical_snapshot(snapshot, self.llm)
+
+        verification = verify_clinical_synthesis(
+            state,
+            eval_stub,
+            {
+                "numeric_claims": candidate.get("numericClaims", []),
+                "proposed_therapies": candidate.get("proposedTherapies", []),
+                "ap_note": candidate.get("apNote", ""),
+                "model_version": model_version,
+            },
+            self.audit,
+        )
+
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        if verification.status == "vetoed":
+            safe = build_deterministic_snapshot_synthesis(snapshot)
+            return {
+                "status": "vetoed_fallback",
+                "model": model_version,
+                "usedLlm": used_llm,
+                "synthesis": {
+                    "executiveSummary": safe["executiveSummary"],
+                    "tradeoffs": safe["tradeoffs"],
+                    "apNote": safe["apNote"],
+                    "patientAvs": safe["patientAvs"],
+                },
+                "verification": asdict(verification),
+                "latencyMs": elapsed_ms,
+                "fdaPosture": "Non-Device CDS (§3060 Compliant · Layer 4 Veto Enforced)",
+            }
+
+        return {
+            "status": "verified_llm" if used_llm else "fallback_deterministic",
+            "model": model_version,
+            "usedLlm": used_llm,
+            "synthesis": {
+                "executiveSummary": candidate["executiveSummary"],
+                "tradeoffs": candidate["tradeoffs"],
+                "apNote": candidate["apNote"],
+                "patientAvs": candidate["patientAvs"],
+            },
+            "verification": asdict(verification),
+            "latencyMs": elapsed_ms,
+            "fdaPosture": "Non-Device CDS (§3060 Compliant · Layer 4 Verified)",
+        }

@@ -11,6 +11,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
   ArrowLeft,
+  BrainCircuit,
+  ClipboardCopy,
   FileText,
   NotebookPen,
   ShieldCheck,
@@ -18,13 +20,18 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { CockpitSimulationResult } from '@medgnosis/shared';
+import type {
+  CockpitAiSynthesisResponse,
+  CockpitSimulationResult,
+} from '@medgnosis/shared';
 import {
   useCockpitArchetypes,
   usePatientCockpit,
   useSimulatePatient,
+  useSynthesizePatient,
 } from '../../hooks/useCockpit.js';
 import { useCockpitStore } from '../../stores/cockpit.js';
+import { useToast } from '../../stores/ui.js';
 import { QueryError } from '../../components/QueryError.js';
 import { LongitudinalVitalsChartSVG } from '../../components/cockpit/viz/PatientViz.js';
 import { AbbyTab } from '../../components/patient/AbbyTab.js';
@@ -64,8 +71,11 @@ export function PatientCockpitPage() {
   const { data, isLoading, isError, refetch } = usePatientCockpit(patientId);
   const archetypesQuery = useCockpitArchetypes();
   const simMut = useSimulatePatient();
+  const synthMut = useSynthesizePatient();
+  const toast = useToast();
 
   const [simulation, setSimulation] = useState<CockpitSimulationResult | null>(null);
+  const [aiSynthesis, setAiSynthesis] = useState<CockpitAiSynthesisResponse | null>(null);
   const [vitalsPopoverOpen, setVitalsPopoverOpen] = useState(false);
   const [trace, setTrace] = useState<CausalTraceState>(EMPTY_TRACE);
 
@@ -92,8 +102,28 @@ export function PatientCockpitPage() {
   useEffect(() => {
     setPatientSection('pt-overview');
     setSimulation(null);
+    setAiSynthesis(null);
     setTrace(EMPTY_TRACE);
   }, [patientId, setPatientSection]);
+
+  const handleRunSynthesis = () => {
+    if (!resolvedId || synthMut.isPending) return;
+    synthMut.mutate(resolvedId, {
+      onSuccess: (resp) => {
+        if (resp.data) {
+          setAiSynthesis(resp.data);
+          toast.success(
+            resp.data.usedLlm && resp.data.status === 'verified_llm'
+              ? `MedGemma synthesis verified (${resp.data.model})`
+              : 'Deterministic Layer 4 synthesis ready',
+          );
+        }
+      },
+      onError: () => {
+        toast.error('Clinical synthesis request failed');
+      },
+    });
+  };
 
   // Live server-backed What-If simulation whenever active interventions change
   useEffect(() => {
@@ -290,6 +320,17 @@ export function PatientCockpitPage() {
 
             <button
               type="button"
+              onClick={handleRunSynthesis}
+              disabled={synthMut.isPending}
+              className={`neo-btn ${aiSynthesis ? 'neo-btn-optimal' : ''}`}
+              title="Run grounded MedGemma synthesis with Layer 4 deterministic verification"
+            >
+              <BrainCircuit size={12} className="text-emerald" aria-hidden="true" />
+              <span>{synthMut.isPending ? 'Synthesizing…' : 'MedGemma Synth'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={toggleAbbyDrawerOpen}
               className={`neo-btn ${abbyDrawerOpen ? 'is-active' : ''}`}
             >
@@ -443,6 +484,77 @@ export function PatientCockpitPage() {
           </div>
         </div>
       </header>
+
+      {/* ── On-Demand Layer 4 Verified MedGemma Clinical Synthesis Card ─── */}
+      {aiSynthesis && (
+        <section
+          aria-label="MedGemma Verified Clinical Synthesis"
+          className="neo-surface p-3.5 border-emerald/40 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              <BrainCircuit size={14} className="text-emerald" aria-hidden="true" />
+              <span className="text-xs font-bold text-bright">
+                Clinical Synthesis ({aiSynthesis.model})
+              </span>
+              <span
+                className={`sig-chip ${
+                  aiSynthesis.status === 'verified_llm'
+                    ? 'optimal'
+                    : aiSynthesis.status === 'vetoed_fallback'
+                      ? 'caution'
+                      : 'info'
+                }`}
+              >
+                {aiSynthesis.status === 'verified_llm'
+                  ? 'Layer 4 Verified · MedGemma'
+                  : aiSynthesis.status === 'vetoed_fallback'
+                    ? 'Layer 4 Veto → Deterministic Safe Fallback'
+                    : 'Deterministic Core Verified'}
+              </span>
+              <span className="text-[10px] font-data text-ghost">
+                {aiSynthesis.latencyMs.toFixed(0)}ms · {aiSynthesis.fdaPosture}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard
+                    .writeText(aiSynthesis.synthesis.apNote)
+                    .then(() => toast.success('Verified A&P copied'));
+                }}
+                className="neo-btn"
+              >
+                <ClipboardCopy size={11} aria-hidden="true" />
+                <span>Copy A&amp;P</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAiSynthesis(null)}
+                className="neo-btn"
+                aria-label="Dismiss MedGemma synthesis"
+              >
+                <X size={11} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <p className="text-xs text-bright leading-relaxed">
+            {aiSynthesis.synthesis.executiveSummary}
+          </p>
+
+          {aiSynthesis.synthesis.tradeoffs.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {aiSynthesis.synthesis.tradeoffs.map((t, i) => (
+                <div key={i} className="neo-well px-2.5 py-1.5 text-[11px] text-dim">
+                  • {t}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* ── Active Priority-Ordered Clinical View ────────────────────────── */}
       <div className="flex-1">

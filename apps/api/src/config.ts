@@ -112,6 +112,10 @@ export const config = {
   ollamaBaseUrl: optional('OLLAMA_BASE_URL', 'http://localhost:11434'),
   ollamaModel: optional('OLLAMA_MODEL', 'gemma:7b'),
 
+  // Aetheris Python neuro-symbolic sidecar (optional GPU MedGemma synthesis + Layer 4 gate)
+  aetherisEngineUrl: process.env['AETHERIS_ENGINE_URL'] ?? '',
+  aetherisEngineTimeoutMs: Number(optional('AETHERIS_ENGINE_TIMEOUT_MS', '30000')),
+
   // Notifications — email via Resend
   resendApiKey: process.env['RESEND_API_KEY'] ?? '',
   emailFrom: optional('EMAIL_FROM', 'alerts@medgnosis.app'),

@@ -85,6 +85,17 @@ export interface SystemHealth {
   scheduler: SchedulerHealth;
   migrations: MigrationHealth;
   observability: SystemObservability;
+  aetheris_engine?: {
+    status: HealthStatusWire;
+    configured: boolean;
+    reachable: boolean;
+    url: string;
+    engine: string | null;
+    llm_mode: string | null;
+    synth_model: string | null;
+    fda_mode: string | null;
+    error?: string;
+  };
   ehr_tenants: {
     status: HealthStatusWire;
     tenants: {

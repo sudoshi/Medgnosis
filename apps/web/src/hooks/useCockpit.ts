@@ -6,6 +6,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  CockpitAiSynthesisResponse,
   CockpitBatchSimulationResponse,
   CockpitDelegateResponse,
   CockpitPanelCommandResponse,
@@ -103,5 +104,15 @@ export function useCommitPatientTodo() {
       void qc.invalidateQueries({ queryKey: ['cockpit', 'patient', vars.patientId] });
       void qc.invalidateQueries({ queryKey: ['cockpit', 'panel'] });
     },
+  });
+}
+
+export function useSynthesizePatient() {
+  return useMutation({
+    mutationFn: (patientId: string) =>
+      api.post<CockpitAiSynthesisResponse>(
+        `/cockpit/patients/${encodeURIComponent(patientId)}/synthesis`,
+        {},
+      ),
   });
 }

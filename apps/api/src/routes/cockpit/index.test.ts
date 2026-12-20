@@ -12,12 +12,14 @@ const {
   mockGetPanelCommand,
   mockRequirePatientAccess,
   mockScopedProviderId,
+  mockRequestAetherisSynthesis,
 } = vi.hoisted(() => ({
   mockResolvePatientId: vi.fn(),
   mockLoadPatientCockpit: vi.fn(),
   mockGetPanelCommand: vi.fn(),
   mockRequirePatientAccess: vi.fn(),
   mockScopedProviderId: vi.fn(),
+  mockRequestAetherisSynthesis: vi.fn(),
 }));
 
 vi.mock('@medgnosis/db', () => ({
@@ -43,6 +45,21 @@ vi.mock('../../services/clinicalCore/panelCommand.js', async (importOriginal) =>
   return {
     ...actual,
     getPanelCommandFromDb: mockGetPanelCommand,
+  };
+});
+
+vi.mock('../../config.js', () => ({
+  config: {
+    aetherisEngineUrl: '',
+    aetherisEngineTimeoutMs: 5000,
+  },
+}));
+
+vi.mock('../../services/aetherisClient.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../services/aetherisClient.js')>();
+  return {
+    ...actual,
+    requestAetherisSnapshotSynthesis: mockRequestAetherisSynthesis,
   };
 });
 
@@ -285,5 +302,76 @@ describe('Cockpit API Routes', () => {
     expect(commit.statusCode).toBe(200);
     expect(commit.json().data.committed).toBe(true);
     expect(commit.json().data.ordersStaged).toBe(2);
+  });
+
+  it('serves grounded synthesis JSON and SSE stream and audits Layer 4 veto fallbacks PHI-safely', async () => {
+    const auditSpy = vi.fn(async () => undefined);
+    const app = await buildTestApp(auditSpy);
+
+    mockRequestAetherisSynthesis.mockResolvedValueOnce({
+      status: 'vetoed_fallback',
+      model: 'MedAIBase/MedGemma1.5:4b',
+      usedLlm: true,
+      synthesis: {
+        executiveSummary: 'Safe deterministic synthesis',
+        tradeoffs: ['Avoid ACEI'],
+        apNote: 'Safe A&P',
+        patientAvs: 'Safe AVS',
+      },
+      verification: {
+        status: 'vetoed',
+        veto_reasons: ['ALLERGY_VETO: lisinopril'],
+        numeric_checks_passed: 2,
+        provenance_checks_passed: 1,
+        safety_checks_passed: 0,
+      },
+      latencyMs: 120.4,
+      fdaPosture: 'Non-Device CDS',
+    });
+
+    const syn = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/patients/1005799/synthesis',
+    });
+    expect(syn.statusCode).toBe(200);
+    expect(syn.json().data.status).toBe('vetoed_fallback');
+    expect(auditSpy).toHaveBeenCalledWith(
+      'cockpit_gate_veto',
+      'cockpit_synthesis',
+      undefined,
+      expect.objectContaining({ veto_count: 1, fallback_enforced: true }),
+    );
+
+    mockRequestAetherisSynthesis.mockResolvedValueOnce({
+      status: 'verified_llm',
+      model: 'MedAIBase/MedGemma1.5:4b',
+      usedLlm: true,
+      synthesis: {
+        executiveSummary: 'Verified MedGemma synthesis',
+        tradeoffs: ['Prioritize nephroprotection'],
+        apNote: '1. Stop NSAID',
+        patientAvs: 'Plain language AVS',
+      },
+      verification: {
+        status: 'passed',
+        veto_reasons: [],
+        numeric_checks_passed: 3,
+        provenance_checks_passed: 1,
+        safety_checks_passed: 2,
+      },
+      latencyMs: 980.0,
+      fdaPosture: 'Non-Device CDS',
+    });
+
+    const sse = await app.inject({
+      method: 'GET',
+      url: '/api/v1/cockpit/patients/1005799/synthesis/stream',
+    });
+    expect(sse.statusCode).toBe(200);
+    expect(sse.headers['content-type']).toContain('text/event-stream');
+    expect(sse.body).toContain('event: deterministic');
+    expect(sse.body).toContain('event: synthesis');
+    expect(sse.body).toContain('Verified MedGemma synthesis');
+    expect(sse.body).toContain('event: done');
   });
 });

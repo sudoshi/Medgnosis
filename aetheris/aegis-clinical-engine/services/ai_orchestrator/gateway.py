@@ -39,6 +39,8 @@ class MedGemmaGateway:
         self.synth_model = synth_model or os.getenv("LLM_SYNTH_MODEL", "medgemma2:26b-moe")
         self.api_key = api_key or os.getenv("LLM_API_KEY", "local-dev-token")
         self.timeout_sec = timeout_sec
+        self.extractor_timeout_sec = float(os.getenv("LLM_EXTRACTOR_TIMEOUT_SEC", str(timeout_sec)))
+        self.synth_timeout_sec = float(os.getenv("LLM_SYNTH_TIMEOUT_SEC", "25.0"))
 
     def chat_completion(
         self,
@@ -48,13 +50,15 @@ class MedGemmaGateway:
         tools: list[dict[str, Any]] | None = None,
         temperature: float = 0.0,
     ) -> dict[str, Any]:
-        """Invoke MedGemma 2 E4B (tier='extractor') or 26B MoE (tier='synthesizer')."""
+        """Invoke MedGemma 2 E4B (tier='extractor') or Synthesizer (tier='synthesizer')."""
         base_url = self.extractor_url if tier == "extractor" else self.synth_url
         model = self.extractor_model if tier == "extractor" else self.synth_model
+        timeout = self.extractor_timeout_sec if tier == "extractor" else self.synth_timeout_sec
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "temperature": temperature,
+            "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "1800")),
             "response_format": {"type": "json_object"},
         }
         if tools:
@@ -69,7 +73,7 @@ class MedGemmaGateway:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
 
@@ -213,3 +217,149 @@ def extract_unstructured_facts(
                 )
 
     return facts
+
+
+def build_deterministic_snapshot_synthesis(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic FDA §3060-compliant clinical synthesis fallback (zero LLM hallucination risk)."""
+    pt = snapshot.get("patient", {})
+    hazards = snapshot.get("safetyHazards", [])
+    unlisted = snapshot.get("unlistedConditions", [])
+    derived = snapshot.get("derived", {})
+    prevent = derived.get("prevent", {})
+    kdigo = derived.get("kdigo") or {}
+
+    name = pt.get("name", "Patient")
+    age_sex = f"{pt.get('age', '')}{pt.get('sex', '')}".strip()
+    ckm = pt.get("ckmStage", "CKM Assessment")
+
+    summary_parts = [
+        f"{name} ({age_sex}, {ckm}) carries a 10-year AHA PREVENT CVD risk of {prevent.get('total10', '—')}%",
+    ]
+    if kdigo.get("code"):
+        summary_parts.append(f"with KDIGO {kdigo['code']} ({kdigo.get('risk', 'monitored')} risk)")
+    if hazards:
+        summary_parts.append(f"and {len(hazards)} active iatrogenic safety signal(s) requiring immediate reconciliation.")
+    elif unlisted:
+        summary_parts.append(f"and {len(unlisted)} evidence-supported unlisted chronic condition(s).")
+    else:
+        summary_parts.append("with no immediate medication-organ contradictions detected.")
+
+    tradeoffs: list[str] = []
+    for h in hazards:
+        tradeoffs.append(f"Safety priority ({h.get('owner', 'PCP')}): {h.get('title', '')} — {h.get('detail', '')}")
+    for u in unlisted[:3]:
+        tradeoffs.append(f"De-obfuscation ({u.get('icd10', '')}): {u.get('name', '')} — {u.get('recommendedAction', '')}")
+    if not tradeoffs:
+        tradeoffs.append("Continue guideline-directed longitudinal monitoring and preventive gap closure.")
+
+    ap_lines = [f"ASSESSMENT & PLAN — {name} ({age_sex})"]
+    if hazards:
+        ap_lines.append("1. Safety Reconciliation:")
+        for h in hazards:
+            ap_lines.append(f"   - {h.get('title', '')}: {h.get('detail', '')}")
+    if unlisted:
+        ap_lines.append("2. Unlisted Conditions for Problem List Verification:")
+        for u in unlisted:
+            ap_lines.append(f"   - {u.get('name', '')} ({u.get('icd10', '')}): {u.get('recommendedAction', '')}")
+    if not hazards and not unlisted:
+        ap_lines.append("1. Chronic Disease Maintenance: Continue current evidence-based therapy and preventive surveillance.")
+
+    avs = (
+        f"Hello {pt.get('firstName') or name}, we reviewed your latest laboratory trends and medicines today. "
+        + (f"Our first priority is protecting your organs by addressing {hazards[0].get('title', 'medication safety')}. " if hazards else "")
+        + (f"We also identified {len(unlisted)} health condition(s) to track more closely on your chart. " if unlisted else "")
+        + "Please contact the clinic if you notice dizziness, swelling, shortness of breath, or side effects."
+    )
+
+    return {
+        "executiveSummary": " ".join(summary_parts),
+        "tradeoffs": tradeoffs,
+        "apNote": "\n".join(ap_lines),
+        "patientAvs": avs,
+        "numericClaims": [],
+        "proposedTherapies": [],
+    }
+
+
+def synthesize_clinical_snapshot(
+    snapshot: dict[str, Any],
+    gateway: MedGemmaGateway | None = None,
+) -> tuple[dict[str, Any], str, bool]:
+    """
+    Generate grounded clinical prose synthesis via MedGemma when LLM_MODE=openai_compatible,
+    strictly constrained to canonical numeric observations provided in `snapshot`.
+    Returns (candidate_payload, model_version, used_llm).
+    """
+    gw = gateway or MedGemmaGateway()
+    fallback = build_deterministic_snapshot_synthesis(snapshot)
+    if gw.mode != "openai_compatible":
+        return fallback, "deterministic-core-v1", False
+
+    # Build a compact, token-efficient canonical clinical summary for MedGemma
+    pt = snapshot.get("patient", {})
+    compact_labs = []
+    for panel in snapshot.get("organPanels", []):
+        for a in panel.get("analytes", []):
+            if a.get("status") != "normal" or a.get("key") in ("egfr", "uacr", "hba1c", "tsh", "k", "ldl", "hgb", "alt", "ast"):
+                compact_labs.append(
+                    f"{a.get('shortName', a.get('key'))}={a.get('latestValue')} {a.get('unit', '')} ({a.get('status')})"
+                )
+
+    prompt_context = {
+        "demographics": {
+            "age": pt.get("age"),
+            "sex": pt.get("sex"),
+            "ckmStage": pt.get("ckmStage"),
+        },
+        "canonicalLabs": compact_labs[:18],
+        "derived": snapshot.get("derived", {}),
+        "activeMeds": [m.get("name") for m in snapshot.get("medications", [])],
+        "allergies": [a.get("substance") for a in snapshot.get("allergies", [])],
+        "safetyHazards": [h.get("title") for h in snapshot.get("safetyHazards", [])],
+        "unlistedConditions": [
+            {"name": u.get("name"), "icd10": u.get("icd10"), "summary": u.get("summary")}
+            for u in snapshot.get("unlistedConditions", [])
+        ],
+    }
+
+    try:
+        resp = gw.chat_completion(
+            tier="synthesizer",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are an FDA §3060 Non-Device Clinical Decision Support synthesizer. "
+                        "NEVER invent lab values or compute equations; ONLY cite exact numbers present in canonicalLabs or derived. "
+                        "NEVER recommend drugs matching listed allergies or contradicting safetyHazards. "
+                        "Return strict JSON with keys: "
+                        '{"executiveSummary":"2-sentence clinician synthesis",'
+                        '"tradeoffs":["bullet 1","bullet 2"],'
+                        '"apNote":"concise numbered Assessment & Plan",'
+                        '"patientAvs":"plain-language 3-sentence patient summary",'
+                        '"numericClaims":[{"key":"egfr","value":54}],'
+                        '"proposedTherapies":[]}'
+                    ),
+                },
+                {"role": "user", "content": json.dumps(prompt_context)},
+            ],
+            temperature=0.0,
+        )
+        raw = resp["choices"][0]["message"]["content"]
+        # Handle models that wrap JSON in markdown fences
+        cleaned = raw.strip()
+        if cleaned.startswith("```"):
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
+        parsed = json.loads(cleaned)
+        if not isinstance(parsed, dict) or not parsed.get("executiveSummary"):
+            return fallback, "deterministic-core-v1", False
+        return {
+            "executiveSummary": str(parsed.get("executiveSummary", fallback["executiveSummary"])),
+            "tradeoffs": [str(x) for x in parsed.get("tradeoffs", fallback["tradeoffs"])][:5],
+            "apNote": str(parsed.get("apNote", fallback["apNote"])),
+            "patientAvs": str(parsed.get("patientAvs", fallback["patientAvs"])),
+            "numericClaims": parsed.get("numericClaims", []),
+            "proposedTherapies": parsed.get("proposedTherapies", []),
+        }, gw.synth_model, True
+    except Exception:
+        return fallback, "deterministic-core-v1", False

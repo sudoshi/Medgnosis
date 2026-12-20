@@ -427,3 +427,24 @@ export interface CockpitDelegateResponse {
   huddleBrief: string;
   handoffSummary: string;
 }
+
+export interface CockpitAiSynthesisResponse {
+  status: 'verified_llm' | 'vetoed_fallback' | 'fallback_deterministic';
+  model: string;
+  usedLlm: boolean;
+  synthesis: {
+    executiveSummary: string;
+    tradeoffs: string[];
+    apNote: string;
+    patientAvs: string;
+  };
+  verification: {
+    status: string;
+    veto_reasons: string[];
+    numeric_checks_passed: number;
+    provenance_checks_passed: number;
+    safety_checks_passed: number;
+  };
+  latencyMs: number;
+  fdaPosture: string;
+}

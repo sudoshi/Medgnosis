@@ -1645,6 +1645,29 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       }));
     }
 
+    if (/^\/cockpit\/patients\/[^/]+\/synthesis$/.test(apiPath) && method === 'POST') {
+      return fulfillJson(route, successBody({
+        status: 'verified_llm',
+        model: 'MedAIBase/MedGemma1.5:4b',
+        usedLlm: true,
+        synthesis: {
+          executiveSummary: 'Launch, Ehr (62M, CKM Stage 3) shows active Triple Whammy nephrotoxicity and unlisted CKD G3aA2.',
+          tradeoffs: ['Deprescribe OTC Ibuprofen before RAAS titration to restore afferent glomerular perfusion.'],
+          apNote: '1. Stop OTC Ibuprofen immediately.\n2. Reconcile CKD Stage 3a (N18.31) and start SGLT2i.',
+          patientAvs: 'Stop over-the-counter Ibuprofen to protect your kidneys and start your new kidney-protective medicine.',
+        },
+        verification: {
+          status: 'passed',
+          veto_reasons: [],
+          numeric_checks_passed: 3,
+          provenance_checks_passed: 1,
+          safety_checks_passed: 2,
+        },
+        latencyMs: 642.0,
+        fdaPosture: 'Non-Device CDS (§3060 Compliant · Layer 4 Verified)',
+      }));
+    }
+
     if (apiPath === '/dashboard') {
       return fulfillJson(route, successBody({
         stats: {
@@ -1911,6 +1934,29 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         apSynthesis: 'ASSESSMENT & PLAN — Committed.',
         patientAvs: 'Summary for Ehr.',
         handoffSummary: 'Committed 1 problem-list addition and staged 2 actions (Layer 4 verified).',
+      }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/synthesis$/.test(apiPath) && method === 'POST') {
+      return fulfillJson(route, successBody({
+        status: 'verified_llm',
+        model: 'MedAIBase/MedGemma1.5:4b',
+        usedLlm: true,
+        synthesis: {
+          executiveSummary: 'Launch, Ehr (62M, CKM Stage 3) shows active Triple Whammy nephrotoxicity and unlisted CKD G3aA2.',
+          tradeoffs: ['Deprescribe OTC Ibuprofen before RAAS titration to restore afferent glomerular perfusion.'],
+          apNote: '1. Stop OTC Ibuprofen immediately.\n2. Reconcile CKD Stage 3a (N18.31) and start SGLT2i.',
+          patientAvs: 'Stop over-the-counter Ibuprofen to protect your kidneys and start your new kidney-protective medicine.',
+        },
+        verification: {
+          status: 'passed',
+          veto_reasons: [],
+          numeric_checks_passed: 3,
+          provenance_checks_passed: 1,
+          safety_checks_passed: 2,
+        },
+        latencyMs: 642.0,
+        fdaPosture: 'Non-Device CDS (§3060 Compliant · Layer 4 Verified)',
       }));
     }
 

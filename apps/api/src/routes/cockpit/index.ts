@@ -23,6 +23,10 @@ import {
   simulatePanelBatch,
 } from '../../services/clinicalCore/panelCommand.js';
 import { checkProposedDrugSafety } from '../../services/clinicalCore/safety.js';
+import {
+  buildLocalDeterministicSynthesis,
+  requestAetherisSnapshotSynthesis,
+} from '../../services/aetherisClient.js';
 
 export default async function cockpitRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -349,5 +353,85 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
         handoffSummary: `Committed ${conditionsAdded} problem-list addition${conditionsAdded === 1 ? '' : 's'} and staged ${ordersStaged} evidence-based action${ordersStaged === 1 ? '' : 's'} (Layer 4 verified · EHR FHIR R4 synced).`,
       },
     };
+  });
+
+  // POST /cockpit/patients/:id/synthesis — Grounded MedGemma Synthesis + Layer 4 Verification
+  fastify.post<{ Params: { id: string } }>('/patients/:id/synthesis', async (request, reply) => {
+    const resolvedId = await resolveCockpitPatientId(request.params.id);
+    if (!resolvedId) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+      });
+    }
+
+    if (!(await requirePatientAccess(request, reply, resolvedId))) {
+      return reply;
+    }
+
+    const cockpit = await loadPatientCockpitFromDb(resolvedId);
+    if (!cockpit) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+      });
+    }
+
+    const result = await requestAetherisSnapshotSynthesis(cockpit);
+    if (result.status === 'vetoed_fallback') {
+      await request.auditLog('cockpit_gate_veto', 'cockpit_synthesis', undefined, {
+        veto_count: result.verification.veto_reasons.length,
+        used_llm: result.usedLlm,
+        fallback_enforced: true,
+      });
+    }
+
+    return { success: true, data: result };
+  });
+
+  // GET /cockpit/patients/:id/synthesis/stream — Two-frame SSE (Frame 1 deterministic <250ms, Frame 2 Layer 4 verified MedGemma)
+  fastify.get<{ Params: { id: string } }>('/patients/:id/synthesis/stream', async (request, reply) => {
+    const resolvedId = await resolveCockpitPatientId(request.params.id);
+    if (!resolvedId) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+      });
+    }
+
+    if (!(await requirePatientAccess(request, reply, resolvedId))) {
+      return reply;
+    }
+
+    const cockpit = await loadPatientCockpitFromDb(resolvedId);
+    if (!cockpit) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+      });
+    }
+
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    });
+
+    const deterministic = buildLocalDeterministicSynthesis(cockpit);
+    reply.raw.write(`event: deterministic\ndata: ${JSON.stringify(deterministic)}\n\n`);
+
+    const verified = await requestAetherisSnapshotSynthesis(cockpit);
+    if (verified.status === 'vetoed_fallback') {
+      await request.auditLog('cockpit_gate_veto', 'cockpit_synthesis', undefined, {
+        veto_count: verified.verification.veto_reasons.length,
+        used_llm: verified.usedLlm,
+        fallback_enforced: true,
+      });
+    }
+
+    reply.raw.write(`event: synthesis\ndata: ${JSON.stringify(verified)}\n\n`);
+    reply.raw.write('event: done\ndata: {}\n\n');
+    reply.raw.end();
+    return reply;
   });
 }

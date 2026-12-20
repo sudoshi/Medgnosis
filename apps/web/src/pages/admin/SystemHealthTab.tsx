@@ -215,6 +215,20 @@ export function SystemHealthTab() {
               status={health.observability.status}
               detail={`Queue depth ${health.observability.worker_queue.depth} / failure ${rateLabel(health.observability.worker_queue.failure_rate)} / CQL ${health.observability.cql_engine.available ? 'available' : 'unavailable'}`}
             />
+            {health.aetheris_engine && (
+              <HealthRow
+                icon={HeartPulse}
+                label="Aetheris Neuro-Symbolic Sidecar"
+                status={health.aetheris_engine.status}
+                detail={
+                  !health.aetheris_engine.configured
+                    ? 'Disabled (deterministic TypeScript core active)'
+                    : health.aetheris_engine.reachable
+                      ? `${health.aetheris_engine.llm_mode ?? 'ready'} · ${health.aetheris_engine.synth_model ?? 'deterministic'} · ${health.aetheris_engine.fda_mode ?? 'FDA §3060'}`
+                      : `Unreachable (${health.aetheris_engine.error ?? 'offline'}) — deterministic fallback active`
+                }
+              />
+            )}
             <HealthRow icon={Activity} label="Probe" status="ok" detail={`${health.duration_ms} ms`} />
           </>
         )}

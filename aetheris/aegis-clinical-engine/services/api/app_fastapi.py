@@ -5,14 +5,24 @@ Uses the exact same AetherisClinicalService as dev_server.py.
 
 from __future__ import annotations
 
+import json
 import os
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from services.ai_orchestrator.gateway import build_deterministic_snapshot_synthesis
 from services.api.service import AetherisClinicalService
+
+# Load local .env if present (skip during unit tests so offline deterministic CI stays fast)
+if not os.getenv("PYTEST_CURRENT_TEST") and os.getenv("AETHERIS_SKIP_DOTENV") != "1":
+    load_dotenv(Path(__file__).resolve().parent.parent.parent / ".env", override=False)
 
 app = FastAPI(
     title="AETHERIS Clinical Intelligence API",
@@ -45,6 +55,10 @@ class DelegatePayload(BaseModel):
     protocols: list[str] = Field(default_factory=list)
 
 
+class SnapshotSynthesisPayload(BaseModel):
+    snapshot: dict[str, Any]
+
+
 @app.get("/healthz")
 def healthz() -> dict[str, Any]:
     return service.health()
@@ -74,3 +88,32 @@ def commit_patient_todo(patient_id: str, body: CommitTodoPayload) -> dict[str, A
         return service.commit_patient_todo(patient_id, body.model_dump())
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/synthesis/snapshot")
+def synthesize_snapshot(body: SnapshotSynthesisPayload) -> dict[str, Any]:
+    return service.synthesize_from_snapshot(body.snapshot)
+
+
+@app.post("/api/v1/synthesis/stream")
+def synthesize_snapshot_stream(body: SnapshotSynthesisPayload) -> StreamingResponse:
+    def event_stream() -> Iterator[str]:
+        deterministic = build_deterministic_snapshot_synthesis(body.snapshot)
+        frame1 = {
+            "stage": "deterministic",
+            "status": "deterministic_ready",
+            "model": "deterministic-core-v1",
+            "synthesis": {
+                "executiveSummary": deterministic["executiveSummary"],
+                "tradeoffs": deterministic["tradeoffs"],
+                "apNote": deterministic["apNote"],
+                "patientAvs": deterministic["patientAvs"],
+            },
+        }
+        yield f"event: deterministic\ndata: {json.dumps(frame1)}\n\n"
+
+        verified = service.synthesize_from_snapshot(body.snapshot)
+        yield f"event: synthesis\ndata: {json.dumps(verified)}\n\n"
+        yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")

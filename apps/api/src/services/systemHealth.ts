@@ -20,6 +20,7 @@ import {
 import { getEhrSyncAlertingStatus, type EhrSyncAlertingStatus } from './ehr/syncAlerts.js';
 import { fetchEngineCapability } from './fhir/cqlEngineClient.js';
 import { getCqlLoadRunState } from './cqlEngineLoader.js';
+import { fetchAetherisHealth, type AetherisSidecarHealth } from './aetherisClient.js';
 
 export type HealthStatus = 'ok' | 'degraded' | 'blocked' | 'error' | 'disabled';
 
@@ -34,6 +35,7 @@ export interface SystemHealth {
   migrations: MigrationHealth;
   observability: SystemObservability;
   cql_engine: CqlEngineHealth;
+  aetheris_engine?: AetherisSidecarHealth;
   ehr_tenants: EhrTenantReadiness;
   ehr_bulk: EhrBulkReadiness;
   ehr_sync_alerts: EhrSyncAlertingStatus;
@@ -485,7 +487,7 @@ const REPO_ROOT_CANDIDATES = Array.from(new Set([
 
 export async function getSystemHealth(): Promise<SystemHealth> {
   const startedAt = Date.now();
-  const [database, redis, solr, auth, workers, scheduler, migrations, cqlEngine, ehrTenants, ehrBulk, ehrSyncAlerts, standards] =
+  const [database, redis, solr, auth, workers, scheduler, migrations, cqlEngine, aetherisEngine, ehrTenants, ehrBulk, ehrSyncAlerts, standards] =
     await Promise.all([
       getDatabaseHealth(),
       getRedisHealth(),
@@ -495,6 +497,7 @@ export async function getSystemHealth(): Promise<SystemHealth> {
       getSchedulerHealth(),
       getMigrationHealth(),
       getCqlEngineHealth(),
+      fetchAetherisHealth(),
       getEhrTenantReadiness(),
       getEhrBulkReadiness(),
       getEhrSyncAlertingStatus(),
@@ -520,6 +523,7 @@ export async function getSystemHealth(): Promise<SystemHealth> {
     migrations,
     observability,
     cql_engine: cqlEngine,
+    aetheris_engine: aetherisEngine,
     ehr_tenants: ehrTenants,
     ehr_bulk: ehrBulk,
     ehr_sync_alerts: ehrSyncAlerts,
