@@ -95,11 +95,26 @@ vi.mock('../../workers/ehr-patient-context-refresh.js', () => ({ enqueueSmartPat
 
 import ehrRoutes from './index.js';
 
+// Org-scoped admin whose org (7) owns tenantRow.
 const ADMIN_USER: JwtPayload = {
   sub: 'admin-1',
   email: 'admin@example.test',
   role: 'admin',
-  org_id: 'org-1',
+  org_id: '7',
+};
+
+const OTHER_ORG_ADMIN_USER: JwtPayload = {
+  sub: 'admin-2',
+  email: 'admin2@example.test',
+  role: 'admin',
+  org_id: '8',
+};
+
+const ORGLESS_ADMIN_USER: JwtPayload = {
+  sub: 'admin-3',
+  email: 'admin3@example.test',
+  role: 'admin',
+  org_id: '',
 };
 
 const SUPER_ADMIN_USER: JwtPayload = {
@@ -2334,7 +2349,7 @@ describe('EHR admin routes', () => {
   });
 });
 
-async function buildApp(user: JwtPayload = ADMIN_USER): Promise<FastifyInstance> {
+async function buildApp(user: JwtPayload = SUPER_ADMIN_USER): Promise<FastifyInstance> {
   const app = Fastify();
   app.decorateRequest('auditLog', mockAuditLog);
   app.decorate('authenticate', async (request: FastifyRequest) => {
@@ -2394,3 +2409,153 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: { 'content-type': 'application/json' },
   });
 }
+
+describe('EHR admin org scoping', () => {
+  const newTenantPayload = {
+    tenant: {
+      vendor: 'epic',
+      name: 'Acme Epic Sandbox',
+      environment: 'sandbox',
+      fhirBaseUrl: 'https://ehr.example.test/fhir',
+      status: 'testing',
+    },
+  };
+
+  it('restricts an org admin tenant list to their own organization', async () => {
+    mockSql.mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(ADMIN_USER);
+
+    const res = await app.inject({ method: 'GET', url: '/api/ehr/admin/tenants' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.count).toBe(1);
+    expect(mockSql.mock.calls[0]!.slice(1)).toContain(7);
+    await app.close();
+  });
+
+  it('does not org-filter the tenant list for super admins', async () => {
+    mockSql.mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(SUPER_ADMIN_USER);
+
+    await app.inject({ method: 'GET', url: '/api/ehr/admin/tenants' });
+
+    expect(mockSql.mock.calls[0]!.slice(1)).not.toContain(7);
+    expect(mockSql.mock.calls[0]!.slice(1)).toContain(null);
+    await app.close();
+  });
+
+  it('keeps an org-less admin (the platform superuser) global', async () => {
+    mockSql.mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(ORGLESS_ADMIN_USER);
+
+    const res = await app.inject({ method: 'GET', url: '/api/ehr/admin/tenants' });
+
+    expect(res.statusCode).toBe(200);
+    expect(mockSql.mock.calls[0]!.slice(1)).not.toContain(7);
+    expect(mockSql.mock.calls[0]!.slice(1)).toContain(null);
+    await app.close();
+  });
+
+  it.each([
+    ['GET', '/api/ehr/admin/tenants/42'],
+    ['GET', '/api/ehr/admin/tenants/42/diagnostics'],
+    ['POST', '/api/ehr/admin/tenants/42/test-connection'],
+    ['POST', '/api/ehr/admin/tenants/42/bulk-jobs/00000000-0000-4000-8000-000000000001/cancel'],
+  ] as const)('hides another org tenant on %s %s', async (method, url) => {
+    mockSql.mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(OTHER_ORG_ADMIN_USER);
+
+    const res = await app.inject({ method, url });
+
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    expect(mockSql).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockAuditLog).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('lets an org admin read a tenant their organization owns', async () => {
+    mockSql.mockResolvedValue([]);
+    mockSql.mockResolvedValueOnce([tenantRow]).mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(ADMIN_USER);
+
+    const res = await app.inject({ method: 'GET', url: '/api/ehr/admin/tenants/42' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ success: true, data: { tenant: { id: 42 } } });
+    await app.close();
+  });
+
+  it('rejects an org admin registering a tenant for another organization', async () => {
+    const app = await buildApp(OTHER_ORG_ADMIN_USER);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/ehr/admin/tenants',
+      payload: { tenant: { ...newTenantPayload.tenant, orgId: 7 } },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ error: { code: 'ADMIN_ORG_SCOPE_MISMATCH' } });
+    expect(mockSql).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('refuses to overwrite another org tenant by explicit id', async () => {
+    mockSql.mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(OTHER_ORG_ADMIN_USER);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/ehr/admin/tenants',
+      payload: { tenant: { ...newTenantPayload.tenant, id: 42 } },
+    });
+
+    expect(res.statusCode).toBe(404);
+    expect(mockSql).toHaveBeenCalledTimes(1);
+    expect(mockAuditLog).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('refuses to take over another org tenant via the vendor/environment/URL match', async () => {
+    mockSql.mockResolvedValueOnce([{ id: 42 }]).mockResolvedValueOnce([tenantRow]);
+    const app = await buildApp(OTHER_ORG_ADMIN_USER);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/ehr/admin/tenants',
+      payload: newTenantPayload,
+    });
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: { code: 'EHR_TENANT_CONFLICT' } });
+    expect(mockSql).toHaveBeenCalledTimes(2);
+    expect(mockAuditLog).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('pins a new tenant to the org admin organization', async () => {
+    mockSql
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ ...tenantRow, org_id: 8 }]);
+    const app = await buildApp(OTHER_ORG_ADMIN_USER);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/ehr/admin/tenants',
+      payload: newTenantPayload,
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(mockSql.mock.calls.at(-1)!.slice(1)).toContain(8);
+    expect(mockAuditLog).toHaveBeenCalledWith(
+      'ehr_tenant_upsert',
+      'ehr_tenant',
+      '42',
+      expect.objectContaining({ orgId: 8 }),
+    );
+    await app.close();
+  });
+});

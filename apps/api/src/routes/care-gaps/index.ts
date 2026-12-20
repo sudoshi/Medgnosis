@@ -7,6 +7,7 @@ import { sql } from '@medgnosis/db';
 import { careGapUpdateSchema } from '@medgnosis/shared';
 import { getSolrClient } from '../../plugins/solr.js';
 import { buildSearchCoreQuery } from '@medgnosis/solr';
+import { scopedProviderId } from '../../utils/authz.js';
 
 export default async function careGapRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -27,7 +28,7 @@ export default async function careGapRoutes(fastify: FastifyInstance): Promise<v
     const perPage = parseInt(query.per_page ?? '25', 10);
     const offset = (page - 1) * perPage;
 
-    const providerId = request.user.provider_id;
+    const providerId = scopedProviderId(request);
     const scoped = providerId !== undefined;
 
     let careGaps: Record<string, unknown>[];
@@ -121,7 +122,7 @@ export default async function careGapRoutes(fastify: FastifyInstance): Promise<v
     const { status, notes } = parseResult.data;
     const dbStatus = status === 'resolved' ? 'closed' : status;
     const shouldResolve = status === 'closed' || status === 'resolved';
-    const providerId = request.user.provider_id;
+    const providerId = scopedProviderId(request);
     const scoped = providerId !== undefined;
 
     const [updated] = await sql`

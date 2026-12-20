@@ -19,10 +19,10 @@ const PROVIDER_USER: JwtPayload = {
   provider_id: 7,
 };
 
-async function buildApp() {
+async function buildApp(user: JwtPayload = PROVIDER_USER) {
   const app = Fastify();
   app.decorate('authenticate', async (request: FastifyRequest) => {
-    request.user = PROVIDER_USER;
+    request.user = user;
   });
   app.decorateRequest('auditLog', async () => {});
   await app.register(patientRoutes);
@@ -42,6 +42,24 @@ beforeEach(() => {
 });
 
 describe('patient route authorization', () => {
+  it('fails closed for a provider whose provider record could not be resolved', async () => {
+    // Without a provider_id the list used to run unscoped, exposing every patient.
+    const app = await buildApp({ ...PROVIDER_USER, provider_id: undefined });
+
+    const res = await app.inject({ method: 'GET', url: '/' });
+
+    expect(res.statusCode).toBe(200);
+    // The panel restriction is a nested sql fragment, so it is its own call.
+    const panelFilters = mockSql.mock.calls.filter(([strings]) =>
+      (strings as TemplateStringsArray).join('').includes('AND p.pcp_provider_id ='),
+    );
+    expect(panelFilters.length).toBeGreaterThan(0);
+    for (const [, ...values] of panelFilters) {
+      expect(values).toEqual([-1]);
+    }
+    await app.close();
+  });
+
   it('applies risk filters to patient list queries', async () => {
     mockSql.mockImplementation((strings: TemplateStringsArray) => {
       const text = strings.join('');

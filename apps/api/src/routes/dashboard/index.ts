@@ -5,6 +5,7 @@
 
 import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
+import { scopedProviderId } from '../../utils/authz.js';
 
 /** Calculate month-over-month trend as a rounded percentage. */
 function calcTrend(current: number, prior: number): number {
@@ -42,7 +43,7 @@ export default async function dashboardRoutes(fastify: FastifyInstance): Promise
   // GET /dashboard — Aggregated dashboard data (pop-health + clinician)
   fastify.get('/', async (request, reply) => {
     const startedAt = process.hrtime.bigint();
-    const providerId = request.user.provider_id;
+    const providerId = scopedProviderId(request);
     const scoped = providerId !== undefined;
 
     // ── Fast path: pre-aggregated stats from mat view + live clinician queries ──

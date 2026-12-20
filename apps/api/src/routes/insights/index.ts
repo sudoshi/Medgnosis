@@ -13,7 +13,7 @@ import {
   getPatientClinicalContext,
   formatContextForPrompt,
 } from '../../services/patientContext.js';
-import { requirePatientAccess } from '../../utils/authz.js';
+import { requirePatientAccess, scopedProviderId } from '../../utils/authz.js';
 
 // ─── System Prompts ─────────────────────────────────────────────────────────
 
@@ -148,7 +148,7 @@ export default async function insightsRoutes(fastify: FastifyInstance): Promise<
       type R = Record<string, unknown>;
 
       // Provider scoping: filter to logged-in provider's panel; admin sees all
-      const providerId = request.user.provider_id;
+      const providerId = scopedProviderId(request);
       const scoped = providerId !== undefined;
 
       // Fetch high-risk patients, schedule count, and critical alerts in parallel

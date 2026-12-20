@@ -16,8 +16,25 @@ interface PatientScopeRow {
   pcp_provider_id: number | null;
 }
 
-export function getActorScope(request: FastifyRequest): ActorScope {
+/**
+ * Matches no patient panel (no pcp_provider_id / Solr provider_id is negative).
+ * Server-side only; never placed in a token or response.
+ */
+export const NO_PANEL_PROVIDER_ID = -1;
+
+/**
+ * Provider whose panel bounds this request, or undefined for population-wide
+ * roles. A provider-role user whose provider could not be resolved at sign-in
+ * must fail closed: an absent provider_id would otherwise read as "see all".
+ */
+export function scopedProviderId(request: FastifyRequest): number | undefined {
   const providerId = request.user.provider_id;
+  if (providerId !== undefined && providerId !== null) return providerId;
+  return request.user.role === 'provider' ? NO_PANEL_PROVIDER_ID : undefined;
+}
+
+export function getActorScope(request: FastifyRequest): ActorScope {
+  const providerId = scopedProviderId(request);
   return {
     providerId,
     scoped: providerId !== undefined,

@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { getSolrClient } from '../../plugins/solr.js';
 import { buildSearchCoreQuery } from '@medgnosis/solr';
+import { scopedProviderId } from '../../utils/authz.js';
 
 export default async function searchRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -23,7 +24,7 @@ export default async function searchRoutes(fastify: FastifyInstance): Promise<vo
     const startedAt = process.hrtime.bigint();
     const solr = getSolrClient();
     let source: 'solr' | 'pg' = 'pg';
-    const providerId = request.user.provider_id;
+    const providerId = scopedProviderId(request);
     const scoped = providerId !== undefined;
 
     let patients: Record<string, unknown>[];

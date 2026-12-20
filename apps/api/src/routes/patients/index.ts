@@ -9,7 +9,7 @@ import { sql } from '@medgnosis/db';
 import { patientSearchSchema, patientCreateSchema } from '@medgnosis/shared';
 import { getSolrClient } from '../../plugins/solr.js';
 import { buildSearchCoreQuery } from '@medgnosis/solr';
-import { requirePatientAccess } from '../../utils/authz.js';
+import { requirePatientAccess, scopedProviderId } from '../../utils/authz.js';
 
 export default async function patientRoutes(fastify: FastifyInstance): Promise<void> {
   // All patient routes require authentication
@@ -33,7 +33,7 @@ export default async function patientRoutes(fastify: FastifyInstance): Promise<v
 
     // Provider scoping: restrict to the logged-in provider's PCP panel.
     // Admin users (no provider_id) see all patients.
-    const providerId = (request as typeof request & { user: { provider_id?: number } }).user.provider_id;
+    const providerId = scopedProviderId(request);
     const scoped = providerId !== undefined;
 
     let patients: Record<string, unknown>[];

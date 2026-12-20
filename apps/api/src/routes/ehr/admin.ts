@@ -21,6 +21,7 @@ import {
   type BulkScheduleSinceMode,
 } from '../../services/ehr/bulkSchedules.js';
 import {
+  findTenantId,
   getLatestCapabilitySnapshot,
   getTenant,
   listClientRegistrations,
@@ -35,6 +36,11 @@ import {
   type ListEhrTenantsFilter,
   type SanitizedEhrClientRegistration,
 } from '../../services/ehr/tenantRegistry.js';
+import {
+  ehrAdminScope,
+  sendTenantNotFound,
+  tenantInScope,
+} from './adminOrgScope.js';
 import {
   BackendServicesError,
   loadBackendServicesConfig,
@@ -233,6 +239,20 @@ interface BulkScheduleBody extends BulkExportBody {
 export default async function ehrAdminRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticate);
   app.addHook('preHandler', app.requireRole(['admin']));
+  // Org-scoped admins may only reach tenants owned by their organization.
+  // Out-of-scope tenants answer 404 so tenant ids in other orgs are not
+  // enumerable; malformed ids fall through to each route's own 400.
+  app.addHook('preHandler', async (request, reply) => {
+    if (reply.sent) return;
+    const scope = ehrAdminScope(request);
+    if (scope.kind === 'global') return;
+    const rawId = (request.params as { id?: unknown } | undefined)?.id;
+    if (typeof rawId !== 'string') return;
+    const tenantId = parseTenantId(rawId);
+    if (tenantId === undefined) return;
+    const tenant = await getTenant(tenantId);
+    if (!tenant || !tenantInScope(scope, tenant)) return sendTenantNotFound(reply);
+  });
 
   app.get<{ Querystring: TenantListQuery }>('/tenants', async (request, reply) => {
     const parsedFilter = parseTenantListFilter(request.query);
@@ -243,7 +263,11 @@ export default async function ehrAdminRoutes(app: FastifyInstance): Promise<void
       });
     }
 
-    const tenants = await listTenants(parsedFilter.filter);
+    const scope = ehrAdminScope(request);
+    const filter = scope.kind === 'org'
+      ? { ...parsedFilter.filter, orgId: scope.orgId }
+      : parsedFilter.filter;
+    const tenants = await listTenants(filter);
     return reply.send({
       success: true,
       data: {
@@ -262,7 +286,10 @@ export default async function ehrAdminRoutes(app: FastifyInstance): Promise<void
       });
     }
 
-    const result = await applyEhrOnboardingRegistration(parsed.input);
+    const scoped = await scopeUpsertToActorOrg(request, reply, parsed.input);
+    if (!scoped) return reply;
+
+    const result = await applyEhrOnboardingRegistration(scoped);
     await request.auditLog('ehr_tenant_upsert', 'ehr_tenant', String(result.tenant.id), {
       tenantId: result.tenant.id,
       orgId: result.tenant.orgId,
@@ -1179,6 +1206,54 @@ async function sendTenantSyncStatus(
       syncStatus,
     },
   });
+}
+
+/**
+ * Pins an org-scoped admin's upsert to their own organization and refuses to
+ * let it overwrite a tenant owned elsewhere — either by explicit id or via the
+ * (vendor, environment, fhirBaseUrl) natural-key match upsertTenant performs.
+ */
+async function scopeUpsertToActorOrg(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  input: EhrOnboardingRegistrationInput,
+): Promise<EhrOnboardingRegistrationInput | undefined> {
+  const scope = ehrAdminScope(request);
+  if (scope.kind === 'global') return input;
+
+  const requestedOrgId = input.tenant.orgId;
+  if (requestedOrgId !== undefined && requestedOrgId !== null && requestedOrgId !== scope.orgId) {
+    await reply.status(403).send({
+      success: false,
+      error: {
+        code: 'ADMIN_ORG_SCOPE_MISMATCH',
+        message: 'Admins may only register EHR tenants for their own organization',
+      },
+    });
+    return undefined;
+  }
+
+  const { vendor, environment, fhirBaseUrl } = input.tenant;
+  const existingId = input.tenant.id ?? await findTenantId(vendor, environment, fhirBaseUrl);
+  if (existingId) {
+    const existing = await getTenant(existingId);
+    if (!existing || !tenantInScope(scope, existing)) {
+      if (input.tenant.id !== undefined) {
+        await sendTenantNotFound(reply);
+      } else {
+        await reply.status(409).send({
+          success: false,
+          error: {
+            code: 'EHR_TENANT_CONFLICT',
+            message: 'An EHR tenant with this vendor, environment, and FHIR base URL already exists',
+          },
+        });
+      }
+      return undefined;
+    }
+  }
+
+  return { ...input, tenant: { ...input.tenant, orgId: scope.orgId } };
 }
 
 function parseUpsertTenantBody(

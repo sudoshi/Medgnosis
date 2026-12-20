@@ -98,6 +98,8 @@ export function assertTenantPolicy(input: CreateEhrTenantInput): TenantPolicyFin
 }
 
 export interface ListEhrTenantsFilter {
+  /** Restrict to one organization's tenants (org-scoped admins). */
+  orgId?: number;
   vendor?: EhrVendor;
   environment?: EhrEnvironment;
   status?: string;
@@ -351,7 +353,7 @@ export async function upsertTenant(input: UpsertEhrTenantInput): Promise<EhrTena
   return createTenant(input);
 }
 
-async function findTenantId(
+export async function findTenantId(
   vendor: EhrVendor,
   environment: EhrEnvironment,
   fhirBaseUrl: string,
@@ -372,6 +374,7 @@ export async function listTenants(filter: ListEhrTenantsFilter = {}): Promise<Eh
   const vendor = filter.vendor ?? null;
   const environment = filter.environment ?? null;
   const status = filter.status ?? null;
+  const orgId = filter.orgId ?? null;
 
   const rows = await sql<EhrTenantRow[]>`
     SELECT id, org_id, vendor, name, environment, fhir_base_url, smart_config_url,
@@ -381,6 +384,7 @@ export async function listTenants(filter: ListEhrTenantsFilter = {}): Promise<Eh
     WHERE (${vendor}::text IS NULL OR vendor = ${vendor}::text)
       AND (${environment}::text IS NULL OR environment = ${environment}::text)
       AND (${status}::text IS NULL OR status = ${status}::text)
+      AND (${orgId}::bigint IS NULL OR org_id = ${orgId}::bigint)
     ORDER BY name ASC, id ASC
   `;
   return rows.map(mapTenant);
