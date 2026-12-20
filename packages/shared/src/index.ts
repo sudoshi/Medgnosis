@@ -13,6 +13,7 @@ export type * from './types/fhir.js';
 export type * from './types/api.js';
 export type * from './types/bundle.js';
 export type * from './types/encounter-note.js';
+export type * from './types/cockpit.js';
 
 // Constants
 export {
