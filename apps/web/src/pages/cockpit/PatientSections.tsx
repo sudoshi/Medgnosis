@@ -9,7 +9,7 @@
 //   7. pt-context    — Longitudinal Vitals, Extracted Progress Notes, Docs & Encounters
 // =============================================================================
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -107,8 +107,36 @@ export function PatientOverviewSection({
     togglePatientCondition,
     stagePatientBundle,
     setDrawerOpen,
+    autoHoverMorph,
+    compareAllLocked,
   } = useCockpitStore();
   const toast = useToast();
+
+  const [hoveredPanel, setHoveredPanel] = useState<string | null>(null);
+  const [pinnedPanels, setPinnedPanels] = useState<Record<string, boolean>>({});
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    };
+  }, []);
+
+  const handlePanelEnter = (key: string) => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    setHoveredPanel(key);
+  };
+
+  const handlePanelLeave = (key: string) => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    leaveTimerRef.current = setTimeout(() => {
+      setHoveredPanel((cur) => (cur === key ? null : cur));
+    }, 120);
+  };
+
+  const toggleOverviewPin = (key: string) => {
+    setPinnedPanels((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const mem = patientMemory[patientId] ?? {
     activeInterventions: [],
@@ -180,7 +208,7 @@ export function PatientOverviewSection({
             <div>
               <h2 className="text-sm font-bold text-bright">Organ-System Trajectory Matrix</h2>
               <p className="text-[11px] text-dim">
-                Hover any panel or condition to trace causal biomarkers · Click any organ card to open full hover-morphing workbench
+                Hover any organ card to auto-graph normalized Z-score trajectories · Click card to open full 2×2 workbench
               </p>
             </div>
             <button
@@ -197,10 +225,20 @@ export function PatientOverviewSection({
             {cockpit.organPanels.map((panel) => {
               const anyLit = panel.analytes.some((a) => trace.analytes.has(a.key));
               const abnCount = panel.analytes.filter((a) => a.status !== 'normal').length;
+              const isPinned = Boolean(pinnedPanels[panel.key]);
+              const isMorphed =
+                compareAllLocked ||
+                isPinned ||
+                (autoHoverMorph && hoveredPanel === panel.key);
+
               return (
-                <div
+                <article
                   key={panel.key}
+                  data-organ-panel={panel.key}
+                  data-morphed={String(isMorphed)}
                   data-evidence-lit={litAttr(anyLit, trace.tone)}
+                  onMouseEnter={() => handlePanelEnter(panel.key)}
+                  onMouseLeave={() => handlePanelLeave(panel.key)}
                   onClick={() => setPatientSection('pt-labs')}
                   role="button"
                   tabIndex={0}
@@ -210,64 +248,92 @@ export function PatientOverviewSection({
                       setPatientSection('pt-labs');
                     }
                   }}
-                  className="neo-surface p-3 space-y-2.5 cursor-pointer hover:border-info/50 text-left"
+                  className="neo-surface p-3 flex flex-col gap-2.5 cursor-pointer hover:border-info/50 text-left"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className={`beacon ${panel.severity}`} aria-hidden="true" />
                         <h3 className="text-xs font-bold text-bright truncate">{panel.title}</h3>
+                        <span className={`sig-chip ${isMorphed ? 'info' : abnCount > 0 ? panel.severity : 'optimal'}`}>
+                          {isMorphed ? 'Z-SCORE GRAPH' : abnCount > 0 ? `${abnCount} ABN` : 'STABLE'}
+                        </span>
                       </div>
                       <p className="text-[10.5px] text-dim truncate mt-0.5">{panel.headline}</p>
                     </div>
-                    <span className={`sig-chip ${abnCount > 0 ? panel.severity : 'optimal'}`}>
-                      {abnCount > 0 ? `${abnCount} ABN` : 'STABLE'}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleOverviewPin(panel.key);
+                      }}
+                      className={`neo-btn px-2 py-0.5 text-[10px] flex-shrink-0 ${isPinned ? 'is-active' : ''}`}
+                      title={isPinned ? 'Unpin graph' : 'Pin aggregated graph'}
+                      aria-label={`${isPinned ? 'Unpin' : 'Pin'} ${panel.title} graph`}
+                    >
+                      {isPinned ? <PinOff size={10} /> : <Pin size={10} />}
+                      <span>{isPinned ? 'Pinned' : 'Pin'}</span>
+                    </button>
                   </div>
 
-                  {/* Top 3 Analytes with Micro-Sparklines */}
-                  <div className="space-y-1">
-                    {panel.analytes.slice(0, 3).map((a) => {
-                      const isLit = trace.analytes.has(a.key);
-                      const proj = hasSim ? simulation?.projectedAnalytes[a.key] ?? null : null;
-                      return (
-                        <div
-                          key={a.key}
-                          data-evidence-lit={litAttr(isLit, trace.tone)}
-                          className="neo-well px-2 py-1 flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0 flex items-center gap-1.5">
-                            <span className="text-[11px] font-semibold text-bright">{a.shortName}</span>
-                            <span
-                              className={`font-data text-[11px] font-bold tabular-nums ${
-                                a.status.includes('critical')
-                                  ? 'text-crimson'
-                                  : a.status !== 'normal'
-                                    ? 'text-amber'
-                                    : 'text-bright'
-                              }`}
+                  {/* Stable-height Hover-Morphing Stage: Sparklines ↔ Aggregated Z-Score Graph */}
+                  <div className="min-h-[176px] flex flex-col justify-center">
+                    {isMorphed ? (
+                      <div className="neo-well-deep p-2">
+                        <AggregatedOrganChartSVG
+                          panel={panel}
+                          projectedAnalytes={simulation?.projectedAnalytes}
+                          hasSim={hasSim}
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {panel.analytes.slice(0, 4).map((a) => {
+                          const isLit = trace.analytes.has(a.key);
+                          const proj = hasSim ? simulation?.projectedAnalytes[a.key] ?? null : null;
+                          return (
+                            <div
+                              key={a.key}
+                              data-evidence-lit={litAttr(isLit, trace.tone)}
+                              className="neo-well px-2 py-1 flex items-center justify-between gap-2"
                             >
-                              {formatAnalyteValue(a.key, a.latestValue)}
-                            </span>
-                            <span className="text-[9.5px] text-ghost">{a.unit}</span>
-                          </div>
-                          <MicroSparklineSVG analyte={a} projectedValue={proj} hasSim={hasSim} />
-                        </div>
-                      );
-                    })}
+                              <div className="min-w-0 flex items-center gap-1.5">
+                                <span className="text-[11px] font-semibold text-bright">{a.shortName}</span>
+                                <span
+                                  className={`font-data text-[11px] font-bold tabular-nums ${
+                                    a.status.includes('critical')
+                                      ? 'text-crimson'
+                                      : a.status !== 'normal'
+                                        ? 'text-amber'
+                                        : 'text-bright'
+                                  }`}
+                                >
+                                  {formatAnalyteValue(a.key, a.latestValue)}
+                                </span>
+                                <span className="text-[9.5px] text-ghost">{a.unit}</span>
+                              </div>
+                              <MicroSparklineSVG analyte={a} projectedValue={proj} hasSim={hasSim} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Derived Clinical Indices */}
-                  {panel.derivedBadges.length > 0 && (
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                  {/* Derived Clinical Indices + Hover Cue */}
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       {panel.derivedBadges.slice(0, 3).map((b) => (
                         <span key={b.label} className={`sig-chip ${b.tone}`}>
                           {b.label}: {b.value}
                         </span>
                       ))}
                     </div>
-                  )}
-                </div>
+                    <span className="text-[9.5px] font-data text-ghost uppercase">
+                      {isMorphed ? 'Click → Full Workbench' : autoHoverMorph ? 'Hover → Graph' : 'Pin → Graph'}
+                    </span>
+                  </div>
+                </article>
               );
             })}
           </div>
@@ -694,6 +760,25 @@ export function PatientLabsSection({
   const [viewMode, setViewMode] = useState<'workbench' | 'flowsheet'>('workbench');
   const [hoveredPanel, setHoveredPanel] = useState<string | null>(null);
   const [pinnedPanels, setPinnedPanels] = useState<Record<string, boolean>>({});
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    };
+  }, []);
+
+  const handlePanelEnter = (key: string) => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    setHoveredPanel(key);
+  };
+
+  const handlePanelLeave = (key: string) => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    leaveTimerRef.current = setTimeout(() => {
+      setHoveredPanel((cur) => (cur === key ? null : cur));
+    }, 120);
+  };
 
   const mem = patientMemory[patientId];
   const hasSim = Boolean(simulation && mem && mem.activeInterventions.length > 0);
@@ -782,8 +867,8 @@ export function PatientLabsSection({
                 data-organ-panel={panel.key}
                 data-morphed={String(isMorphed)}
                 data-evidence-lit={litAttr(panelLit, trace.tone)}
-                onMouseEnter={() => setHoveredPanel(panel.key)}
-                onMouseLeave={() => setHoveredPanel((cur) => (cur === panel.key ? null : cur))}
+                onMouseEnter={() => handlePanelEnter(panel.key)}
+                onMouseLeave={() => handlePanelLeave(panel.key)}
                 className="neo-surface p-3.5 flex flex-col gap-3"
               >
                 {/* Organ Header */}
@@ -821,7 +906,8 @@ export function PatientLabsSection({
                   </div>
                 )}
 
-                {/* Hover-Morphing Viewport: Aggregated Normalized Z_ref Chart OR Micro-Sparkline Rows */}
+                {/* Hover-Morphing Viewport: Stable min-height prevents cursor-leave flicker */}
+                <div className="min-h-[250px] flex flex-col justify-center">
                 {isMorphed ? (
                   <div className="neo-well-deep p-2.5 space-y-2">
                     <AggregatedOrganChartSVG
@@ -901,6 +987,7 @@ export function PatientLabsSection({
                     })}
                   </div>
                 )}
+                </div>
 
                 {/* Ranked Differentials with Causal Analyte Tracing */}
                 {panel.differentials.length > 0 && (
@@ -1516,10 +1603,31 @@ export function PatientContextSection({
   simulation,
 }: PatientSectionCommonProps) {
   const patientId = cockpit.patient.id;
-  const { patientMemory } = useCockpitStore();
+  const { patientMemory, autoHoverMorph, compareAllLocked } = useCockpitStore();
   const [subTab, setSubTab] = useState<'summary' | 'documents' | 'encounters'>('summary');
+  const [vitalsHovered, setVitalsHovered] = useState(false);
+  const [vitalsPinned, setVitalsPinned] = useState(false);
+  const vitalsLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mem = patientMemory[patientId];
   const hasSim = Boolean(simulation && mem && mem.activeInterventions.length > 0);
+  const showVitalsGraph =
+    compareAllLocked || vitalsPinned || (autoHoverMorph && vitalsHovered);
+
+  useEffect(() => {
+    return () => {
+      if (vitalsLeaveTimerRef.current) clearTimeout(vitalsLeaveTimerRef.current);
+    };
+  }, []);
+
+  const handleVitalsEnter = () => {
+    if (vitalsLeaveTimerRef.current) clearTimeout(vitalsLeaveTimerRef.current);
+    setVitalsHovered(true);
+  };
+
+  const handleVitalsLeave = () => {
+    if (vitalsLeaveTimerRef.current) clearTimeout(vitalsLeaveTimerRef.current);
+    vitalsLeaveTimerRef.current = setTimeout(() => setVitalsHovered(false), 120);
+  };
 
   return (
     <div className="space-y-4">
@@ -1567,27 +1675,95 @@ export function PatientContextSection({
 
       {subTab === 'summary' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <section className="xl:col-span-6 neo-surface p-4 space-y-3">
-            <div className="flex items-center justify-between">
+          <section
+            data-vitals-morph-card="true"
+            data-morphed={String(showVitalsGraph)}
+            onMouseEnter={handleVitalsEnter}
+            onMouseLeave={handleVitalsLeave}
+            className="xl:col-span-6 neo-surface p-4 flex flex-col gap-3"
+          >
+            <div className="flex items-start justify-between gap-2 flex-wrap">
               <div>
                 <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
-                  Longitudinal Hemodynamics &amp; Anthropometrics
+                  Longitudinal Hemodynamics &amp; Anthropometrics · Hover Card for Graph
                 </div>
                 <h3 className="text-sm font-bold text-bright">
-                  BP, Weight &amp; BMI Trajectory (Full 4-Digit Years)
+                  BP, Weight &amp; BMI History (Full 4-Digit Years)
                 </h3>
               </div>
-              {cockpit.vitals.homeSbp && (
-                <span className="sig-chip caution font-data">
-                  Home BP {cockpit.vitals.homeSbp}/{cockpit.vitals.homeDbp}
-                </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {cockpit.vitals.homeSbp && (
+                  <span className="sig-chip caution font-data">
+                    Home BP {cockpit.vitals.homeSbp}/{cockpit.vitals.homeDbp}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setVitalsPinned((p) => !p)}
+                  className={`neo-btn px-2.5 py-1 text-[10.5px] ${vitalsPinned ? 'is-active' : ''}`}
+                  aria-label={vitalsPinned ? 'Unpin longitudinal vitals graph' : 'Pin longitudinal vitals graph'}
+                >
+                  {vitalsPinned ? <PinOff size={11} /> : <Pin size={11} />}
+                  <span>{vitalsPinned ? 'Pinned' : 'Pin Graph'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-[240px] flex flex-col justify-center">
+              {showVitalsGraph || cockpit.vitals.history.length === 0 ? (
+                <div className="neo-well-deep p-2.5">
+                  <LongitudinalVitalsChartSVG
+                    history={cockpit.vitals.history}
+                    projectedVitals={simulation?.projectedVitals}
+                    hasSim={hasSim}
+                  />
+                </div>
+              ) : (
+                <div className="neo-well overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-edge/30 text-[10px] uppercase tracking-wider text-dim">
+                        <th className="py-2 px-3 text-left font-bold">Date (Year)</th>
+                        <th className="py-2 px-3 text-left font-bold">Clinic BP</th>
+                        <th className="py-2 px-3 text-left font-bold">Weight</th>
+                        <th className="py-2 px-3 text-left font-bold">BMI</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-edge/20 font-data tabular-nums">
+                      {cockpit.vitals.history.map((pt, idx) => (
+                        <tr key={`${pt.date}-${idx}`} className="hover:bg-s2/40">
+                          <td className="py-2 px-3 font-semibold text-bright">{pt.label}</td>
+                          <td
+                            className={`py-2 px-3 font-bold ${
+                              (pt.sbp ?? 0) >= 140 ? 'text-crimson' : 'text-bright'
+                            }`}
+                          >
+                            {pt.sbp != null && pt.dbp != null ? `${pt.sbp}/${pt.dbp} mmHg` : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-dim">
+                            {pt.weightKg != null ? `${pt.weightKg.toFixed(1)} kg` : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-dim">
+                            {pt.bmi != null ? `${pt.bmi.toFixed(1)} kg/m²` : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
-            <LongitudinalVitalsChartSVG
-              history={cockpit.vitals.history}
-              projectedVitals={simulation?.projectedVitals}
-              hasSim={hasSim}
-            />
+
+            <div className="flex items-center justify-between text-[10px] font-data text-ghost pt-1 border-t border-edge/20">
+              <span>
+                {showVitalsGraph
+                  ? 'LONGITUDINAL VITALS GRAPH ACTIVE'
+                  : autoHoverMorph
+                    ? 'HOVER ANYWHERE ON CARD → LONGITUDINAL VITALS GRAPH'
+                    : 'CLICK PIN GRAPH TO VIEW LONGITUDINAL TRAJECTORY'}
+              </span>
+              <span className="text-info">{cockpit.vitals.history.length} Visits</span>
+            </div>
           </section>
 
           <section className="xl:col-span-6 neo-surface p-4 space-y-3">

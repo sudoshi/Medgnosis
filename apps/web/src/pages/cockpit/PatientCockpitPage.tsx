@@ -6,7 +6,7 @@
 // slide-over, and clinician-first EHR Staging Dock & To-Do Drawer.
 // =============================================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
@@ -61,6 +61,7 @@ export function PatientCockpitPage() {
     setActivePatient,
     updateBadges,
     patientMemory,
+    autoHoverMorph,
   } = useCockpitStore();
 
   const { data, isLoading, isError, refetch } = usePatientCockpit(patientId);
@@ -72,7 +73,24 @@ export function PatientCockpitPage() {
   const [simulation, setSimulation] = useState<CockpitSimulationResult | null>(null);
   const [aiSynthesis, setAiSynthesis] = useState<CockpitAiSynthesisResponse | null>(null);
   const [vitalsPopoverOpen, setVitalsPopoverOpen] = useState(false);
+  const vitalsCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [trace, setTrace] = useState<CausalTraceState>(EMPTY_TRACE);
+
+  useEffect(() => {
+    return () => {
+      if (vitalsCloseTimerRef.current) clearTimeout(vitalsCloseTimerRef.current);
+    };
+  }, []);
+
+  const handleVitalsStripEnter = () => {
+    if (vitalsCloseTimerRef.current) clearTimeout(vitalsCloseTimerRef.current);
+    if (autoHoverMorph) setVitalsPopoverOpen(true);
+  };
+
+  const handleVitalsStripLeave = () => {
+    if (vitalsCloseTimerRef.current) clearTimeout(vitalsCloseTimerRef.current);
+    vitalsCloseTimerRef.current = setTimeout(() => setVitalsPopoverOpen(false), 140);
+  };
 
   const cockpit = data?.data;
   const resolvedId = cockpit?.patient.id ?? patientId ?? '';
@@ -346,11 +364,11 @@ export function PatientCockpitPage() {
 
         {/* Bottom Telemetry Row: Always-On Hover Vitals Well + Active Meds w/ Toxicity */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 pt-2 border-t border-edge/25">
-          {/* Vitals Well with Always-On Hover Longitudinal Chart Popover */}
+          {/* Vitals Well with Always-On Hover Longitudinal Chart Popover (Zero Dead Gap) */}
           <div
             className="lg:col-span-5 relative"
-            onMouseEnter={() => setVitalsPopoverOpen(true)}
-            onMouseLeave={() => setVitalsPopoverOpen(false)}
+            onMouseEnter={handleVitalsStripEnter}
+            onMouseLeave={handleVitalsStripLeave}
           >
             <div
               role="button"
@@ -394,32 +412,34 @@ export function PatientCockpitPage() {
                 )}
               </div>
               <span className="text-[10px] font-semibold text-info">
-                Hover 4Y Vitals ▾
+                {autoHoverMorph ? 'Hover 4Y Vitals ▾' : 'Click 4Y Vitals ▾'}
               </span>
             </div>
 
             {vitalsPopoverOpen && (
-              <div className="absolute left-0 right-0 top-full mt-2 z-40 neo-surface p-3 shadow-2xl border-info/40 min-w-[340px]">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-info">
-                    Longitudinal Vitals Telemetry (BP · Weight · BMI)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVitalsPopoverOpen(false);
-                      setPatientSection('pt-context');
-                    }}
-                    className="text-[10px] text-dim hover:text-bright"
-                  >
-                    Full Context →
-                  </button>
+              <div className="absolute left-0 right-0 top-full pt-2 z-40 min-w-[340px]">
+                <div className="neo-surface p-3 shadow-2xl border-info/40">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-info">
+                      Longitudinal Vitals Telemetry (BP · Weight · BMI)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVitalsPopoverOpen(false);
+                        setPatientSection('pt-context');
+                      }}
+                      className="text-[10px] text-dim hover:text-bright"
+                    >
+                      Full Context →
+                    </button>
+                  </div>
+                  <LongitudinalVitalsChartSVG
+                    history={cockpit.vitals.history}
+                    projectedVitals={simulation?.projectedVitals}
+                    hasSim={hasSim}
+                  />
                 </div>
-                <LongitudinalVitalsChartSVG
-                  history={cockpit.vitals.history}
-                  projectedVitals={simulation?.projectedVitals}
-                  hasSim={hasSim}
-                />
               </div>
             )}
           </div>
