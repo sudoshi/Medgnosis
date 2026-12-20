@@ -425,7 +425,7 @@ export function FlowsheetGrid({ patientId, onTrend, rightSlot }: FlowsheetGridPr
         {showBandsNav && (
           <nav
             aria-label="Flowsheet clinical bands"
-            className="hidden lg:flex flex-col gap-1 w-[166px] flex-shrink-0 neo-surface p-2 max-h-[calc(100vh-370px)] min-h-[280px] overflow-y-auto scrollbar-thin"
+            className="hidden lg:flex flex-col gap-1 w-[166px] flex-shrink-0 neo-surface p-2 max-h-[calc(100vh-265px)] min-h-[300px] overflow-y-auto scrollbar-thin"
           >
             <div className="px-1.5 pb-1 text-[9px] font-extrabold uppercase tracking-[0.09em] text-info border-b border-edge/25">
               Clinical Bands
@@ -471,7 +471,7 @@ export function FlowsheetGrid({ patientId, onTrend, rightSlot }: FlowsheetGridPr
           tabIndex={0}
           onKeyDown={handleGridKeyDown}
           aria-label="Clinical review flowsheet matrix"
-          className="flex-1 min-w-0 neo-surface p-0 overflow-auto max-h-[calc(100vh-370px)] min-h-[280px] scrollbar-thin focus:outline-none focus-visible:ring-1 focus-visible:ring-info"
+          className="flex-1 min-w-0 neo-surface p-0 overflow-auto max-h-[calc(100vh-265px)] min-h-[300px] scrollbar-thin focus:outline-none focus-visible:ring-1 focus-visible:ring-info"
         >
           <table className="table-fixed w-max border-separate border-spacing-0 text-[11px]">
             <colgroup>

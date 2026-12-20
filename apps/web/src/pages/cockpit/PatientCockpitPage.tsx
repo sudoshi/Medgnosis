@@ -6,12 +6,15 @@
 // slide-over, and clinician-first EHR Staging Dock & To-Do Drawer.
 // =============================================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   ArrowLeft,
   BrainCircuit,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCopy,
   FileText,
   NotebookPen,
@@ -21,10 +24,10 @@ import {
 } from 'lucide-react';
 import type {
   CockpitAiSynthesisResponse,
+  CockpitPanelCommandResponse,
   CockpitSimulationResult,
 } from '@medgnosis/shared';
 import {
-  useCockpitArchetypes,
   usePatientCockpit,
   useSimulatePatient,
   useSynthesizePatient,
@@ -65,10 +68,26 @@ export function PatientCockpitPage() {
   } = useCockpitStore();
 
   const { data, isLoading, isError, refetch } = usePatientCockpit(patientId);
-  const archetypesQuery = useCockpitArchetypes();
+  const queryClient = useQueryClient();
   const simMut = useSimulatePatient();
   const synthMut = useSynthesizePatient();
   const toast = useToast();
+
+  // Read cached Panel Command queue for zero-latency Prev / Next huddle stepping
+  const { prevPatient, nextPatient } = useMemo(() => {
+    const cached = queryClient.getQueriesData<{ data?: CockpitPanelCommandResponse }>({
+      queryKey: ['cockpit', 'panel'],
+    });
+    const panelData = cached.find(([, v]) => v?.data?.leverageNodes?.length)?.[1]?.data;
+    const nodes = panelData?.leverageNodes ?? [];
+    if (nodes.length < 2 || !patientId) return { prevPatient: null, nextPatient: null };
+    const idx = nodes.findIndex((n) => String(n.patientId) === String(patientId));
+    if (idx === -1) return { prevPatient: null, nextPatient: null };
+    return {
+      prevPatient: idx > 0 ? nodes[idx - 1] : null,
+      nextPatient: idx < nodes.length - 1 ? nodes[idx + 1] : null,
+    };
+  }, [queryClient, patientId]);
 
   const [simulation, setSimulation] = useState<CockpitSimulationResult | null>(null);
   const [aiSynthesis, setAiSynthesis] = useState<CockpitAiSynthesisResponse | null>(null);
@@ -232,13 +251,20 @@ export function PatientCockpitPage() {
   }
 
   const hasSim = Boolean(simulation && mem && mem.activeInterventions.length > 0);
-  const archetypes = archetypesQuery.data?.data ?? [];
+  const isOverview = patientSection === 'pt-overview';
   const levTone =
     cockpit.leverage.score >= 85
       ? 'critical'
       : cockpit.leverage.score >= 65
         ? 'caution'
         : 'info';
+
+  // Prioritize toxicity-flagged medications first so compact header always surfaces hazards
+  const headerMeds = [...cockpit.medications].sort((a, b) => {
+    const aScore = a.toxicityBadge ? 2 : a.source === 'medgemma_extracted' ? 1 : 0;
+    const bScore = b.toxicityBadge ? 2 : b.source === 'medgemma_extracted' ? 1 : 0;
+    return bScore - aScore;
+  });
 
   const sectionProps = {
     cockpit,
@@ -250,155 +276,135 @@ export function PatientCockpitPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-full gap-4 pb-2">
-      {/* ── Persistent Patient Telemetry Strip ───────────────────────────── */}
-      <header className="neo-surface p-3.5 space-y-3">
-        {/* Top Row: Navigation + Identity + Quick Actions */}
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-start gap-3 min-w-0 flex-wrap">
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="neo-btn mt-0.5"
-              title="Return to Tier 1 Panel Command (P)"
-            >
-              <ArrowLeft size={12} aria-hidden="true" />
-              <span>Panel</span>
-              <span className="neo-kbd">P</span>
-            </button>
+    <div className="flex flex-col min-h-full gap-3 pb-2">
+      {/* ── Patient Header: Compact Single-Band on Synthesis, 44px Context Bar on Sub-Views ── */}
+      {isOverview ? (
+        <header className="neo-surface px-3.5 py-2.5 space-y-2">
+          {/* Row 1: Nav + Queue Steppers + Identity + Quick Actions */}
+          <div className="flex items-center justify-between gap-2.5 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="neo-btn py-1 px-2"
+                title="Return to Tier 1 Panel Command (P)"
+              >
+                <ArrowLeft size={11} aria-hidden="true" />
+                <span>Panel</span>
+                <span className="neo-kbd">P</span>
+              </button>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg font-extrabold tracking-tight text-bright leading-tight">
-                  {cockpit.patient.name}
-                </h1>
-                <span className={`sig-chip ${levTone} font-data tabular-nums`}>
-                  LEV {cockpit.leverage.score}
+              {(prevPatient || nextPatient) && (
+                <div className="inline-flex items-center gap-0.5" role="group" aria-label="Panel queue navigation">
+                  <button
+                    type="button"
+                    disabled={!prevPatient}
+                    onClick={() => prevPatient && navigate(`/patients/${prevPatient.patientId}`)}
+                    className="neo-btn p-1 disabled:opacity-35"
+                    title={prevPatient ? `Previous: ${prevPatient.name}` : 'Start of queue'}
+                    aria-label="Previous patient in queue"
+                  >
+                    <ChevronLeft size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!nextPatient}
+                    onClick={() => nextPatient && navigate(`/patients/${nextPatient.patientId}`)}
+                    className="neo-btn p-1 disabled:opacity-35"
+                    title={nextPatient ? `Next: ${nextPatient.name}` : 'End of queue'}
+                    aria-label="Next patient in queue"
+                  >
+                    <ChevronRight size={12} />
+                  </button>
+                </div>
+              )}
+
+              <h1 className="text-base font-extrabold tracking-tight text-bright leading-none whitespace-nowrap">
+                {cockpit.patient.name}
+              </h1>
+              <span
+                className="font-data text-[11px] text-dim whitespace-nowrap"
+                title={`DOB ${cockpit.patient.dob} · MRN ${cockpit.patient.mrn}`}
+              >
+                {cockpit.patient.age}
+                {cockpit.patient.sex}
+              </span>
+              <span className={`sig-chip ${levTone} font-data tabular-nums`}>
+                LEV {cockpit.leverage.score}
+              </span>
+              <span className="sig-chip info">{cockpit.patient.ckmStage}</span>
+              {cockpit.patient.subflags.slice(0, 1).map((flag) => (
+                <span key={flag.label} className={`sig-chip ${flag.tone}`}>
+                  {flag.label}
                 </span>
-                <span className="sig-chip info">{cockpit.patient.ckmStage}</span>
-                {cockpit.patient.subflags.slice(0, 3).map((flag) => (
-                  <span key={flag.label} className={`sig-chip ${flag.tone}`}>
-                    {flag.label}
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center gap-2 flex-wrap text-[11px] text-dim mt-1 font-data">
-                <span>
-                  {cockpit.patient.age}
-                  {cockpit.patient.sex} · DOB {cockpit.patient.dob}
-                </span>
-                <span className="text-ghost">·</span>
-                <span>MRN {cockpit.patient.mrn}</span>
-                <span className="text-ghost">·</span>
-                <span className="text-info font-semibold">{cockpit.patient.visitLabel}</span>
-                <span className="text-ghost">·</span>
-                <span className="inline-flex items-center gap-1 text-emerald">
-                  <ShieldCheck size={11} aria-hidden="true" />
-                  Layer 4 Verified ({cockpit.verification.checksRun} rules ·{' '}
-                  {cockpit.engineLatencyMs.toFixed(0)}ms)
-                </span>
-              </div>
+              ))}
+              <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-data text-emerald whitespace-nowrap">
+                <ShieldCheck size={11} aria-hidden="true" />
+                Layer 4 Verified ({cockpit.verification.checksRun} · {cockpit.engineLatencyMs.toFixed(0)}ms)
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <button
+                type="button"
+                onClick={handleRunSynthesis}
+                disabled={synthMut.isPending}
+                className={`neo-btn py-1 px-2.5 ${aiSynthesis ? 'neo-btn-optimal' : ''}`}
+                title="Run grounded MedGemma synthesis with Layer 4 deterministic verification"
+              >
+                <BrainCircuit size={12} className="text-emerald" aria-hidden="true" />
+                <span>{synthMut.isPending ? 'Synthesizing…' : 'MedGemma Synth'}</span>
+              </button>
+
+              <Link
+                to={`/patients/${cockpit.patient.id}/supernote`}
+                className="neo-btn py-1 px-2.5"
+                title="Open self-assembling SuperNote"
+              >
+                <FileText size={12} className="text-teal" aria-hidden="true" />
+                <span>SuperNote</span>
+              </Link>
+
+              <Link
+                to={`/patients/${cockpit.patient.id}/encounter-note`}
+                className="neo-btn py-1 px-2.5"
+                title="Open Encounter Note"
+              >
+                <NotebookPen size={12} aria-hidden="true" />
+                <span>Note</span>
+              </Link>
             </div>
           </div>
 
-          {/* Right Controls: Curated Archetype Switcher + Synthesis & Note Shortcuts */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {archetypes.length > 0 && (
-              <label className="inline-flex items-center gap-1.5 neo-well px-2.5 py-1 text-[11px] text-dim">
-                <span className="sr-only">Switch curated archetype patient</span>
-                <Users size={11} className="text-info" aria-hidden="true" />
-                <select
-                  aria-label="Switch patient case"
-                  value={
-                    archetypes.some((a) => a.patientId === cockpit.patient.id)
-                      ? cockpit.patient.id
-                      : ''
-                  }
-                  onChange={(e) => {
-                    if (e.target.value) navigate(`/patients/${e.target.value}`);
-                  }}
-                  className="bg-transparent text-bright text-[11px] font-semibold focus:outline-none cursor-pointer"
-                >
-                  {!archetypes.some((a) => a.patientId === cockpit.patient.id) && (
-                    <option value="">Jump to Archetype…</option>
-                  )}
-                  {archetypes.map((a) => (
-                    <option key={a.patientId} value={a.patientId} className="bg-s1 text-bright">
-                      {a.name} ({a.sex})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            <button
-              type="button"
-              onClick={handleRunSynthesis}
-              disabled={synthMut.isPending}
-              className={`neo-btn ${aiSynthesis ? 'neo-btn-optimal' : ''}`}
-              title="Run grounded MedGemma synthesis with Layer 4 deterministic verification"
-            >
-              <BrainCircuit size={12} className="text-emerald" aria-hidden="true" />
-              <span>{synthMut.isPending ? 'Synthesizing…' : 'MedGemma Synth'}</span>
-            </button>
-
-            <Link
-              to={`/patients/${cockpit.patient.id}/supernote`}
-              className="neo-btn"
-              title="Open self-assembling SuperNote"
-            >
-              <FileText size={12} className="text-teal" aria-hidden="true" />
-              <span>SuperNote</span>
-            </Link>
-
-            <Link
-              to={`/patients/${cockpit.patient.id}/encounter-note`}
-              className="neo-btn"
-              title="Open Encounter Note"
-            >
-              <NotebookPen size={12} aria-hidden="true" />
-              <span>Note</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Bottom Telemetry Row: Always-On Hover Vitals Well + Active Meds w/ Toxicity */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 pt-2 border-t border-edge/25">
-          {/* Vitals Well with Always-On Hover Longitudinal Chart Popover (Zero Dead Gap) */}
-          <div
-            className="lg:col-span-5 relative"
-            onMouseEnter={handleVitalsStripEnter}
-            onMouseLeave={handleVitalsStripLeave}
-          >
+          {/* Row 2: Single-Line Hoverable Vitals Well + Max-3 Compact High-Signal Meds */}
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-edge/20 flex-wrap">
             <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setVitalsPopoverOpen((v) => !v)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setVitalsPopoverOpen((v) => !v);
-                }
-              }}
-              aria-expanded={vitalsPopoverOpen}
-              className="neo-well px-3 py-2 flex items-center justify-between gap-2 flex-wrap cursor-pointer hover:border-info/50"
+              className="relative"
+              onMouseEnter={handleVitalsStripEnter}
+              onMouseLeave={handleVitalsStripLeave}
             >
-              <div className="flex items-center gap-2 flex-wrap text-xs">
-                <Activity size={13} className="text-info flex-shrink-0" aria-hidden="true" />
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setVitalsPopoverOpen((v) => !v)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setVitalsPopoverOpen((v) => !v);
+                  }
+                }}
+                aria-expanded={vitalsPopoverOpen}
+                className="neo-well px-2.5 py-1 flex items-center gap-2.5 cursor-pointer hover:border-info/50 text-[11px]"
+              >
+                <Activity size={12} className="text-info flex-shrink-0" aria-hidden="true" />
                 <span className="font-data font-bold tabular-nums text-bright">
                   BP{' '}
-                  <span
-                    className={
-                      (cockpit.vitals.sbp ?? 0) >= 140 ? 'text-crimson' : 'text-bright'
-                    }
-                  >
+                  <span className={(cockpit.vitals.sbp ?? 0) >= 140 ? 'text-crimson' : 'text-bright'}>
                     {cockpit.vitals.sbp ?? '—'}/{cockpit.vitals.dbp ?? '—'}
                   </span>
                 </span>
                 {cockpit.vitals.hr != null && (
-                  <span className="font-data text-dim tabular-nums">
-                    HR {cockpit.vitals.hr}
-                  </span>
+                  <span className="font-data text-dim tabular-nums">HR {cockpit.vitals.hr}</span>
                 )}
                 {cockpit.vitals.bmi != null && (
                   <span className="font-data text-dim tabular-nums">
@@ -410,86 +416,215 @@ export function PatientCockpitPage() {
                     {cockpit.vitals.weightKg.toFixed(1)} kg
                   </span>
                 )}
+                <span className="text-[10px] font-semibold text-info ml-1">
+                  {autoHoverMorph ? 'Hover 4Y Vitals ▾' : 'Click 4Y Vitals ▾'}
+                </span>
               </div>
-              <span className="text-[10px] font-semibold text-info">
-                {autoHoverMorph ? 'Hover 4Y Vitals ▾' : 'Click 4Y Vitals ▾'}
-              </span>
+
+              {vitalsPopoverOpen && (
+                <div className="absolute left-0 top-full pt-2 z-40 w-[440px] max-w-[92vw]">
+                  <div className="neo-surface p-3 shadow-2xl border-info/40">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-info">
+                        Longitudinal Vitals Telemetry (BP · Weight · BMI)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVitalsPopoverOpen(false);
+                          setPatientSection('pt-context');
+                        }}
+                        className="text-[10px] text-dim hover:text-bright"
+                      >
+                        Full Context →
+                      </button>
+                    </div>
+                    <LongitudinalVitalsChartSVG
+                      history={cockpit.vitals.history}
+                      projectedVitals={simulation?.projectedVitals}
+                      hasSim={hasSim}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
-            {vitalsPopoverOpen && (
-              <div className="absolute left-0 right-0 top-full pt-2 z-40 min-w-[340px]">
-                <div className="neo-surface p-3 shadow-2xl border-info/40">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-info">
-                      Longitudinal Vitals Telemetry (BP · Weight · BMI)
-                    </span>
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+              <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-ghost">
+                Rx:
+              </span>
+              {headerMeds.length === 0 ? (
+                <span className="text-[11px] text-ghost">None</span>
+              ) : (
+                headerMeds.slice(0, 3).map((m) => {
+                  const isLit = trace.meds.has(m.medId);
+                  const shortName = m.name.length > 28 ? `${m.name.slice(0, 26)}…` : m.name;
+                  return (
                     <button
+                      key={m.medId}
                       type="button"
-                      onClick={() => {
-                        setVitalsPopoverOpen(false);
-                        setPatientSection('pt-context');
-                      }}
-                      className="text-[10px] text-dim hover:text-bright"
+                      title={m.name}
+                      data-evidence-lit={isLit ? trace.tone : undefined}
+                      onMouseEnter={() =>
+                        handleSetTrace([], [m.medId], m.toxicityBadge ? 'critical' : 'true')
+                      }
+                      onMouseLeave={handleClearTrace}
+                      onClick={() => setPatientSection('pt-meds')}
+                      className={`sig-chip cursor-pointer max-w-[230px] truncate ${
+                        m.toxicityBadge
+                          ? m.toxicityBadge.tone
+                          : m.source === 'medgemma_extracted'
+                            ? 'violet'
+                            : 'nominal'
+                      }`}
                     >
-                      Full Context →
+                      <span className="truncate">{shortName}</span>
+                      {m.toxicityBadge && <span className="flex-shrink-0">· ⚠ {m.toxicityBadge.label}</span>}
                     </button>
-                  </div>
-                  <LongitudinalVitalsChartSVG
-                    history={cockpit.vitals.history}
-                    projectedVitals={simulation?.projectedVitals}
-                    hasSim={hasSim}
-                  />
-                </div>
+                  );
+                })
+              )}
+              {headerMeds.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setPatientSection('pt-meds')}
+                  className="text-[10.5px] font-semibold text-info hover:underline ml-0.5 whitespace-nowrap"
+                >
+                  +{headerMeds.length - 3} meds
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+      ) : (
+        /* ── Collapsed 44px Patient Context Bar on all 6 Patient Sub-Views ── */
+        <header className="context-bar-44">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setPatientSection('pt-overview')}
+              className="neo-btn py-0.5 px-2 text-[10.5px]"
+              title="Back to Patient Synthesis"
+            >
+              <ArrowLeft size={11} aria-hidden="true" />
+              <span>Synthesis</span>
+            </button>
+
+            {(prevPatient || nextPatient) && (
+              <div className="inline-flex items-center gap-0.5" role="group" aria-label="Panel queue navigation">
+                <button
+                  type="button"
+                  disabled={!prevPatient}
+                  onClick={() => prevPatient && navigate(`/patients/${prevPatient.patientId}`)}
+                  className="neo-btn p-1 disabled:opacity-35"
+                  title={prevPatient ? `Previous: ${prevPatient.name}` : 'Start of queue'}
+                  aria-label="Previous patient in queue"
+                >
+                  <ChevronLeft size={11} />
+                </button>
+                <button
+                  type="button"
+                  disabled={!nextPatient}
+                  onClick={() => nextPatient && navigate(`/patients/${nextPatient.patientId}`)}
+                  className="neo-btn p-1 disabled:opacity-35"
+                  title={nextPatient ? `Next: ${nextPatient.name}` : 'End of queue'}
+                  aria-label="Next patient in queue"
+                >
+                  <ChevronRight size={11} />
+                </button>
               </div>
+            )}
+
+            <h1 className="text-sm font-extrabold tracking-tight text-bright truncate">
+              {cockpit.patient.name}
+            </h1>
+            <span className="font-data text-[10.5px] text-dim hidden sm:inline">
+              {cockpit.patient.age}
+              {cockpit.patient.sex}
+            </span>
+            <span className={`sig-chip ${levTone} font-data tabular-nums`}>
+              LEV {cockpit.leverage.score}
+            </span>
+            <span className="sig-chip info hidden md:inline-flex">{cockpit.patient.ckmStage}</span>
+            {cockpit.safetyHazards.length > 0 && (
+              <span className="sig-chip critical hidden lg:inline-flex">
+                {cockpit.safetyHazards.length} Hazards
+              </span>
             )}
           </div>
 
-          {/* Active Medications & Real-Time Toxicity Strip */}
-          <div className="lg:col-span-7 neo-well px-3 py-1.5 flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-dim mr-1">
-              Meds:
-            </span>
-            {cockpit.medications.length === 0 ? (
-              <span className="text-[11px] text-ghost">No active medications</span>
-            ) : (
-              cockpit.medications.slice(0, 5).map((m) => {
-                const isLit = trace.meds.has(m.medId);
-                return (
-                  <button
-                    key={m.medId}
-                    type="button"
-                    data-evidence-lit={isLit ? trace.tone : undefined}
-                    onMouseEnter={() =>
-                      handleSetTrace([], [m.medId], m.toxicityBadge ? 'critical' : 'true')
-                    }
-                    onMouseLeave={handleClearTrace}
-                    onClick={() => setPatientSection('pt-meds')}
-                    className={`sig-chip cursor-pointer ${
-                      m.toxicityBadge
-                        ? m.toxicityBadge.tone
-                        : m.source === 'medgemma_extracted'
-                          ? 'violet'
-                          : 'nominal'
-                    }`}
-                  >
-                    <span>{m.name}</span>
-                    {m.toxicityBadge && <span>· ⚠ {m.toxicityBadge.label}</span>}
-                  </button>
-                );
-              })
-            )}
-            {cockpit.medications.length > 5 && (
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {/* Compact Hoverable 4Y Vitals Pill right in the 44px Context Bar */}
+            <div
+              className="relative"
+              onMouseEnter={handleVitalsStripEnter}
+              onMouseLeave={handleVitalsStripLeave}
+            >
               <button
                 type="button"
-                onClick={() => setPatientSection('pt-meds')}
-                className="text-[10.5px] text-info hover:underline ml-1"
+                onClick={() => setVitalsPopoverOpen((v) => !v)}
+                aria-expanded={vitalsPopoverOpen}
+                className="neo-well px-2 py-0.5 flex items-center gap-1.5 text-[10.5px] font-data tabular-nums hover:border-info/50"
+                title="Hover or click for 4Y longitudinal vitals"
               >
-                +{cockpit.medications.length - 5} more
+                <Activity size={11} className="text-info" aria-hidden="true" />
+                <span className={(cockpit.vitals.sbp ?? 0) >= 140 ? 'text-crimson font-bold' : 'text-bright font-bold'}>
+                  {cockpit.vitals.sbp ?? '—'}/{cockpit.vitals.dbp ?? '—'}
+                </span>
+                {cockpit.vitals.hr != null && <span className="text-dim hidden xl:inline">HR {cockpit.vitals.hr}</span>}
+                <span className="text-info text-[9.5px]">4Y ▾</span>
               </button>
-            )}
+
+              {vitalsPopoverOpen && (
+                <div className="absolute right-0 top-full pt-2 z-40 w-[420px] max-w-[92vw]">
+                  <div className="neo-surface p-3 shadow-2xl border-info/40">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-info">
+                        Longitudinal Vitals Telemetry (BP · Weight · BMI)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVitalsPopoverOpen(false);
+                          setPatientSection('pt-context');
+                        }}
+                        className="text-[10px] text-dim hover:text-bright"
+                      >
+                        Full Context →
+                      </button>
+                    </div>
+                    <LongitudinalVitalsChartSVG
+                      history={cockpit.vitals.history}
+                      projectedVitals={simulation?.projectedVitals}
+                      hasSim={hasSim}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRunSynthesis}
+              disabled={synthMut.isPending}
+              className={`neo-btn py-0.5 px-2 text-[10.5px] ${aiSynthesis ? 'neo-btn-optimal' : ''}`}
+              title="Run grounded MedGemma synthesis"
+            >
+              <BrainCircuit size={11} className="text-emerald" aria-hidden="true" />
+              <span className="hidden md:inline">{synthMut.isPending ? 'Synth…' : 'MedGemma'}</span>
+            </button>
+
+            <Link
+              to={`/patients/${cockpit.patient.id}/encounter-note`}
+              className="neo-btn py-0.5 px-2 text-[10.5px]"
+              title="Open Encounter Note"
+            >
+              <NotebookPen size={11} aria-hidden="true" />
+              <span>Note</span>
+            </Link>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* ── On-Demand Layer 4 Verified MedGemma Clinical Synthesis Card ─── */}
       {aiSynthesis && (

@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -97,23 +97,50 @@ const SOAP_SECTIONS: { key: SOAPSection; label: string; placeholder: string }[] 
   },
 ];
 
+interface EncounterNotePrefill {
+  chiefComplaint?: string;
+  subjective?: string;
+  objective?: string;
+  assessment?: string;
+  plan_text?: string;
+}
+
+function plainTextToHtml(text: string | undefined): string {
+  if (!text?.trim()) return '';
+  return text
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const escaped = line
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return `<p>${escaped}</p>`;
+    })
+    .join('');
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function EncounterNotePage() {
   const { patientId } = useParams<{ patientId: string }>();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const existingNoteId = searchParams.get('noteId');
+  const routePrefill = (!existingNoteId
+    ? (location.state as { prefill?: EncounterNotePrefill } | null)?.prefill
+    : undefined);
 
   // State
   const [noteId, setNoteId] = useState<string | null>(existingNoteId);
   const [visitType, setVisitType] = useState<VisitType>('followup');
-  const [chiefComplaint, setChiefComplaint] = useState('');
+  const [chiefComplaint, setChiefComplaint] = useState(routePrefill?.chiefComplaint ?? '');
   const [soapContent, setSoapContent] = useState<Record<SOAPSection, string>>({
-    subjective: '',
-    objective: '',
-    assessment: '',
-    plan_text: '',
+    subjective: plainTextToHtml(routePrefill?.subjective),
+    objective: plainTextToHtml(routePrefill?.objective),
+    assessment: plainTextToHtml(routePrefill?.assessment),
+    plan_text: plainTextToHtml(routePrefill?.plan_text),
   });
   const [noteStatus, setNoteStatus] = useState<'draft' | 'finalized' | 'amended'>('draft');
   const [aiSections, setAiSections] = useState<Set<string>>(new Set());
@@ -182,12 +209,24 @@ export function EncounterNotePage() {
             const created = data?.data as { note_id: string } | undefined;
             if (created?.note_id) {
               setNoteId(created.note_id);
+              if (routePrefill) {
+                const prefilledSoap = {
+                  chief_complaint: routePrefill.chiefComplaint || undefined,
+                  subjective: plainTextToHtml(routePrefill.subjective) || undefined,
+                  objective: plainTextToHtml(routePrefill.objective) || undefined,
+                  assessment: plainTextToHtml(routePrefill.assessment) || undefined,
+                  plan_text: plainTextToHtml(routePrefill.plan_text) || undefined,
+                  visit_type: visitType,
+                };
+                updateNote.mutate({ noteId: created.note_id, data: prefilledSoap });
+                toast.success('Staged Assessment & Plan pre-filled from Clinical Cockpit');
+              }
             }
           },
         },
       );
     }
-  }, [patientId, existingNoteId, noteId, createNote, visitType]);
+  }, [patientId, existingNoteId, noteId, createNote, updateNote, visitType, routePrefill]);
 
   // Auto-save debounce
   const triggerAutoSave = useCallback(() => {
