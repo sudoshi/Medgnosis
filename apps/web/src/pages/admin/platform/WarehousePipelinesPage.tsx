@@ -51,6 +51,7 @@ export function WarehousePipelinesPage() {
   const toast = useToast();
   const qc = useQueryClient();
 
+  const [workbenchTab, setWorkbenchTab] = useState<'views' | 'ledgers'>('views');
   const [migrationSearch, setMigrationSearch] = useState('');
   const [dryRunPreview, setDryRunPreview] = useState<EtlDryRunEstimate | null>(null);
   const [activeAsyncJobId, setActiveAsyncJobId] = useState<string | null>(null);
@@ -138,30 +139,30 @@ export function WarehousePipelinesPage() {
   const displayResult = polledJob?.result ?? syncResult;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 min-w-0">
       {/* Header + Pre-Flight Guarded Pipeline Command Bar */}
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <Database size={16} strokeWidth={1.7} />
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <Database size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Data Warehouse &amp; Async ETL Pipelines</h2>
-            <p className="text-[11px] text-dim">
-              Proprietary 4-schema PostgreSQL warehouse (`phm_edw`, `phm_star`, `phm_rt`, `public`), materialized views, and dry-run guarded BullMQ pipelines
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Data Warehouse &amp; Async ETL Pipelines</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              4-schema PostgreSQL warehouse (phm_edw, phm_star, phm_rt, public), materialized views &amp; BullMQ ETL
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <Button
             size="sm"
             variant="secondary"
             disabled={dryRunMut.isPending || runMut.isPending}
             onClick={() => dryRunMut.mutate('mat_views')}
-            className="gap-1.5"
+            className="h-7 px-2 text-[11px] gap-1"
           >
-            <RefreshCw size={12} />
+            <RefreshCw size={11} />
             <span>Refresh Mat Views</span>
           </Button>
           <Button
@@ -169,9 +170,9 @@ export function WarehousePipelinesPage() {
             variant="secondary"
             disabled={dryRunMut.isPending || runMut.isPending}
             onClick={() => dryRunMut.mutate('measures')}
-            className="gap-1.5"
+            className="h-7 px-2 text-[11px] gap-1"
           >
-            <Activity size={12} />
+            <Activity size={11} />
             <span>Re-evaluate Measures</span>
           </Button>
           <Button
@@ -179,9 +180,9 @@ export function WarehousePipelinesPage() {
             variant="secondary"
             disabled={dryRunMut.isPending || runMut.isPending}
             onClick={() => dryRunMut.mutate('cohort_flags')}
-            className="gap-1.5"
+            className="h-7 px-2 text-[11px] gap-1"
           >
-            <Layers size={12} />
+            <Layers size={11} />
             <span>Recompute Cohorts</span>
           </Button>
           <Button
@@ -189,9 +190,9 @@ export function WarehousePipelinesPage() {
             variant="destructive"
             disabled={dryRunMut.isPending || runMut.isPending}
             onClick={() => dryRunMut.mutate('full_pipeline')}
-            className="gap-1.5"
+            className="h-7 px-2 text-[11px] gap-1"
           >
-            <Play size={12} />
+            <Play size={11} />
             <span>Run Full Pipeline</span>
           </Button>
         </div>
@@ -247,21 +248,21 @@ export function WarehousePipelinesPage() {
       )}
 
       {/* 4-Schema Vitality Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
         {(schema?.schemas ?? []).map((s) => (
-          <div key={s.schema} className="neo-surface p-3.5 space-y-1.5">
+          <div key={s.schema} className="neo-surface px-3 py-2 space-y-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-data text-xs font-bold text-info">{s.schema}</span>
-              <span className="sig-chip nominal text-[9px] font-data tabular-nums">
+              <span className="font-data text-xs font-bold text-info truncate">{s.schema}</span>
+              <span className="sig-chip nominal text-[8.5px] font-data tabular-nums shrink-0">
                 {s.tableCount} tables
               </span>
             </div>
-            <div className="text-[11px] text-dim">{s.label}</div>
+            <div className="text-[10.5px] text-dim truncate">{s.label}</div>
             <div className="flex items-baseline justify-between pt-1 border-t border-edge/20">
-              <span className="font-data text-sm font-extrabold text-bright tabular-nums">
+              <span className="font-data text-xs font-extrabold text-bright tabular-nums">
                 {s.approxTotalRows.toLocaleString()} rows
               </span>
-              <span className="font-data text-[11px] text-ghost tabular-nums">
+              <span className="font-data text-[10.5px] text-ghost tabular-nums">
                 {fmtBytes(s.totalSizeBytes)}
               </span>
             </div>
@@ -271,196 +272,238 @@ export function WarehousePipelinesPage() {
 
       {/* Real-Time Surveillance Lane Honesty & Tombstone Row */}
       {schema && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          <div className="lg:col-span-7 neo-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+          <div className="lg:col-span-7 neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-                  Real-Time Lane (`phm_rt`)
+                  Real-Time Lane · phm_rt
                 </span>
                 <span
-                  className={`sig-chip text-[9px] ${
+                  className={`sig-chip text-[8.5px] ${
                     schema.realtimeLane.sourceMode === 'hl7v2' ? 'optimal' : 'caution'
                   }`}
                 >
                   {schema.realtimeLane.sourceMode === 'hl7v2' ? 'HL7v2 Live Feed' : 'Simulated Stream'}
                 </span>
               </div>
-              <p className="text-[11px] text-dim">
+              <p className="text-[10.5px] text-dim truncate">
                 Admissions: <strong className="font-data text-bright">{schema.realtimeLane.admissions}</strong> · Vitals:{' '}
-                <strong className="font-data text-bright">{schema.realtimeLane.vitalStreams.toLocaleString()}</strong> · EWS Scores:{' '}
+                <strong className="font-data text-bright">{schema.realtimeLane.vitalStreams.toLocaleString()}</strong> · EWS:{' '}
                 <strong className="font-data text-bright">{schema.realtimeLane.ewsScores.toLocaleString()}</strong> · Glucose:{' '}
                 <strong className="font-data text-bright">{schema.realtimeLane.glucoseStreams.toLocaleString()}</strong>
               </p>
             </div>
-            <span className="font-data text-[10.5px] text-ghost">
-              Latest vital: {fmtDateTime(schema.realtimeLane.latestVitalAt)}
+            <span className="font-data text-[10px] text-ghost shrink-0">
+              Latest: {fmtDateTime(schema.realtimeLane.latestVitalAt)}
             </span>
           </div>
 
-          <div className="lg:col-span-5 neo-surface p-3.5 flex items-center justify-between gap-3">
-            <div>
+          <div className="lg:col-span-5 neo-surface px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+            <div className="min-w-0">
               <div className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Crosswalk Tombstones &amp; Migrations
               </div>
-              <p className="text-[11px] text-dim mt-0.5">
-                Active crosswalks: <strong className="font-data text-bright">{schema.tombstones.activeCrosswalkRows.toLocaleString()}</strong> · Soft-deleted:{' '}
+              <p className="text-[10.5px] text-dim truncate mt-0.5">
+                Active: <strong className="font-data text-bright">{schema.tombstones.activeCrosswalkRows.toLocaleString()}</strong> · Soft-deleted:{' '}
                 <strong className="font-data text-amber">{schema.tombstones.softDeletedCrosswalkRows.toLocaleString()}</strong>
               </p>
             </div>
-            <span className="sig-chip optimal font-data text-[9.5px] tabular-nums">
+            <span className="sig-chip optimal font-data text-[9px] tabular-nums shrink-0">
               {schema.migrations.applied} migrations
             </span>
           </div>
         </div>
       )}
 
-      {/* Star Mat Views + Top EDW Tables */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
-        <section className="xl:col-span-6 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-              Star Materialized Views (`phm_star`)
-            </h3>
-            <span className="font-data text-[10px] text-ghost">{schema?.starMatViews.length ?? 0} views</span>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>View Name</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead className="text-right">Approx Rows</TableHead>
-                <TableHead className="text-right">Size</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(schema?.starMatViews ?? []).map((mv) => (
-                <TableRow key={mv.view_name}>
-                  <TableCell className="font-data text-xs text-bright">{mv.view_name}</TableCell>
-                  <TableCell>
-                    <span className={`sig-chip text-[9px] ${mv.is_populated ? 'optimal' : 'critical'}`}>
-                      {mv.is_populated ? 'Populated' : 'Unpopulated'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums">
-                    {mv.approx_rows.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right font-data text-[11px] text-ghost tabular-nums">
-                    {fmtBytes(mv.size_bytes)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-
-        <section className="xl:col-span-6 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
-              EDW Scale — Largest Tables (`phm_edw`)
-            </h3>
-            <span className="font-data text-[10px] text-ghost">Top 12 by row count</span>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Table</TableHead>
-                <TableHead className="text-right">Approx Rows</TableHead>
-                <TableHead className="text-right">Disk Size</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(schema?.edwTopTables ?? []).map((t) => (
-                <TableRow key={t.table_name}>
-                  <TableCell className="font-data text-xs text-bright">{t.table_name}</TableCell>
-                  <TableCell className="text-right font-data text-xs font-bold tabular-nums">
-                    {t.approx_rows.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right font-data text-[11px] text-ghost tabular-nums">
-                    {fmtBytes(t.size_bytes)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
+      {/* Tabbed Warehouse Workbench (Fits cleanly in 1 viewport) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30">
+          {([
+            ['views', `Star Views & EDW Scale (${(schema?.starMatViews.length ?? 0)} MVs)`],
+            ['ledgers', `ETL Ledger & Migrations (${migrations.length})`],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setWorkbenchTab(id)}
+              className={[
+                'px-2.5 py-1 rounded-md text-[10.5px] font-semibold transition-colors whitespace-nowrap',
+                workbenchTab === id
+                  ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]'
+                  : 'text-dim hover:text-bright border border-transparent',
+              ].join(' ')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* ETL Run History + Searchable Migration Ledger */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
-        <section className="xl:col-span-6 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
-              Recent ETL Execution Ledger (`phm_edw.etl_log`)
-            </h3>
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Source / Job</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Rows / Steps</TableHead>
-                <TableHead>Timestamp</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {etlLogs.map((log, i) => (
-                <TableRow key={`${log.source_system}-${i}`}>
-                  <TableCell className="font-data text-xs text-bright">{log.source_system}</TableCell>
-                  <TableCell>
-                    <span className={`sig-chip text-[9px] ${log.load_status === 'success' ? 'optimal' : 'caution'}`}>
-                      {log.load_status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums">
-                    {Number(log.rows_inserted ?? 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="font-data text-[11px] text-ghost">
-                    {fmtDateTime(log.created_at)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-
-        <section className="xl:col-span-6 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2 border-b border-edge/25 flex items-center justify-between gap-2">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-              Migration Ledger (`public._migrations`)
-            </h3>
-            <div className="relative w-52">
-              <Search size={12} className="absolute left-2.5 top-2 text-ghost" />
-              <Input
-                value={migrationSearch}
-                onChange={(e) => setMigrationSearch(e.target.value)}
-                placeholder="Search migrations..."
-                className="pl-7 h-7 text-xs"
-              />
+      {/* Tab 1: Star Mat Views + Top EDW Tables */}
+      {workbenchTab === 'views' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+              <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+                Star Materialized Views · phm_star
+              </h3>
+              <span className="font-data text-[10px] text-ghost">{schema?.starMatViews.length ?? 0} views</span>
             </div>
-          </div>
-          <div className="max-h-72 overflow-y-auto scrollbar-thin">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Migration</TableHead>
-                  <TableHead className="text-right">Applied</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredMigrations.map((m) => (
-                  <TableRow key={m.migration_name}>
-                    <TableCell className="font-data text-xs text-bright">{m.migration_name}</TableCell>
-                    <TableCell className="text-right font-data text-[11px] text-ghost">
-                      {fmtDate(m.applied_at)}
-                    </TableCell>
+            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>View Name</TableHead>
+                    <TableHead>State</TableHead>
+                    <TableHead className="text-right">Rows</TableHead>
+                    <TableHead className="text-right">Size</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
-      </div>
+                </TableHeader>
+                <TableBody>
+                  {(schema?.starMatViews ?? []).map((mv) => (
+                    <TableRow key={mv.view_name}>
+                      <TableCell className="font-data text-xs text-bright max-w-[200px] truncate" title={mv.view_name}>{mv.view_name}</TableCell>
+                      <TableCell>
+                        <span className={`sig-chip text-[8.5px] ${mv.is_populated ? 'optimal' : 'critical'}`}>
+                          {mv.is_populated ? 'Populated' : 'Unpopulated'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">
+                        {mv.approx_rows.toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-right font-data text-[11px] text-ghost tabular-nums">
+                        {fmtBytes(mv.size_bytes)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+              <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
+                EDW Scale — Largest Tables · phm_edw
+              </h3>
+              <span className="font-data text-[10px] text-ghost">Top 12 by row count</span>
+            </div>
+            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>Table</TableHead>
+                    <TableHead className="text-right">Approx Rows</TableHead>
+                    <TableHead className="text-right">Disk Size</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(schema?.edwTopTables ?? []).map((t) => (
+                    <TableRow key={t.table_name}>
+                      <TableCell className="font-data text-xs text-bright truncate max-w-[220px]">{t.table_name}</TableCell>
+                      <TableCell className="text-right font-data text-xs font-bold tabular-nums">
+                        {t.approx_rows.toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-right font-data text-[11px] text-ghost tabular-nums">
+                        {fmtBytes(t.size_bytes)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Tab 2: ETL Run History + Searchable Migration Ledger */}
+      {workbenchTab === 'ledgers' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25">
+              <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
+                Recent ETL Execution Ledger · phm_edw.etl_log
+              </h3>
+            </div>
+            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>Source / Job</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Rows</TableHead>
+                    <TableHead>Timestamp</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {etlLogs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-6 text-center text-xs text-ghost">
+                        No ETL executions recorded yet
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    etlLogs.map((log, i) => (
+                      <TableRow key={`${log.source_system}-${i}`}>
+                        <TableCell className="font-data text-xs text-bright max-w-[160px] truncate">{log.source_system}</TableCell>
+                        <TableCell>
+                          <span className={`sig-chip text-[8.5px] ${log.load_status === 'success' ? 'optimal' : 'caution'}`}>
+                            {log.load_status}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right font-data text-xs tabular-nums">
+                          {Number(log.rows_inserted ?? 0).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="font-data text-[10.5px] text-ghost whitespace-nowrap">
+                          {fmtDateTime(log.created_at)}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-1.5 border-b border-edge/25 flex items-center justify-between gap-2">
+              <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+                Migration Ledger · public._migrations
+              </h3>
+              <div className="relative w-48">
+                <Search size={11} className="absolute left-2 top-2 text-ghost" />
+                <Input
+                  value={migrationSearch}
+                  onChange={(e) => setMigrationSearch(e.target.value)}
+                  placeholder="Search migrations..."
+                  className="pl-6 h-6 text-xs"
+                />
+              </div>
+            </div>
+            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>Migration</TableHead>
+                    <TableHead className="text-right">Applied</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredMigrations.map((m) => (
+                    <TableRow key={m.migration_name}>
+                      <TableCell className="font-data text-xs text-bright truncate max-w-[260px]">{m.migration_name}</TableCell>
+                      <TableCell className="text-right font-data text-[10.5px] text-ghost whitespace-nowrap">
+                        {fmtDate(m.applied_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Pre-Flight Dry-Run Blast-Radius Action Guard */}
       <AdminActionGuard

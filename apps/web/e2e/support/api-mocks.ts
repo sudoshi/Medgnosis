@@ -1983,6 +1983,113 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       }));
     }
 
+    if (method === 'GET' && apiPath === '/admin/measures/library') {
+      return fulfillJson(route, successBody({
+        totals: {
+          totalActive: 399,
+          totalInactive: 354,
+          cmsCount: 45,
+          chronicCount: 354,
+          evaluatedCount: 203,
+          avgCompliancePct: 26.4,
+          totalValueSetLinks: 280,
+        },
+        measures: [
+          {
+            measureId: 1,
+            measureCode: 'CMS122v12',
+            measureName: 'Diabetes: Hemoglobin A1c Poor Control (>9%)',
+            measureType: 'Outcome',
+            category: 'cms',
+            description: 'Percentage of patients 18-75 years of age with diabetes who had hemoglobin A1c > 9.0%.',
+            denominatorCriteria: 'Patients 18-75 with diagnosis of diabetes',
+            numeratorCriteria: 'Most recent HbA1c > 9.0% or missing',
+            exclusionCriteria: 'Hospice or palliative care',
+            denominatorException: null,
+            isActive: true,
+            effectiveStartDate: '2024-01-01',
+            effectiveEndDate: null,
+            bundleCode: null,
+            bundleName: null,
+            frequency: 'Annual',
+            guidelineSource: 'CMS eCQM 2024',
+            loincCode: '4548-4',
+            targetText: '< 9.0%',
+            valueSetCount: 14,
+            vsacCmsId: 'CMS122v13',
+            denominator: 273,
+            numerator: 58,
+            exclusion: 0,
+            compliancePct: 21.2,
+          },
+          {
+            measureId: 2,
+            measureCode: 'CMS125v12',
+            measureName: 'Breast Cancer Screening',
+            measureType: 'Process',
+            category: 'cms',
+            description: 'Percentage of women 50-74 years of age who had a mammogram to screen for breast cancer.',
+            denominatorCriteria: 'Women 50-74 years of age',
+            numeratorCriteria: 'One or more mammograms in 27 months',
+            exclusionCriteria: 'Bilateral mastectomy',
+            denominatorException: null,
+            isActive: true,
+            effectiveStartDate: '2024-01-01',
+            effectiveEndDate: null,
+            bundleCode: null,
+            bundleName: null,
+            frequency: 'Biennial',
+            guidelineSource: 'CMS eCQM 2024',
+            loincCode: null,
+            targetText: null,
+            valueSetCount: 9,
+            vsacCmsId: 'CMS125v12',
+            denominator: 410,
+            numerator: 312,
+            exclusion: 4,
+            compliancePct: 76.1,
+          },
+          {
+            measureId: 3,
+            measureCode: 'HTN-01',
+            measureName: 'Blood Pressure Measurement',
+            measureType: 'chronic',
+            category: 'chronic',
+            description: 'Routine blood pressure documentation for hypertension bundle.',
+            denominatorCriteria: 'Patients with active Hypertension',
+            numeratorCriteria: 'Recorded BP within 12 months',
+            exclusionCriteria: null,
+            denominatorException: null,
+            isActive: true,
+            effectiveStartDate: '2024-01-01',
+            effectiveEndDate: null,
+            bundleCode: 'HTN',
+            bundleName: 'Hypertension',
+            frequency: 'Every visit',
+            guidelineSource: 'ACC/AHA',
+            loincCode: '8480-6',
+            targetText: '< 130/80 mmHg',
+            valueSetCount: 0,
+            vsacCmsId: null,
+            denominator: 512,
+            numerator: 120,
+            exclusion: 0,
+            compliancePct: 23.4,
+          },
+        ],
+      }));
+    }
+
+    const measureStatusMatch = apiPath.match(/^\/admin\/measures\/(\d+)\/status$/);
+    if (method === 'PATCH' && measureStatusMatch) {
+      const body = request.postDataJSON() as { active?: boolean } | null;
+      return fulfillJson(route, successBody({
+        measureId: Number(measureStatusMatch[1]),
+        measureCode: 'CMS122v12',
+        isActive: body?.active ?? true,
+      }));
+    }
+
     if (method === 'GET' && apiPath === '/admin/measure-promotion-configs') {
       return fulfillJson(route, successBody({ configs: releaseSmokeMeasureConfigs() }));
     }
@@ -2127,11 +2234,201 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
 
     if (method === 'GET' && apiPath === '/admin/audit-log/facets') {
       return fulfillJson(route, successBody({
-        actions: [{ action: 'login', count: 12 }],
-        resourceTypes: [{ resourceType: 'app_user', count: 12 }],
-        isGlobalScope: false,
-        orgId: 1,
+        actions: [{ action: 'login', count: 12 }, { action: 'quality_measure_status_update', count: 3 }],
+        resourceTypes: [{ resourceType: 'app_user', count: 12 }, { resourceType: 'measure_definition', count: 3 }],
+        isGlobalScope: true,
+        orgId: null,
       }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/knowledge/summary') {
+      return fulfillJson(route, successBody({
+        totals: { activeRules: 42, totalRules: 48, activeBundles: 45, totalBundles: 45, overlapRules: 14, orderProtocols: 8, cohorts: 25, riskModels: 6, cmsBenchmarks: 18 },
+        rules: Array.from({ length: 12 }, (_, idx) => ({
+          rule_id: idx + 1,
+          entity: idx % 2 === 0 ? 'diabetes' : 'hypertension',
+          attribute: `threshold_${idx + 1}`,
+          rule_name: `Clinical Threshold ${idx + 1}`,
+          operator: '(mg/dL)',
+          threshold_value: idx % 2 === 0 ? '9.0' : '140/90',
+          effective_from: '2024-01-01',
+          effective_to: null,
+          is_active: true,
+          source_citation: 'ADA Standards of Care / ACC-AHA 2024',
+        })),
+        bundles: Array.from({ length: 12 }, (_, idx) => ({
+          bundle_code: ['DM', 'HTN', 'CKD', 'HF', 'CAD', 'COPD', 'ASTH', 'AFIB', 'OB', 'DEP', 'OST', 'LIP'][idx],
+          bundle_name: ['Diabetes Mellitus', 'Hypertension', 'Chronic Kidney Disease', 'Heart Failure', 'Coronary Artery Disease', 'COPD', 'Asthma', 'Atrial Fibrillation', 'Obesity Management', 'Depression', 'Osteoporosis', 'Hyperlipidemia'][idx],
+          category: 'Chronic',
+          icd10_pattern: 'E11%, I10%, N18%',
+          measure_count: 8,
+          overlap_rule_count: 2,
+          is_active: true,
+        })),
+        riskModels: [
+          { model_code: 'CHA2DS2VASC', model_name: 'CHA2DS2-VASc Stroke Risk', model_version: 'v2.1', model_type: 'Deterministic', description: 'AFib stroke risk', is_active: true, scored_patients: 1295, open_care_gaps: 42, last_computed: releaseSmokeNow },
+          { model_code: 'ASCVD', model_name: 'Pooled Cohort ASCVD 10-Yr', model_version: 'v1.4', model_type: 'Deterministic', description: '10-yr CV risk', is_active: true, scored_patients: 1295, open_care_gaps: 118, last_computed: releaseSmokeNow },
+        ],
+        cohorts: [
+          { cohort_id: 1, cohort_code: 'COH-1', cohort_name: 'Uncontrolled Diabetes (A1c > 9%)', category: 'Standard', is_standard: true, member_count: 58 },
+          { cohort_id: 2, cohort_code: 'COH-2', cohort_name: 'CKD Stage 3a-4 Without SGLT2i', category: 'Standard', is_standard: true, member_count: 94 },
+        ],
+        orderProtocols: [
+          { protocol_id: 1, protocol_code: 'PROT-DM-A1C', protocol_name: 'Quarterly HbA1c Standing Order', item_count: 3, enrolled_patients: 142, is_active: true },
+        ],
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/identity/reviews') {
+      return fulfillJson(route, successBody({ reviews: [] }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/identity/metrics') {
+      return fulfillJson(route, successBody({
+        metrics: {
+          persons: { active: 1005791, total: 1005810, provisional: 19 },
+          patientLinks: 1005810,
+          mpiCoverage: { personsWithMaster: 998420 },
+          reviewQueue: { open: 0, byReason: {} },
+          potentialDuplicates: 0,
+          merges: { merged: 12, unmerged: 1 },
+        },
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/identity/merges') {
+      return fulfillJson(route, successBody({
+        merges: [
+          { id: 101, sourcePersonId: 9001, targetPersonId: 4002, performedBy: 'admin@example.test', createdAt: releaseSmokeNow, reason: 'Confirmed MRN + DOB match', reverted: false },
+        ],
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/ai/governance') {
+      return fulfillJson(route, successBody({
+        providerConfig: {
+          activeProvider: 'ollama',
+          aiInsightsEnabled: true,
+          anthropicBaaSigned: false,
+          cloudPhiAllowed: false,
+          ollamaBaseUrl: 'http://127.0.0.1:11434',
+          ollamaModel: 'medgemma2',
+          abbyProvider: 'ollama',
+          abbyFastModel: 'medgemma2',
+          abbyDeepModel: 'medgemma2',
+          abbyTtsEnabled: false,
+          aetherisEngineUrl: 'http://127.0.0.1:8100',
+          persistedUpdatedAt: releaseSmokeNow,
+          persistedUpdatedBy: 'admin@example.test',
+        },
+        aetherisSidecar: { status: 'ok', configured: true, reachable: true, engine: 'aegis', llmMode: 'local_gpu', synthModel: 'MedGemma 2', fdaMode: 'Non-Device CDS §3060' },
+        layer4Vetoes30d: { total: 4, byReason: [{ reason: 'renal_dosing_threshold', count: 3 }, { reason: 'allergy_cross_reactivity', count: 1 }], latestAt: releaseSmokeNow },
+        consentCoverage: { activeUsers: 18, consentedUsers: 15, adoptionPct: 83.3 },
+        dsiRegistry: [
+          { id: 'medgemma-l4', name: 'Aetheris MedGemma 2 Clinical Synthesis', category: 'generative_synthesis', version: '2.0', fdaClassification: 'FDA §3060 Non-Device CDS', intendedUse: 'Summarizes chart facts with provenance.', cautionedOutOfScope: 'Not for autonomous diagnosis.', trainingAndValidationBasis: 'Local cohort validation', fairnessAndBiasNotes: 'Audited across age/sex strata', maintenanceCadence: 'Quarterly', active: true, layer4Guarded: true },
+          { id: 'v28-hcc', name: 'CMS-HCC V28 Suspected Coding Detector', category: 'deterministic_clinical', version: '2026.1', fdaClassification: 'Deterministic Rules', intendedUse: 'Identifies lab-evident undocumented HCCs.', cautionedOutOfScope: 'Requires clinician MEAT attestation.', trainingAndValidationBasis: 'CMS V28 mapping spec', fairnessAndBiasNotes: 'Deterministic code logic', maintenanceCadence: 'Annual CMS release', active: true, layer4Guarded: true },
+        ],
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/cds/burden') {
+      return fulfillJson(route, successBody([
+        { service_id: 'triple-whammy-nephro', total_feedback: 64, accepted: 52, overridden: 12, override_rate: 0.188, reasons: [] },
+        { service_id: 'a1c-gap-nudge', total_feedback: 112, accepted: 78, overridden: 34, override_rate: 0.304, reasons: [] },
+      ]));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/solr-status') {
+      return fulfillJson(route, successBody({
+        available: true,
+        enabled: true,
+        searchCore: { healthy: true, status: {} },
+        clinicalCore: { healthy: true, status: {} },
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/omop/coverage') {
+      return fulfillJson(route, successBody({
+        cdmVersion: 'OMOP CDM v5.4',
+        vocabularyMode: 'Curated SNOMED/LOINC Static Map',
+        domains: [
+          { domain: 'person', sourceTable: 'phm_edw.patient', totalSourceRows: 1005791, mappedConceptRows: 985000, unmappedRows: 20791, coveragePct: 97.9, mappedCodeCount: 7 },
+          { domain: 'condition_occurrence', sourceTable: 'phm_edw.condition_diagnosis', totalSourceRows: 420000, mappedConceptRows: 298000, unmappedRows: 122000, coveragePct: 71.0, mappedCodeCount: 16 },
+          { domain: 'measurement', sourceTable: 'phm_edw.observation', totalSourceRows: 1850000, mappedConceptRows: 640000, unmappedRows: 1210000, coveragePct: 34.6, mappedCodeCount: 16 },
+        ],
+        topUnmappedCodes: [
+          { domain: 'condition_occurrence', codeSystem: 'SNOMED', code: '271737000', label: 'Anemia (disorder)', rowCount: 18420 },
+          { domain: 'measurement', codeSystem: 'LOINC', code: '2339-0', label: 'Glucose [Mass/volume] in Blood', rowCount: 41200 },
+        ],
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/users') {
+      return fulfillJson(route, successBody({
+        users: [
+          {
+            id: adminUser.id,
+            email: adminUser.email,
+            first_name: adminUser.first_name,
+            last_name: adminUser.last_name,
+            role: 'super_admin',
+            is_active: true,
+            mfa_enabled: true,
+            active_session_count: 2,
+            created_at: releaseSmokeNow,
+            last_login_at: releaseSmokeNow,
+            provider_first_name: null,
+            provider_last_name: null,
+            pending_invite: null,
+          },
+          {
+            id: '00000000-0000-4000-8000-000000000011',
+            email: 'clinician@acumenus.net',
+            first_name: 'Elena',
+            last_name: 'Rostova',
+            role: 'provider',
+            is_active: true,
+            mfa_enabled: true,
+            active_session_count: 1,
+            created_at: releaseSmokeNow,
+            last_login_at: releaseSmokeNow,
+            provider_first_name: 'Elena',
+            provider_last_name: 'Rostova',
+            pending_invite: null,
+          },
+        ],
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/auth-providers') {
+      return fulfillJson(route, successBody({ providers: [] }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/integrations/registry') {
+      return fulfillJson(route, successBody({
+        integrations: [
+          { id: 'epic-r4', name: 'Epic FHIR R4', type: 'fhir', status: 'configured', endpoint: 'https://fhir.epic.com/r4' },
+          { id: 'orthanc-pacs', name: 'Orthanc RIS/PACS', type: 'dicom', status: 'configured', endpoint: 'http://orthanc:8042' },
+        ],
+        surveillanceSource: 'simulated',
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/fhir-endpoints') {
+      return fulfillJson(route, successBody({ endpoints: [] }));
+    }
+
+    if (method === 'GET' && apiPath === '/data-quality/feeds') {
+      return fulfillJson(route, successBody([
+        { feed_name: 'Synthea Clinical EDW', source: 'phm_edw', accurate: true, timely: true, complete: true, understood: true, trusted: true, latency: '12m', last_refreshed: releaseSmokeNow },
+        { feed_name: 'HL7v2 Acute Surveillance', source: 'phm_rt', accurate: true, timely: true, complete: true, understood: true, trusted: false, latency: '5m', last_refreshed: releaseSmokeNow },
+      ]));
+    }
+
+    if (method === 'GET' && apiPath === '/data-quality/findings') {
+      return fulfillJson(route, successBody([
+        { finding_id: 1, detector: 'null_loinc_units', entity_table: 'phm_edw.observation', field: 'units', observed: '42 rows missing UCUM', severity: 'warning', status: 'open', created_date: releaseSmokeNow },
+      ]));
     }
 
     const dossierMatch = apiPath.match(/^\/measures\/([^/]+)\/dossier$/);

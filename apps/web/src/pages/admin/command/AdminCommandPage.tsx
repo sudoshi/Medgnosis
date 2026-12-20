@@ -49,12 +49,12 @@ export function AdminCommandPage() {
   const warningCount = exceptions.filter((e) => e.severity === 'warning').length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 min-w-0">
       {/* Top Executive Triage Banner */}
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
+            className={`flex h-7 w-7 items-center justify-center rounded-md border shrink-0 ${
               criticalCount > 0
                 ? 'bg-crimson/10 border-crimson/30 text-crimson'
                 : warningCount > 0
@@ -63,15 +63,15 @@ export function AdminCommandPage() {
             }`}
           >
             {criticalCount > 0 ? (
-              <ShieldAlert size={18} strokeWidth={1.8} />
+              <ShieldAlert size={15} strokeWidth={1.8} />
             ) : warningCount > 0 ? (
-              <AlertTriangle size={18} strokeWidth={1.8} />
+              <AlertTriangle size={15} strokeWidth={1.8} />
             ) : (
-              <ShieldCheck size={18} strokeWidth={1.8} />
+              <ShieldCheck size={15} strokeWidth={1.8} />
             )}
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-bright">
+            <h2 className="text-xs font-bold text-bright truncate">
               {isLoading
                 ? 'Evaluating platform clinical & operational posture...'
                 : criticalCount > 0
@@ -80,8 +80,8 @@ export function AdminCommandPage() {
                     ? `Platform operational · ${warningCount} governance or sync ${warningCount === 1 ? 'advisory' : 'advisories'}`
                     : 'All clinical governance, data pipelines, and runtime services nominal'}
             </h2>
-            <p className="text-[11px] text-dim mt-0.5">
-              Exception-first oversight across Core Clinical, Technical &amp; Data Platform, and Monitoring &amp; Compliance
+            <p className="text-[10.5px] text-dim truncate">
+              Exception-first oversight across Core Clinical, Technical &amp; Data Platform, and Monitoring &amp; Ops
               {summary?.generatedAt && (
                 <>
                   {' · '}
@@ -99,9 +99,9 @@ export function AdminCommandPage() {
           variant="secondary"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="gap-1.5"
+          className="h-7 px-2.5 text-[11px] gap-1 shrink-0"
         >
-          <RefreshCw size={13} className={isFetching ? 'animate-spin' : ''} />
+          <RefreshCw size={11} className={isFetching ? 'animate-spin' : ''} />
           <span>Refresh</span>
         </Button>
       </div>
@@ -112,7 +112,7 @@ export function AdminCommandPage() {
 
       {/* 3-Pillar Health Strip */}
       {pillars.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
           {pillars.map((pillar) => {
             const tone = statusTone(pillar.status);
             const firstRoute =
@@ -125,21 +125,21 @@ export function AdminCommandPage() {
               <Link
                 key={pillar.pillar}
                 to={firstRoute}
-                className="neo-surface p-3.5 block hover:border-info/45 transition-colors space-y-2.5"
+                className="neo-surface px-3 py-2.5 block hover:border-info/45 transition-colors space-y-1.5 min-w-0"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info truncate">
                     {pillar.label}
                   </span>
-                  <span className={`sig-chip text-[9.5px] ${tone}`}>
+                  <span className={`sig-chip text-[9px] shrink-0 ${tone}`}>
                     {statusLabel(pillar.status)}
                     {pillar.issueCount > 0 ? ` · ${pillar.issueCount}` : ''}
                   </span>
                 </div>
-                <p className="text-xs font-semibold text-bright">{pillar.headline}</p>
+                <p className="text-[11.5px] font-semibold text-bright truncate">{pillar.headline}</p>
                 <div className="grid grid-cols-3 gap-2 pt-1 border-t border-edge/20">
                   {pillar.metrics.slice(0, 3).map((m) => (
-                    <div key={m.label}>
+                    <div key={m.label} className="min-w-0">
                       <div className="text-[9.5px] text-ghost truncate">{m.label}</div>
                       <div className="font-data text-xs font-bold text-bright tabular-nums">
                         {typeof m.value === 'number' ? m.value.toLocaleString() : m.value}
@@ -154,12 +154,12 @@ export function AdminCommandPage() {
       )}
 
       {/* Main Split: Active Exceptions Queue (7 cols) + Standard vs Proprietary Store Vitality (5 cols) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
         {/* Prioritized Active Exceptions */}
-        <section className="xl:col-span-7 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertTriangle size={13} className="text-amber" aria-hidden="true" />
+        <section className="xl:col-span-7 neo-surface p-0 overflow-hidden min-w-0">
+          <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle size={12} className="text-amber" aria-hidden="true" />
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Active Exceptions &amp; Required Actions
               </h3>
@@ -170,26 +170,26 @@ export function AdminCommandPage() {
           </div>
 
           {isLoading ? (
-            <div className="p-6 text-center text-xs text-ghost">Loading active exceptions...</div>
+            <div className="p-5 text-center text-xs text-ghost">Loading active exceptions...</div>
           ) : exceptions.length === 0 ? (
-            <div className="p-8 text-center space-y-1.5">
-              <CheckCircle2 size={22} className="mx-auto text-emerald" />
+            <div className="p-6 text-center space-y-1">
+              <CheckCircle2 size={20} className="mx-auto text-emerald" />
               <p className="text-xs font-semibold text-bright">No unresolved administrative exceptions</p>
               <p className="text-[11px] text-dim">
                 Measures, EMPI stewardship, pipelines, and runtime workers are operating within guardrails.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-edge/15">
+            <div className="divide-y divide-edge/15 max-h-[260px] overflow-y-auto scrollbar-thin">
               {exceptions.map((ex) => (
                 <div
                   key={ex.id}
-                  className="px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 hover:bg-[var(--bg-surface-hover)]/60 transition-colors"
+                  className="px-3 py-2 flex items-center justify-between gap-2.5 hover:bg-[var(--bg-surface-hover)]/60 transition-colors min-w-0"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <span
-                        className={`sig-chip text-[9px] ${
+                        className={`sig-chip text-[8.5px] shrink-0 ${
                           ex.severity === 'critical'
                             ? 'critical'
                             : ex.severity === 'warning'
@@ -199,24 +199,24 @@ export function AdminCommandPage() {
                       >
                         {ex.severity}
                       </span>
-                      <span className="sig-chip nominal text-[9px]">{ex.pillar}</span>
-                      <span className="text-xs font-semibold text-bright">{ex.title}</span>
+                      <span className="sig-chip nominal text-[8.5px] shrink-0">{ex.pillar}</span>
+                      <span className="text-xs font-semibold text-bright truncate">{ex.title}</span>
                     </div>
-                    <p className="text-[11px] text-dim">{ex.detail}</p>
+                    <p className="text-[10.5px] text-dim truncate" title={ex.detail}>{ex.detail}</p>
                   </div>
 
-                  <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {ex.metric && (
-                      <span className="font-data text-xs font-bold text-bright tabular-nums">
+                      <span className="font-data text-[11px] font-bold text-bright tabular-nums">
                         {ex.metric}
                       </span>
                     )}
                     <Link
                       to={ex.targetPath}
-                      className="neo-btn py-1 px-2.5 text-[10.5px] text-info"
+                      className="neo-btn py-0.5 px-2 text-[10.5px] text-info whitespace-nowrap"
                     >
                       <span>{ex.actionLabel}</span>
-                      <ArrowRight size={11} aria-hidden="true" />
+                      <ArrowRight size={10} aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
@@ -226,10 +226,10 @@ export function AdminCommandPage() {
         </section>
 
         {/* Standard Databases & Proprietary Data Models Vitality */}
-        <section className="xl:col-span-5 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Database size={13} className="text-info" aria-hidden="true" />
+        <section className="xl:col-span-5 neo-surface p-0 overflow-hidden min-w-0">
+          <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Database size={12} className="text-info" aria-hidden="true" />
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Standard &amp; Proprietary Data Stores
               </h3>
@@ -240,24 +240,24 @@ export function AdminCommandPage() {
           </div>
 
           {isLoading ? (
-            <div className="p-6 text-center text-xs text-ghost">Checking data store vitality...</div>
+            <div className="p-5 text-center text-xs text-ghost">Checking data store vitality...</div>
           ) : dataStores.length === 0 ? (
-            <div className="p-6 text-center text-xs text-dim">Data store status unavailable.</div>
+            <div className="p-5 text-center text-xs text-dim">Data store status unavailable.</div>
           ) : (
-            <div className="divide-y divide-edge/15">
+            <div className="divide-y divide-edge/15 max-h-[260px] overflow-y-auto scrollbar-thin">
               {dataStores.map((store) => (
                 <Link
                   key={store.key}
                   to={store.targetPath}
-                  className="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[var(--bg-surface-hover)]/60 transition-colors"
+                  className="px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-[var(--bg-surface-hover)]/60 transition-colors min-w-0"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-bright truncate">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[11.5px] font-semibold text-bright truncate">
                         {store.name}
                       </span>
                       <span
-                        className={`text-[9px] uppercase font-bold px-1.5 py-0.2 rounded ${
+                        className={`text-[8.5px] uppercase font-bold px-1.5 py-0 rounded shrink-0 ${
                           store.kind === 'standard'
                             ? 'bg-info/10 text-info'
                             : store.kind === 'proprietary'
@@ -268,9 +268,9 @@ export function AdminCommandPage() {
                         {store.kind}
                       </span>
                     </div>
-                    <p className="text-[10.5px] text-dim truncate">{store.summary}</p>
+                    <p className="text-[10px] text-dim truncate">{store.summary}</p>
                   </div>
-                  <span className={`sig-chip text-[9px] shrink-0 ${statusTone(store.status)}`}>
+                  <span className={`sig-chip text-[8.5px] shrink-0 ${statusTone(store.status)}`}>
                     {statusLabel(store.status)}
                   </span>
                 </Link>
@@ -280,17 +280,17 @@ export function AdminCommandPage() {
         </section>
       </div>
 
-      {/* Three-Pillar Module Directory (Quick Launch) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+      {/* Compact Three-Pillar Module Directory */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
         {ADMIN_NAV_BANDS.filter((b) => b.id !== 'command').map((band) => {
           const items = ADMIN_NAV_ITEMS.filter((i) => i.pillar === band.id);
           return (
-            <div key={band.id} className="neo-surface p-0 overflow-hidden">
-              <div className="px-3.5 py-2 border-b border-edge/25">
-                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+            <div key={band.id} className="neo-surface p-0 overflow-hidden min-w-0">
+              <div className="px-3 py-1.5 border-b border-edge/25 flex items-center justify-between gap-2">
+                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info truncate">
                   {band.label}
                 </h3>
-                <p className="text-[10.5px] text-dim mt-0.5">{band.subtitle}</p>
+                <span className="font-data text-[9.5px] text-ghost">{items.length} modules</span>
               </div>
               <div className="divide-y divide-edge/15">
                 {items.map((item) => {
@@ -300,25 +300,21 @@ export function AdminCommandPage() {
                     <Link
                       key={item.id}
                       to={item.path}
-                      className="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[var(--bg-surface-hover)]/60 transition-colors"
+                      className="px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-[var(--bg-surface-hover)]/60 transition-colors min-w-0"
+                      title={item.description}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <ItemIcon size={14} className="text-dim shrink-0" aria-hidden="true" />
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-bright truncate">
-                            {item.label}
-                          </div>
-                          <div className="text-[10.5px] text-dim truncate">
-                            {item.description}
-                          </div>
-                        </div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <ItemIcon size={13} className="text-dim shrink-0" aria-hidden="true" />
+                        <span className="text-[11.5px] font-semibold text-bright truncate">
+                          {item.label}
+                        </span>
                       </div>
                       {count > 0 ? (
-                        <span className="sig-chip caution text-[9.5px] font-data tabular-nums shrink-0">
+                        <span className="sig-chip caution text-[9px] font-data tabular-nums shrink-0">
                           {count}
                         </span>
                       ) : (
-                        <ArrowRight size={12} className="text-ghost shrink-0" aria-hidden="true" />
+                        <ArrowRight size={11} className="text-ghost shrink-0" aria-hidden="true" />
                       )}
                     </Link>
                   );
@@ -330,10 +326,10 @@ export function AdminCommandPage() {
       </div>
 
       {/* HFE Governance Footnote */}
-      <div className="flex items-center gap-2 text-[10.5px] text-ghost px-1">
-        <Sparkles size={11} className="text-info shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-2 text-[10px] text-ghost px-1">
+        <Sparkles size={10} className="text-info shrink-0" aria-hidden="true" />
         <span>
-          Tip: Press <kbd className="neo-kbd">G</kbd> to query live Admin telemetry with Abby AI, or{' '}
+          Press <kbd className="neo-kbd">G</kbd> to query live Admin telemetry with Abby AI, or{' '}
           <kbd className="neo-kbd">L</kbd> to toggle Dark Obsidian / Daylight Ceramic mode.
         </span>
       </div>

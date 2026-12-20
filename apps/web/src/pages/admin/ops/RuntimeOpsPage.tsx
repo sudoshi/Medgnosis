@@ -56,6 +56,7 @@ export function RuntimeOpsPage() {
   const toast = useToast();
   const qc = useQueryClient();
 
+  const [queueDomain, setQueueDomain] = useState<'all' | 'Clinical & Quality' | 'EHR & Interop' | 'Surveillance & Scheduler'>('all');
   const [inspectQueue, setInspectQueue] = useState<WorkerQueueStatus | null>(null);
   const [jobStateFilter, setJobStateFilter] = useState<'failed' | 'active' | 'waiting' | 'delayed'>('failed');
   const [pauseTarget, setPauseTarget] = useState<{ queue: WorkerQueueStatus; action: 'pause' | 'resume' } | null>(null);
@@ -101,29 +102,26 @@ export function RuntimeOpsPage() {
   const cqlEngine = (h as (SystemHealth & { cql_engine?: { status: string; reachable: boolean; version: string | null; loaded?: { artifacts: number; patients: number } } }) | undefined)?.cql_engine;
   const queues = h?.workers.queues ?? [];
 
-  const groupedQueues = {
-    'Clinical & Quality': queues.filter((q) => groupForQueue(q) === 'Clinical & Quality'),
-    'EHR & Interop': queues.filter((q) => groupForQueue(q) === 'EHR & Interop'),
-    'Surveillance & Scheduler': queues.filter((q) => groupForQueue(q) === 'Surveillance & Scheduler'),
-  };
+  const visibleQueues =
+    queueDomain === 'all' ? queues : queues.filter((q) => groupForQueue(q) === queueDomain);
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <Activity size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <Activity size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Runtime Services, Sidecars &amp; BullMQ Workers</h2>
-            <p className="text-[11px] text-dim">
-              Live infrastructure probes, CQL &amp; Aetheris GPU sidecars, scheduler SLA, and interactive BullMQ queue triage
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Runtime Services, Sidecars &amp; BullMQ Workers</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              Infrastructure probes, CQL &amp; Aetheris GPU sidecars, scheduler SLA &amp; interactive BullMQ queue triage
               {h ? ` · Probe ${h.duration_ms}ms` : ''}
             </p>
           </div>
         </div>
-        <Button size="sm" variant="secondary" onClick={() => void healthQ.refetch()} disabled={healthQ.isFetching} className="gap-1.5">
-          <RefreshCw size={13} className={healthQ.isFetching ? 'animate-spin' : ''} />
+        <Button size="sm" variant="secondary" onClick={() => void healthQ.refetch()} disabled={healthQ.isFetching} className="h-7 px-2.5 text-[11px] gap-1 shrink-0">
+          <RefreshCw size={11} className={healthQ.isFetching ? 'animate-spin' : ''} />
           <span>Refresh</span>
         </Button>
       </div>
@@ -132,7 +130,7 @@ export function RuntimeOpsPage() {
 
       {/* Core Infrastructure & Sidecars Grid */}
       {h && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {[
             {
               icon: Server,
@@ -199,17 +197,17 @@ export function RuntimeOpsPage() {
           ].map((svc) => {
             const Icon = svc.icon;
             return (
-              <div key={svc.name} className="neo-surface p-3 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Icon size={14} className="text-info shrink-0" />
-                    <span className="text-xs font-bold text-bright truncate">{svc.name}</span>
+              <div key={svc.name} className="neo-surface px-2.5 py-2 space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Icon size={13} className="text-info shrink-0" />
+                    <span className="text-[11.5px] font-bold text-bright truncate">{svc.name}</span>
                   </div>
-                  <span className={`sig-chip text-[9px] shrink-0 ${toneForStatus(svc.status)}`}>
+                  <span className={`sig-chip text-[8.5px] shrink-0 ${toneForStatus(svc.status)}`}>
                     {svc.status}
                   </span>
                 </div>
-                <p className="text-[11px] text-dim truncate" title={svc.detail}>
+                <p className="text-[10px] text-dim truncate" title={svc.detail}>
                   {svc.detail}
                 </p>
               </div>
@@ -218,68 +216,89 @@ export function RuntimeOpsPage() {
         </div>
       )}
 
-      {/* Domain-Grouped BullMQ Queues with Interactive Inspection & Controls */}
-      {Object.entries(groupedQueues).map(([groupName, groupItems]) => (
-        <section key={groupName} className="neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-              Workers &amp; Queues · {groupName}
+      {/* Unified BullMQ Queues Console with Domain Filter Pills */}
+      <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info mr-1">
+              BullMQ Workers &amp; Queues
             </h3>
-            <span className="font-data text-[10px] text-ghost">{groupItems.length} queues</span>
+            {([
+              ['all', `All (${queues.length})`],
+              ['Clinical & Quality', 'Clinical & Quality'],
+              ['EHR & Interop', 'EHR & Interop'],
+              ['Surveillance & Scheduler', 'Surveillance & Scheduler'],
+            ] as const).map(([domain, label]) => (
+              <button
+                key={domain}
+                type="button"
+                onClick={() => setQueueDomain(domain)}
+                className={`neo-btn py-0.5 px-2 text-[10px] ${queueDomain === domain ? 'is-active' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+          <span className="font-data text-[10px] text-ghost tabular-nums">{visibleQueues.length} queues</span>
+        </div>
+        <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
           <Table>
-            <TableHeader>
+            <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
               <TableRow>
                 <TableHead>Queue</TableHead>
+                <TableHead>Domain</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Workers</TableHead>
                 <TableHead className="text-right">W / A / D / F</TableHead>
-                <TableHead>Schedule / Last Complete</TableHead>
+                <TableHead>Last / Next</TableHead>
                 <TableHead className="text-right">Controls</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {groupItems.map((q) => (
+              {visibleQueues.map((q) => (
                 <TableRow key={q.name}>
-                  <TableCell>
-                    <div className="text-xs font-semibold text-bright">{q.label}</div>
-                    <div className="font-data text-[10.5px] text-ghost">{q.name}</div>
+                  <TableCell className="max-w-[210px]">
+                    <div className="text-xs font-semibold text-bright truncate">{q.label}</div>
+                    <div className="font-data text-[10px] text-ghost truncate">{q.name}</div>
+                  </TableCell>
+                  <TableCell className="text-[10.5px] text-dim whitespace-nowrap">
+                    {groupForQueue(q)}
                   </TableCell>
                   <TableCell>
-                    <span className={`sig-chip text-[9px] ${q.paused ? 'caution' : toneForStatus(q.status)}`}>
+                    <span className={`sig-chip text-[8.5px] ${q.paused ? 'caution' : toneForStatus(q.status)}`}>
                       {q.paused ? 'Paused' : q.status}
                     </span>
                   </TableCell>
                   <TableCell className="text-right font-data text-xs tabular-nums">{q.workers}</TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums">
+                  <TableCell className="text-right font-data text-xs tabular-nums whitespace-nowrap">
                     {q.counts.waiting}/{q.counts.active}/{q.counts.delayed}/
                     <span className={q.counts.failed > 0 ? 'text-crimson font-bold' : 'text-ghost'}>
                       {q.counts.failed}
                     </span>
                   </TableCell>
-                  <TableCell className="font-data text-[10.5px] text-ghost">
+                  <TableCell className="font-data text-[10.5px] text-ghost whitespace-nowrap">
                     {q.next_run_at ? `Next ${fmtDateTime(q.next_run_at)}` : fmtDateTime(q.latest_completed_at ?? null)}
                   </TableCell>
-                  <TableCell className="text-right space-x-1">
+                  <TableCell className="text-right whitespace-nowrap space-x-1">
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-7 px-2 text-[11px] gap-1"
+                      className="h-6 px-1.5 text-[10.5px] gap-1"
                       onClick={() => {
                         setJobStateFilter('failed');
                         setInspectQueue(q);
                       }}
                     >
-                      <Eye size={11} />
+                      <Eye size={10} />
                       <span>Jobs</span>
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="h-7 px-2 text-[11px] gap-1"
+                      className="h-6 px-2 text-[10.5px] gap-1"
                       onClick={() => setPauseTarget({ queue: q, action: q.paused ? 'resume' : 'pause' })}
                     >
-                      {q.paused ? <Play size={11} /> : <Pause size={11} />}
+                      {q.paused ? <Play size={10} /> : <Pause size={10} />}
                       <span>{q.paused ? 'Resume' : 'Pause'}</span>
                     </Button>
                   </TableCell>
@@ -287,8 +306,8 @@ export function RuntimeOpsPage() {
               ))}
             </TableBody>
           </Table>
-        </section>
-      ))}
+        </div>
+      </section>
 
       {/* Queue Job Inspector Drawer */}
       <InspectorDrawer

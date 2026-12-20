@@ -437,9 +437,9 @@ export function RoadmapTab() {
           </div>
         </div>
 
-        <div className="overflow-x-auto scrollbar-thin">
+        <div className="max-h-[450px] overflow-auto scrollbar-thin">
           <table className="w-full border-collapse text-left">
-            <thead>
+            <thead className="sticky top-0 z-10">
               <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
                 <th className="py-2 pl-3 pr-1 w-[26px]" />
                 <th className="py-2 px-2 w-[112px]">Status</th>

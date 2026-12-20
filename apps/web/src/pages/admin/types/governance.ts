@@ -184,3 +184,44 @@ export interface CdsBurdenServiceMetric {
   override_rate: number;
   reasons: Array<{ reason_code: string; display: string | null; count: number }>;
 }
+
+export interface MeasureLibraryItem {
+  measureId: number;
+  measureCode: string;
+  measureName: string;
+  measureType: string;
+  category: 'cms' | 'chronic';
+  description: string | null;
+  denominatorCriteria: string | null;
+  numeratorCriteria: string | null;
+  exclusionCriteria: string | null;
+  denominatorException: string | null;
+  isActive: boolean;
+  effectiveStartDate: string | null;
+  effectiveEndDate: string | null;
+  bundleCode: string | null;
+  bundleName: string | null;
+  frequency: string | null;
+  guidelineSource: string | null;
+  loincCode: string | null;
+  targetText: string | null;
+  valueSetCount: number;
+  vsacCmsId: string | null;
+  denominator: number;
+  numerator: number;
+  exclusion: number;
+  compliancePct: number | null;
+}
+
+export interface MeasureLibraryResponse {
+  totals: {
+    totalActive: number;
+    totalInactive: number;
+    cmsCount: number;
+    chronicCount: number;
+    evaluatedCount: number;
+    avgCompliancePct: number;
+    totalValueSetLinks: number;
+  };
+  measures: MeasureLibraryItem[];
+}

@@ -390,11 +390,16 @@ export function ClinicalNavRail({ mode, adminBadges, onRequestLogout }: Clinical
       </div>
 
       {/* Priority Bands */}
-      <nav className="flex-1 space-y-2.5 overflow-y-auto scrollbar-hidden" aria-label="Main navigation">
+      <nav
+        className={`flex-1 overflow-y-auto scrollbar-hidden ${mode === 'admin' ? 'space-y-1.5' : 'space-y-2.5'}`}
+        aria-label="Main navigation"
+      >
         {bands.map((band) => (
-          <div key={band.label} className="space-y-0.5">
+          <div key={band.label} className={mode === 'admin' ? 'space-y-0' : 'space-y-0.5'}>
             {!railCollapsed && (
-              <div className={`rail-band-label ${band.tone}`}>{band.label}</div>
+              <div className={`rail-band-label ${band.tone} ${mode === 'admin' ? '!py-0.5 !text-[8.5px]' : ''}`}>
+                {band.label}
+              </div>
             )}
             {band.items.map((item) => {
               const Icon = item.icon;
@@ -408,6 +413,7 @@ export function ClinicalNavRail({ mode, adminBadges, onRequestLogout }: Clinical
                     className={({ isActive }) =>
                       [
                         'rail-item',
+                        mode === 'admin' ? '!py-1 !min-h-[26px] !text-[11px]' : '',
                         isActive ? 'is-active' : '',
                         item.tone ? `tone-${item.tone}` : '',
                         railCollapsed ? 'justify-center px-1' : '',
@@ -546,9 +552,9 @@ export function ClinicalNavRail({ mode, adminBadges, onRequestLogout }: Clinical
         </div>
       )}
 
-      {/* Operations Footer: Admin (role-gated), Settings, Sign Out & User */}
-      <div className="pt-2 border-t border-edge/30 space-y-0.5 flex-shrink-0">
-        {isAdmin() && (
+      {/* Operations Footer: Admin (role-gated, hidden when already in Admin Console), Settings, Sign Out & User */}
+      <div className={`${mode === 'admin' ? 'pt-1.5' : 'pt-2'} border-t border-edge/30 space-y-0.5 flex-shrink-0`}>
+        {isAdmin() && mode !== 'admin' && (
           <NavLink
             to="/admin"
             end

@@ -319,32 +319,32 @@ export function AccessAuthPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <Users size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <Users size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Users, Sessions, RBAC &amp; Auth Federation</h2>
-            <p className="text-[11px] text-dim">
-              Account lifecycle, MFA adoption ({mfaAdopted}/{activeCount} active), session revocation, and OIDC identity federation
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Users, Sessions, RBAC &amp; Auth Federation</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              Account lifecycle, MFA adoption ({mfaAdopted}/{activeCount} active), session revocation &amp; OIDC federation
             </p>
           </div>
         </div>
 
-        <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30">
+        <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30 shrink-0">
           <button
             type="button"
             onClick={() => switchTab('users')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold ${tab === 'users' ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]' : 'text-dim hover:text-bright'}`}
+            className={`px-2.5 py-1 rounded-md text-[10.5px] font-semibold whitespace-nowrap ${tab === 'users' ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]' : 'text-dim hover:text-bright'}`}
           >
             Users &amp; Sessions
           </button>
           <button
             type="button"
             onClick={() => switchTab('rbac')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold ${tab === 'rbac' ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]' : 'text-dim hover:text-bright'}`}
+            className={`px-2.5 py-1 rounded-md text-[10.5px] font-semibold whitespace-nowrap ${tab === 'rbac' ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]' : 'text-dim hover:text-bright'}`}
           >
             RBAC Matrix
           </button>
@@ -352,7 +352,7 @@ export function AccessAuthPage() {
             <button
               type="button"
               onClick={() => switchTab('auth')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold ${tab === 'auth' ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]' : 'text-dim hover:text-bright'}`}
+              className={`px-2.5 py-1 rounded-md text-[10.5px] font-semibold whitespace-nowrap ${tab === 'auth' ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]' : 'text-dim hover:text-bright'}`}
             >
               Auth Providers
             </button>
@@ -362,20 +362,20 @@ export function AccessAuthPage() {
 
       {/* TAB 1: Users & Sessions */}
       {tab === 'users' && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-60">
-                <Search size={13} className="absolute left-2.5 top-2 text-ghost" />
+              <div className="relative w-56">
+                <Search size={12} className="absolute left-2.5 top-2 text-ghost" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search users by name or email..."
-                  className="pl-8 h-8 text-xs"
+                  className="pl-7 h-7 text-xs"
                 />
               </div>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-36 h-7 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All roles</SelectItem>
                   <SelectItem value="provider">Provider</SelectItem>
@@ -387,27 +387,28 @@ export function AccessAuthPage() {
               </Select>
             </div>
 
-            <Button size="sm" onClick={() => setInviteOpen(true)} className="gap-1.5">
-              <UserPlus size={13} />
+            <Button size="sm" onClick={() => setInviteOpen(true)} className="h-7 px-2.5 text-[11px] gap-1">
+              <UserPlus size={12} />
               <span>Invite User</span>
             </Button>
           </div>
 
           {usersQ.isError && <QueryError what="users directory" onRetry={() => void usersQ.refetch()} />}
 
-          <section className="neo-surface p-0 overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>MFA / Sessions</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Login</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <section className="neo-surface p-0 overflow-hidden min-w-0">
+            <div className="max-h-[450px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>MFA / Sessions</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Last Login</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                 {filteredUsers.map((u) => (
                   <TableRow key={u.id}>
                     <TableCell>
@@ -495,8 +496,9 @@ export function AccessAuthPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
-            </Table>
+                </TableBody>
+              </Table>
+            </div>
           </section>
         </div>
       )}
@@ -542,7 +544,7 @@ export function AccessAuthPage() {
                 <div>
                   <h3 className="text-sm font-bold text-bright">Authentik OIDC Federation</h3>
                   <p className="text-[11px] text-dim">
-                    OIDC grants are capped at org-admin; `super_admin` break-glass remains strictly local.
+                    OIDC grants are capped at org-admin; <code className="font-data">super_admin</code> break-glass remains strictly local.
                   </p>
                 </div>
               </div>
@@ -616,7 +618,7 @@ export function AccessAuthPage() {
 
             <div className="flex items-center gap-2 rounded-md border border-emerald/25 bg-emerald/5 px-3 py-2 text-xs text-emerald">
               <ShieldCheck size={14} />
-              <span>Protected Auth System: Local break-glass (`admin@acumenus.net`) and `must_change_password` remain enforced.</span>
+              <span>Protected Auth System: Local break-glass (<code className="font-data">admin@acumenus.net</code>) and <code className="font-data">must_change_password</code> remain enforced.</span>
             </div>
           </div>
         </div>

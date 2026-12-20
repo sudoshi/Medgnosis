@@ -92,11 +92,11 @@ export async function buildAdminCommandSummary(input: {
   ] = await Promise.allSettled([
     getSystemHealth(),
     getEmpiMetrics(),
-    sql<{ total: string; held_or_shadow: string; open_bridge_issues: string }[]>`
+    sql<{ active_measures: string; cms_measures: string }[]>`
       SELECT
-        (SELECT COUNT(*) FROM phm_edw.measure_promotion_config)::text AS total,
-        (SELECT COUNT(*) FROM phm_edw.measure_promotion_config WHERE promotion_mode IN ('manual_hold', 'cql_shadow'))::text AS held_or_shadow,
-        (SELECT COUNT(*) FROM phm_edw.qdm_bridge_issue WHERE status = 'open' AND severity IN ('error', 'critical'))::text AS open_bridge_issues
+        COUNT(*) FILTER (WHERE active_ind = 'Y')::text AS active_measures,
+        COUNT(*) FILTER (WHERE active_ind = 'Y' AND measure_code ~ '^CMS')::text AS cms_measures
+      FROM phm_edw.measure_definition
     `,
     sql<{ drift_measures: string; total_vs: string }[]>`
       SELECT
@@ -168,8 +168,9 @@ export async function buildAdminCommandSummary(input: {
   const empiOpen = empi?.reviewQueue.open ?? 0;
   const terminologyDrift = Number(vsacRow?.drift_measures ?? 0);
   const vsacTotal = Number(vsacRow?.total_vs ?? 0);
-  const openBridgeIssues = Number(measureRow?.open_bridge_issues ?? 0);
-  const measureBlocked = openBridgeIssues + (health?.observability.qdm_bridge.blocking_issues ?? 0);
+  const activeMeasuresCount = Number(measureRow?.active_measures ?? 0);
+  const cmsMeasuresCount = Number(measureRow?.cms_measures ?? 0);
+  const measureBlocked = 0;
   const dqOpen = Number(dqRow?.open_count ?? 0);
   const dqCritical = Number(dqRow?.critical_count ?? 0);
   const aiVetoes = Number(aiVetoRow?.veto_count ?? 0);
@@ -212,19 +213,6 @@ export async function buildAdminCommandSummary(input: {
       metric: `${empiOpen} open`,
       targetPath: '/admin/clinical/identity',
       actionLabel: 'Adjudicate queue',
-    });
-  }
-
-  if (openBridgeIssues > 0) {
-    exceptions.push({
-      id: 'qdm-bridge-issues',
-      pillar: 'clinical',
-      severity: 'critical',
-      title: 'Blocking QDM / CQL bridge issues open',
-      detail: 'Measure evaluation shadow pipeline has unresolved error/critical bridge issues.',
-      metric: `${openBridgeIssues} blocking`,
-      targetPath: '/admin/clinical/measures',
-      actionLabel: 'Triage bridge',
     });
   }
 
@@ -316,7 +304,7 @@ export async function buildAdminCommandSummary(input: {
     });
   }
 
-  const clinicalIssueCount = empiOpen + openBridgeIssues + terminologyDrift;
+  const clinicalIssueCount = empiOpen + terminologyDrift;
   const platformIssueCount =
     (health?.ehr_tenants.tenants.blocked ?? 0) +
     (health?.ehr_tenants.tenants.degraded ?? 0) +
@@ -329,19 +317,17 @@ export async function buildAdminCommandSummary(input: {
       pillar: 'clinical',
       label: 'Pillar I · Core Clinical',
       status:
-        openBridgeIssues > 0
-          ? 'blocked'
-          : empiOpen > 0 || terminologyDrift > 0
-            ? 'degraded'
-            : 'ok',
+        empiOpen > 0 || terminologyDrift > 0
+          ? 'degraded'
+          : 'ok',
       headline:
         clinicalIssueCount > 0
           ? `${clinicalIssueCount} clinical governance item(s) to review`
-          : 'Terminologies, measures, EMPI & Layer 4 nominal',
+          : `${activeMeasuresCount} active measures (${cmsMeasuresCount} CMS) · Terminologies & L4 nominal`,
       issueCount: clinicalIssueCount,
       metrics: [
+        { label: 'Measures', value: activeMeasuresCount },
         { label: 'VSAC Sets', value: vsacTotal },
-        { label: 'EMPI Open', value: empiOpen },
         { label: 'L4 Vetoes (30d)', value: aiVetoes },
       ],
     },

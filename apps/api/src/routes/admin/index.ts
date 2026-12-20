@@ -2057,12 +2057,12 @@ export default async function adminRoutes(app: FastifyInstance) {
         FROM phm_edw.etl_log
         ORDER BY created_date DESC
         LIMIT 15
-      `,
+      `.catch(() => []),
       sql`
         SELECT name AS migration_name, applied_at
         FROM public._migrations
         ORDER BY applied_at DESC
-      `,
+      `.catch(() => []),
       sql`
         SELECT
           (SELECT COUNT(*) FROM phm_star.fact_patient_composite)    AS composite_rows,
@@ -2070,8 +2070,8 @@ export default async function adminRoutes(app: FastifyInstance) {
           (SELECT COUNT(*) FROM phm_star.fact_patient_bundle_detail) AS detail_rows,
           (SELECT COUNT(*) FROM phm_star.dim_patient)                AS dim_patient_rows,
           (SELECT COUNT(*) FROM phm_star.dim_provider)               AS dim_provider_rows,
-          (SELECT COUNT(*) FROM phm_star.dim_bundle)                 AS dim_bundle_rows
-      `,
+          (SELECT COUNT(*) FROM phm_star.dim_care_gap_bundle)        AS dim_bundle_rows
+      `.catch(() => [{}]),
       sql<{ view_name: string; is_populated: boolean; approx_rows: number }[]>`
         SELECT
           m.matviewname AS view_name,
@@ -2082,7 +2082,7 @@ export default async function adminRoutes(app: FastifyInstance) {
         LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = m.matviewname
         WHERE m.schemaname = 'phm_star'
         ORDER BY m.matviewname ASC
-      `,
+      `.catch(() => [] as { view_name: string; is_populated: boolean; approx_rows: number }[]),
       sql<{ table_name: string; approx_rows: number }[]>`
         SELECT
           c.relname AS table_name,
@@ -2095,7 +2095,7 @@ export default async function adminRoutes(app: FastifyInstance) {
             'care_gap', 'problem_list', 'patient_flag', 'cohort_definition'
           )
         ORDER BY GREATEST(0, COALESCE(c.reltuples, 0)) DESC
-      `,
+      `.catch(() => [] as { table_name: string; approx_rows: number }[]),
     ]);
 
     return {

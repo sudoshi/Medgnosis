@@ -51,6 +51,7 @@ export function AiCdsGovernancePage() {
   const qc = useQueryClient();
   const isSuperAdmin = useAuthStore((s) => s.isSuperAdmin());
 
+  const [subTab, setSubTab] = useState<'routing' | 'dsi-cds'>('routing');
   const [selectedCard, setSelectedCard] = useState<Hti1SourceAttributeCard | null>(null);
   const [saveGuardOpen, setSaveGuardOpen] = useState(false);
 
@@ -110,37 +111,59 @@ export function AiCdsGovernancePage() {
       : [];
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <BrainCircuit size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <BrainCircuit size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Clinical AI, HTI-1 Predictive DSI &amp; CDS Burden</h2>
-            <p className="text-[11px] text-dim">
-              MedGemma 2 / Layer 4 deterministic verification vetoes, ONC HTI-1 FAVES source attributes, BAA cloud-PHI gates, and CDS Hooks alert fatigue monitoring
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Clinical AI, HTI-1 Predictive DSI &amp; CDS Burden</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              MedGemma 2 / Layer 4 deterministic vetoes, ONC HTI-1 FAVES attributes, BAA gates &amp; CDS alert fatigue
             </p>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            void govQ.refetch();
-            void burdenQ.refetch();
-          }}
-          className="gap-1.5"
-        >
-          <RefreshCw size={13} className={govQ.isFetching ? 'animate-spin' : ''} />
-          <span>Refresh</span>
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30">
+            {([
+              ['routing', 'Provider & Layer 4'],
+              ['dsi-cds', `HTI-1 DSI & CDS (${gov?.dsiRegistry.length ?? 0})`],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSubTab(id)}
+                className={[
+                  'px-2.5 py-1 rounded-md text-[10.5px] font-semibold transition-colors whitespace-nowrap',
+                  subTab === id
+                    ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]'
+                    : 'text-dim hover:text-bright border border-transparent',
+                ].join(' ')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              void govQ.refetch();
+              void burdenQ.refetch();
+            }}
+            className="h-7 px-2.5 text-[11px] gap-1"
+          >
+            <RefreshCw size={11} className={govQ.isFetching ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </Button>
+        </div>
       </div>
 
       {govQ.isError && <QueryError what="AI governance telemetry" onRetry={() => void govQ.refetch()} />}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <MetricCard
           label="Active AI Provider"
           value={gov?.providerConfig.activeProvider.toUpperCase() ?? null}
@@ -167,9 +190,10 @@ export function AiCdsGovernancePage() {
         />
       </div>
 
-      {/* Provider Governance + Layer 4 Breakdown */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
-        <section className="xl:col-span-7 neo-surface p-4 space-y-3.5">
+      {/* Tab 1: Provider Governance + Layer 4 Breakdown */}
+      {subTab === 'routing' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
+          <section className="xl:col-span-7 neo-surface p-3.5 space-y-3 min-w-0">
           <div className="flex items-center justify-between border-b border-edge/25 pb-2.5">
             <div>
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
@@ -288,105 +312,113 @@ export function AiCdsGovernancePage() {
           )}
         </section>
       </div>
+      )}
 
-      {/* ONC HTI-1 Predictive DSI FAVES Registry */}
-      <section className="neo-surface p-0 overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-          <div>
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-              ONC HTI-1 Decision Support Intervention (DSI) FAVES Source Attributes
-            </h3>
-            <p className="text-[10.5px] text-dim">
-              Select any active clinical model to inspect intended use, out-of-scope cautions, validation basis, and fairness notes.
-            </p>
-          </div>
-          <span className="sig-chip optimal text-[9px]">FDA §3060 Non-Device CDS</span>
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Intervention / Model</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Version</TableHead>
-              <TableHead>FDA Posture</TableHead>
-              <TableHead>Layer 4 Guard</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(gov?.dsiRegistry ?? []).map((card) => (
-              <TableRow
-                key={card.id}
-                className="cursor-pointer hover:bg-[var(--bg-surface-hover)]/70"
-                onClick={() => setSelectedCard(card)}
-              >
-                <TableCell className="text-xs font-semibold text-bright">{card.name}</TableCell>
-                <TableCell>
-                  <span className="sig-chip nominal text-[9px]">{card.category.replace(/_/g, ' ')}</span>
-                </TableCell>
-                <TableCell className="font-data text-[11px] text-info">{card.version}</TableCell>
-                <TableCell className="text-[11px] text-dim">{card.fdaClassification}</TableCell>
-                <TableCell>
-                  <span className="sig-chip optimal text-[9px]">Enforced</span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </section>
-
-      {/* CDS Hooks 2.0.1 Alert Burden Monitor */}
-      <section className="neo-surface p-0 overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Activity size={13} className="text-info" />
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
-              CDS Hooks 2.0.1 Alert Burden &amp; Override Surveillance
-            </h3>
-          </div>
-          <span className="text-[10.5px] text-ghost">Bates’ “Monitor &amp; Respond” Feedback Loop</span>
-        </div>
-
-        {burdenQ.isError ? (
-          <div className="p-4">
-            <QueryError what="CDS alert burden metrics" onRetry={() => void burdenQ.refetch()} />
-          </div>
-        ) : burdenList.length === 0 ? (
-          <div className="p-6 text-center text-xs text-ghost">
-            No CDS Hooks feedback events recorded yet (`phm_edw.cds_alert_feedback`).
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>CDS Service</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Accepted</TableHead>
-                <TableHead className="text-right">Overridden</TableHead>
-                <TableHead className="text-right">Override Rate</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {burdenList.map((b) => (
-                <TableRow key={b.service_id}>
-                  <TableCell className="font-data text-xs font-semibold text-bright">{b.service_id}</TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums">{b.total_feedback}</TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums text-emerald">{b.accepted}</TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums text-amber">{b.overridden}</TableCell>
-                  <TableCell className="text-right">
-                    <span
-                      className={`sig-chip font-data tabular-nums text-[9.5px] ${
-                        b.override_rate >= 0.7 ? 'critical' : b.override_rate >= 0.4 ? 'caution' : 'optimal'
-                      }`}
+      {/* Tab 2: ONC HTI-1 Predictive DSI FAVES Registry + CDS Alert Burden */}
+      {subTab === 'dsi-cds' && (
+        <div className="space-y-2.5">
+          <section className="neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info truncate">
+                  ONC HTI-1 Decision Support Intervention (DSI) FAVES Source Attributes
+                </h3>
+                <p className="text-[10px] text-dim truncate">
+                  Select any model to inspect intended use, out-of-scope cautions, validation basis, and fairness notes.
+                </p>
+              </div>
+              <span className="sig-chip optimal text-[8.5px] shrink-0">FDA §3060 Non-Device CDS</span>
+            </div>
+            <div className="max-h-[240px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>Intervention / Model</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Version</TableHead>
+                    <TableHead>FDA Posture</TableHead>
+                    <TableHead>Layer 4</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(gov?.dsiRegistry ?? []).map((card) => (
+                    <TableRow
+                      key={card.id}
+                      className="cursor-pointer hover:bg-[var(--bg-surface-hover)]/70"
+                      onClick={() => setSelectedCard(card)}
                     >
-                      {Math.round(b.override_rate * 100)}%
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+                      <TableCell className="text-xs font-semibold text-bright max-w-[220px] truncate">{card.name}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <span className="sig-chip nominal text-[8.5px]">{card.category.replace(/_/g, ' ')}</span>
+                      </TableCell>
+                      <TableCell className="font-data text-[11px] text-info whitespace-nowrap">{card.version}</TableCell>
+                      <TableCell className="text-[11px] text-dim max-w-[200px] truncate">{card.fdaClassification}</TableCell>
+                      <TableCell>
+                        <span className="sig-chip optimal text-[8.5px]">Enforced</span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+
+          <section className="neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Activity size={12} className="text-info" />
+                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
+                  CDS Hooks 2.0.1 Alert Burden &amp; Override Surveillance
+                </h3>
+              </div>
+              <span className="text-[10px] text-ghost">Bates’ “Monitor &amp; Respond”</span>
+            </div>
+
+            {burdenQ.isError ? (
+              <div className="p-4">
+                <QueryError what="CDS alert burden metrics" onRetry={() => void burdenQ.refetch()} />
+              </div>
+            ) : burdenList.length === 0 ? (
+              <div className="p-4 text-center text-xs text-ghost">
+                No CDS Hooks feedback events recorded yet (<code className="font-data">phm_edw.cds_alert_feedback</code>).
+              </div>
+            ) : (
+              <div className="max-h-[200px] overflow-y-auto scrollbar-thin">
+                <Table>
+                  <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                    <TableRow>
+                      <TableHead>CDS Service</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead className="text-right">Accepted</TableHead>
+                      <TableHead className="text-right">Overridden</TableHead>
+                      <TableHead className="text-right">Override Rate</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {burdenList.map((b) => (
+                      <TableRow key={b.service_id}>
+                        <TableCell className="font-data text-xs font-semibold text-bright">{b.service_id}</TableCell>
+                        <TableCell className="text-right font-data text-xs tabular-nums">{b.total_feedback}</TableCell>
+                        <TableCell className="text-right font-data text-xs tabular-nums text-emerald">{b.accepted}</TableCell>
+                        <TableCell className="text-right font-data text-xs tabular-nums text-amber">{b.overridden}</TableCell>
+                        <TableCell className="text-right">
+                          <span
+                            className={`sig-chip font-data tabular-nums text-[9px] ${
+                              b.override_rate >= 0.7 ? 'critical' : b.override_rate >= 0.4 ? 'caution' : 'optimal'
+                            }`}
+                          >
+                            {Math.round(b.override_rate * 100)}%
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       {/* HTI-1 Model Card Inspector Drawer */}
       <InspectorDrawer

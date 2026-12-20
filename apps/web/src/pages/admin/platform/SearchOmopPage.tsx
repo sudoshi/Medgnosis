@@ -84,16 +84,16 @@ export function SearchOmopPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <SearchCode size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <SearchCode size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Apache Solr Search (CDC) &amp; OMOP CDM v5.4</h2>
-            <p className="text-[11px] text-dim">
-              Sub-second clinical search index parity (`search` &amp; `clinical` cores) and OMOP observational research vocabulary harmonization
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Apache Solr Search (CDC) &amp; OMOP CDM v5.4</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              Clinical search index parity (search &amp; clinical cores) and OMOP observational research vocabulary harmonization
             </p>
           </div>
         </div>
@@ -104,30 +104,30 @@ export function SearchOmopPage() {
             void solrQ.refetch();
             void omopQ.refetch();
           }}
-          className="gap-1.5"
+          className="h-7 px-2.5 text-[11px] gap-1 shrink-0"
         >
-          <RefreshCw size={13} className={solrQ.isFetching || omopQ.isFetching ? 'animate-spin' : ''} />
+          <RefreshCw size={11} className={solrQ.isFetching || omopQ.isFetching ? 'animate-spin' : ''} />
           <span>Refresh</span>
         </Button>
       </div>
 
       {/* Apache Solr & PG CDC Section */}
-      <section className="neo-surface p-4 space-y-3">
+      <section className="neo-surface p-3 space-y-2 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-              Apache Solr 9.7 Cores &amp; PostgreSQL CDC (`medgnosis-cdc`)
+              Apache Solr 9.7 Cores &amp; PostgreSQL CDC (medgnosis-cdc)
             </h3>
-            <p className="text-[11px] text-dim">
-              Migration 029 `pg_notify(&apos;solr_sync&apos;)` triggers index 6 clinical entities with Redis fallback queue (`solr:cdc:queue`).
+            <p className="text-[10.5px] text-dim truncate">
+              Migration 029 <code className="font-data">pg_notify(&apos;solr_sync&apos;)</code> triggers index 6 clinical entities with Redis fallback queue (<code className="font-data">solr:cdc:queue</code>).
             </p>
           </div>
-          <span className={`sig-chip text-[9.5px] ${solr?.available ? 'optimal' : 'nominal'}`}>
+          <span className={`sig-chip text-[9px] shrink-0 ${solr?.available ? 'optimal' : 'nominal'}`}>
             {solr?.available ? 'Solr Available' : 'Disabled / Fallback'}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {[
             {
               name: 'search core',
@@ -140,12 +140,12 @@ export function SearchOmopPage() {
               healthy: solr?.clinicalCore?.healthy ?? false,
             },
           ].map((core) => (
-            <div key={core.name} className="neo-well p-3 flex items-center justify-between gap-3">
-              <div>
+            <div key={core.name} className="neo-well px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0">
                 <div className="font-data text-xs font-bold text-bright">{core.name}</div>
-                <div className="text-[11px] text-dim mt-0.5">Entities: {core.entities}</div>
+                <div className="text-[10.5px] text-dim truncate">Entities: {core.entities}</div>
               </div>
-              <span className={`sig-chip text-[9px] ${core.healthy ? 'optimal' : 'nominal'}`}>
+              <span className={`sig-chip text-[8.5px] shrink-0 ${core.healthy ? 'optimal' : 'nominal'}`}>
                 {core.healthy ? 'Healthy' : solr?.available ? 'Degraded' : 'Offline'}
               </span>
             </div>
@@ -156,15 +156,15 @@ export function SearchOmopPage() {
       {/* OMOP CDM v5.4 Coverage Matrix */}
       {omopQ.isError && <QueryError what="OMOP mapping coverage" onRetry={() => void omopQ.refetch()} />}
 
-      <section className="neo-surface p-0 overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
-          <div>
+      <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
               {omop?.cdmVersion ?? 'OMOP CDM v5.4'} Vocabulary Harmonization Coverage
             </h3>
-            <p className="text-[10.5px] text-dim">{omop?.vocabularyMode ?? 'Concept mapping audit'}</p>
+            <p className="text-[10px] text-dim truncate">{omop?.vocabularyMode ?? 'Concept mapping audit'}</p>
           </div>
-          <span className="sig-chip info text-[9px]">Standard Research Model</span>
+          <span className="sig-chip info text-[8.5px] shrink-0">Standard Research Model</span>
         </div>
 
         <Table>
@@ -202,52 +202,54 @@ export function SearchOmopPage() {
       </section>
 
       {/* Top Unmapped Codes + Audited De-Identified Cohort Builder */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
-        <section className="xl:col-span-6 neo-surface p-0 overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-edge/25">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
+        <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+          <div className="px-3 py-2 border-b border-edge/25">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
-              Top Unmapped Source Codes (`concept_id = 0`)
+              Top Unmapped Source Codes (concept_id = 0)
             </h3>
           </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Domain</TableHead>
-                <TableHead>Code</TableHead>
-                <TableHead>Label</TableHead>
-                <TableHead className="text-right">Rows</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(omop?.topUnmappedCodes ?? []).length === 0 ? (
+          <div className="max-h-[240px] overflow-y-auto scrollbar-thin">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                 <TableRow>
-                  <TableCell colSpan={4} className="py-5 text-center text-xs text-ghost">
-                    No unmapped codes sampled
-                  </TableCell>
+                  <TableHead>Domain</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Label</TableHead>
+                  <TableHead className="text-right">Rows</TableHead>
                 </TableRow>
-              ) : (
-                (omop?.topUnmappedCodes ?? []).map((u, idx) => (
-                  <TableRow key={`${u.domain}-${u.code}-${idx}`}>
-                    <TableCell className="font-data text-[11px] text-dim">{u.domain}</TableCell>
-                    <TableCell className="font-data text-xs font-semibold text-amber">{u.code}</TableCell>
-                    <TableCell className="text-xs text-dim truncate max-w-[180px]">{u.label ?? '—'}</TableCell>
-                    <TableCell className="text-right font-data text-xs tabular-nums">
-                      {u.rowCount.toLocaleString()}
+              </TableHeader>
+              <TableBody>
+                {(omop?.topUnmappedCodes ?? []).length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-5 text-center text-xs text-ghost">
+                      No unmapped codes sampled
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  (omop?.topUnmappedCodes ?? []).map((u, idx) => (
+                    <TableRow key={`${u.domain}-${u.code}-${idx}`}>
+                      <TableCell className="font-data text-[10.5px] text-dim whitespace-nowrap">{u.domain}</TableCell>
+                      <TableCell className="font-data text-xs font-semibold text-amber whitespace-nowrap">{u.code}</TableCell>
+                      <TableCell className="text-xs text-dim truncate max-w-[160px]" title={u.label ?? ''}>{u.label ?? '—'}</TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">
+                        {u.rowCount.toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </section>
 
-        <section className="xl:col-span-6 neo-surface p-4 space-y-3">
+        <section className="xl:col-span-6 neo-surface p-3 space-y-2.5 min-w-0">
           <div>
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
               Audited De-Identified OMOP Cohort Builder
             </h3>
             <p className="text-[11px] text-dim mt-0.5">
-              Generates 10-year age-bucketed de-identified research cohorts via `POST /api/v1/admin/omop/cohort` with PHI-safe aggregate auditing.
+              Generates 10-year age-bucketed de-identified research cohorts via <code className="font-data">POST /api/v1/admin/omop/cohort</code> with PHI-safe aggregate auditing.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">

@@ -51,19 +51,17 @@ test.describe('Admin release smoke', () => {
     await expect(page.getByText('SNOMEDCT')).toBeVisible();
     await expect(page.getByText('Version Drift', { exact: true })).toBeVisible();
 
-    // 3. Pillar I: Measure Governance & CQL Authority
+    // 3. Pillar I: Quality Measures Library & Regulatory Exports (no disambiguation utility)
     await nav.getByRole('link', { name: /Measures/ }).click();
     await expect(page).toHaveURL(/\/admin\/clinical\/measures$/);
-    await expect(page.getByRole('heading', { name: /Measure Governance & CQL Authority/ })).toBeVisible();
-    await expect(page.getByText('2 governed measures')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Set shadow mode' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Generate dossier' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Dry-run promotion' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Request promotion' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Generate dossier' }).click();
-    await expect(page.getByText('Dossier 223 generated')).toBeVisible();
-    await page.getByRole('button', { name: 'Dry-run promotion' }).click();
-    await expect(page.getByText('Promotion dry-run completed: 0 rows')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Quality Measures Library & Regulatory Exports/ })).toBeVisible();
+    await expect(page.getByText('CMS122v12')).toBeVisible();
+    await expect(page.getByText('CMS125v12')).toBeVisible();
+    await expect(page.getByText('HTN-01')).toBeVisible();
+    await expect(page.getByText('Semantic Drift')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Spec' }).first().click();
+    await expect(page.getByText('Clinical Population Criteria')).toBeVisible();
+    await page.getByRole('button', { name: 'Close inspector' }).click();
 
     // 4. Pillar II: Clinical Interop (Decomposed EHR Tenants)
     await nav.getByRole('link', { name: /Interop/ }).click();
@@ -102,6 +100,98 @@ test.describe('Admin release smoke', () => {
 
     await expect(page).not.toHaveURL(/\/login(?:[?#]|$)/);
     await expect(page.getByRole('heading', { name: '404' })).toHaveCount(0);
+    expect(unhandledApiRequests).toEqual([]);
+    expect(runtimeErrors).toEqual([]);
+  });
+
+  test('verifies zero horizontal overflow, top bar toggle-left/pills-right alignment, and bounded vertical scroll across all 15 admin pages', async ({ page }) => {
+    const runtimeErrors = collectRuntimeErrors(page);
+    const unhandledApiRequests: string[] = [];
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
+    await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
+
+    const screenshotDir = process.env.CAPTURE_ADMIN_SCREENSHOTS;
+    const routes: Array<{ slug: string; path: string }> = [
+      { slug: '01-command', path: '/admin' },
+      { slug: '02-terminologies', path: '/admin/clinical/terminologies' },
+      { slug: '03-measures', path: '/admin/clinical/measures' },
+      { slug: '04-knowledge', path: '/admin/clinical/knowledge' },
+      { slug: '05-identity', path: '/admin/clinical/identity' },
+      { slug: '06-ai-cds', path: '/admin/clinical/ai-cds' },
+      { slug: '07-warehouse', path: '/admin/platform/warehouse' },
+      { slug: '08-interop', path: '/admin/platform/interop' },
+      { slug: '09-search-omop', path: '/admin/platform/search-omop' },
+      { slug: '10-access', path: '/admin/platform/access' },
+      { slug: '11-runtime', path: '/admin/ops/runtime' },
+      { slug: '12-conformance', path: '/admin/ops/conformance' },
+      { slug: '13-alerts', path: '/admin/ops/alerts' },
+      { slug: '14-audit', path: '/admin/ops/audit' },
+      { slug: '15-release', path: '/admin/ops/release' },
+    ];
+
+    for (const r of routes) {
+      await page.goto(r.path);
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByRole('group', { name: 'Admin Persona Lens' })).toBeVisible();
+
+      // Verify left-justified persona toggle and far-right alert pills in top bar
+      const toggleBox = await page.getByRole('group', { name: 'Admin Persona Lens' }).boundingBox();
+      const prodBox = await page.getByText('PRODUCTION', { exact: true }).boundingBox();
+      expect(toggleBox, `${r.slug}: toggle visible`).not.toBeNull();
+      expect(prodBox, `${r.slug}: PRODUCTION pill visible`).not.toBeNull();
+      expect(toggleBox!.x, `${r.slug}: persona toggle should be left-justified`).toBeLessThan(320);
+      expect(prodBox!.x, `${r.slug}: alert pills should be to the right of persona toggle`).toBeGreaterThan(toggleBox!.x + toggleBox!.width);
+      expect(prodBox!.x + prodBox!.width, `${r.slug}: alert pills should be far-right aligned`).toBeGreaterThan(1340);
+
+      // Verify zero horizontal overflow and disciplined vertical height
+      const metrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const main = document.getElementById('main-content');
+        return {
+          docScrollW: doc.scrollWidth,
+          docClientW: doc.clientWidth,
+          mainScrollW: main ? main.scrollWidth : 0,
+          mainClientW: main ? main.clientWidth : 0,
+          mainScrollH: main ? main.scrollHeight : 0,
+          mainClientH: main ? main.clientHeight : 0,
+        };
+      });
+
+      expect(metrics.docScrollW, `${r.slug}: document horizontal overflow`).toBeLessThanOrEqual(metrics.docClientW + 1);
+      expect(metrics.mainScrollW, `${r.slug}: main canvas horizontal overflow`).toBeLessThanOrEqual(metrics.mainClientW + 1);
+      // Bounded vertical scroll: every page should stay well under 1.6x viewport height
+      expect(
+        metrics.mainScrollH,
+        `${r.slug}: excessive vertical scroll (${metrics.mainScrollH}px vs ${metrics.mainClientH}px)`,
+      ).toBeLessThanOrEqual(Math.round(metrics.mainClientH * 1.6));
+
+      if (screenshotDir) {
+        await page.screenshot({ path: `${screenshotDir}/${r.slug}.png`, fullPage: false });
+      }
+    }
+
+    // Also verify Daylight Ceramic light theme on Command & Measures + 1280x800 narrow laptop viewport
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin/clinical/measures');
+    await page.waitForLoadState('networkidle');
+    const narrowMetrics = await page.evaluate(() => {
+      const main = document.getElementById('main-content');
+      return {
+        docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        mainOverflow: main ? main.scrollWidth - main.clientWidth : 0,
+      };
+    });
+    expect(narrowMetrics.docOverflow, '1280x800 doc horizontal overflow').toBeLessThanOrEqual(1);
+    expect(narrowMetrics.mainOverflow, '1280x800 main horizontal overflow').toBeLessThanOrEqual(1);
+
+    if (screenshotDir) {
+      await page.keyboard.press('l');
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: `${screenshotDir}/16-measures-light-1280.png`, fullPage: false });
+    }
+
     expect(unhandledApiRequests).toEqual([]);
     expect(runtimeErrors).toEqual([]);
   });

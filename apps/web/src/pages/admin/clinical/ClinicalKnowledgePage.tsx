@@ -123,21 +123,21 @@ export function ClinicalKnowledgePage() {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <GitBranch size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <GitBranch size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Clinical Knowledge, Rules, 45 Bundles &amp; Risk Models</h2>
-            <p className="text-[11px] text-dim">
-              Proprietary Medgnosis clinical logic-as-data: effective-dated rules (`as_of` time-travel), chronic care bundles, risk calculators &amp; standing order protocols
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Clinical Knowledge, Rules, 45 Bundles &amp; Risk Models</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              Effective-dated rules (as_of time-travel), chronic care bundles, risk calculators &amp; standing order protocols
             </p>
           </div>
         </div>
-        <Button size="sm" variant="secondary" onClick={() => void summaryQ.refetch()} className="gap-1.5">
-          <RefreshCw size={13} className={summaryQ.isFetching ? 'animate-spin' : ''} />
+        <Button size="sm" variant="secondary" onClick={() => void summaryQ.refetch()} className="h-7 px-2.5 text-[11px] gap-1 shrink-0">
+          <RefreshCw size={11} className={summaryQ.isFetching ? 'animate-spin' : ''} />
           <span>Refresh</span>
         </Button>
       </div>
@@ -146,7 +146,7 @@ export function ClinicalKnowledgePage() {
         <QueryError what="clinical knowledge registry" onRetry={() => void summaryQ.refetch()} />
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
         <MetricCard
           label="Clinical Rules"
           value={summary?.totals.activeRules ?? null}
@@ -218,226 +218,238 @@ export function ClinicalKnowledgePage() {
       </div>
 
       {tab === 'rules' && (
-        <section className="neo-surface p-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Entity / Attribute</TableHead>
-                <TableHead>Threshold / Value</TableHead>
-                <TableHead>Effective Window</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRules.length === 0 ? (
+        <section className="neo-surface p-0 overflow-hidden min-w-0">
+          <div className="max-h-[410px] overflow-y-auto scrollbar-thin">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                 <TableRow>
-                  <TableCell colSpan={6} className="py-6 text-center text-xs text-ghost">
-                    No clinical rules matched
-                  </TableCell>
+                  <TableHead>Entity / Attribute</TableHead>
+                  <TableHead>Threshold</TableHead>
+                  <TableHead>Effective Window</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ) : (
-                filteredRules.map((r) => (
-                  <TableRow key={r.rule_id}>
-                    <TableCell>
-                      <div className="font-data text-xs font-semibold text-bright">{r.entity}</div>
-                      <div className="font-data text-[11px] text-info">{r.attribute}</div>
-                    </TableCell>
-                    <TableCell className="font-data text-xs text-bright">
-                      {r.threshold_value ?? '—'} {r.operator ?? ''}
-                    </TableCell>
-                    <TableCell className="font-data text-[11px] text-ghost">
-                      {fmtDate(r.effective_from)} → {r.effective_to ? fmtDate(r.effective_to) : 'Present'}
-                    </TableCell>
-                    <TableCell className="text-xs text-dim max-w-[180px] truncate">{r.source_citation ?? '—'}</TableCell>
-                    <TableCell>
-                      <span className={`sig-chip text-[9px] ${r.is_active ? 'optimal' : 'nominal'}`}>
-                        {r.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right space-x-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-[11px] gap-1"
-                        onClick={() => setInspectRule({ entity: r.entity, attribute: r.attribute })}
-                      >
-                        <Calendar size={11} />
-                        <span>as_of</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="h-7 px-2 text-[11px]"
-                        onClick={() =>
-                          setPendingAction({
-                            kind: 'rule',
-                            id: r.rule_id,
-                            name: `${r.entity}.${r.attribute}`,
-                            nextActive: !r.is_active,
-                          })
-                        }
-                      >
-                        {r.is_active ? 'Disable' : 'Enable'}
-                      </Button>
+              </TableHeader>
+              <TableBody>
+                {filteredRules.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-6 text-center text-xs text-ghost">
+                      No clinical rules matched
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  filteredRules.map((r) => (
+                    <TableRow key={r.rule_id}>
+                      <TableCell className="max-w-[200px]">
+                        <div className="font-data text-xs font-semibold text-bright truncate">{r.entity}</div>
+                        <div className="font-data text-[10.5px] text-info truncate">{r.attribute}</div>
+                      </TableCell>
+                      <TableCell className="font-data text-xs text-bright max-w-[140px] truncate">
+                        {r.threshold_value ?? '—'} {r.operator ?? ''}
+                      </TableCell>
+                      <TableCell className="font-data text-[10.5px] text-ghost whitespace-nowrap">
+                        {fmtDate(r.effective_from)} → {r.effective_to ? fmtDate(r.effective_to) : 'Present'}
+                      </TableCell>
+                      <TableCell className="text-xs text-dim max-w-[160px] truncate" title={r.source_citation ?? ''}>
+                        {r.source_citation ?? '—'}
+                      </TableCell>
+                      <TableCell>
+                        <span className={`sig-chip text-[8.5px] ${r.is_active ? 'optimal' : 'nominal'}`}>
+                          {r.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right whitespace-nowrap space-x-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 px-1.5 text-[10.5px] gap-1"
+                          onClick={() => setInspectRule({ entity: r.entity, attribute: r.attribute })}
+                        >
+                          <Calendar size={10} />
+                          <span>as_of</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="h-6 px-2 text-[10.5px]"
+                          onClick={() =>
+                            setPendingAction({
+                              kind: 'rule',
+                              id: r.rule_id,
+                              name: `${r.entity}.${r.attribute}`,
+                              nextActive: !r.is_active,
+                            })
+                          }
+                        >
+                          {r.is_active ? 'Disable' : 'Enable'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </section>
       )}
 
       {tab === 'bundles' && (
-        <section className="neo-surface p-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Disease Bundle</TableHead>
-                <TableHead>ICD-10 Pattern</TableHead>
-                <TableHead className="text-right">Measures</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Lifecycle</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredBundles.map((b) => (
-                <TableRow key={b.bundle_code}>
-                  <TableCell className="font-data text-xs font-bold text-info">{b.bundle_code}</TableCell>
-                  <TableCell className="text-xs font-semibold text-bright">{b.bundle_name}</TableCell>
-                  <TableCell className="font-data text-[11px] text-dim max-w-[220px] truncate">
-                    {b.icd10_pattern ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums">{b.measure_count}</TableCell>
-                  <TableCell>
-                    <span className={`sig-chip text-[9px] ${b.is_active ? 'optimal' : 'nominal'}`}>
-                      {b.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="h-7 px-2 text-[11px]"
-                      onClick={() =>
-                        setPendingAction({
-                          kind: 'bundle',
-                          code: b.bundle_code,
-                          name: b.bundle_name,
-                          nextActive: !b.is_active,
-                        })
-                      }
-                    >
-                      {b.is_active ? 'Disable' : 'Enable'}
-                    </Button>
-                  </TableCell>
+        <section className="neo-surface p-0 overflow-hidden min-w-0">
+          <div className="max-h-[410px] overflow-y-auto scrollbar-thin">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Disease Bundle</TableHead>
+                  <TableHead>ICD-10 Pattern</TableHead>
+                  <TableHead className="text-right">Measures</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Lifecycle</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filteredBundles.map((b) => (
+                  <TableRow key={b.bundle_code}>
+                    <TableCell className="font-data text-xs font-bold text-info whitespace-nowrap">{b.bundle_code}</TableCell>
+                    <TableCell className="text-xs font-semibold text-bright max-w-[240px] truncate">{b.bundle_name}</TableCell>
+                    <TableCell className="font-data text-[11px] text-dim max-w-[180px] truncate" title={b.icd10_pattern ?? ''}>
+                      {b.icd10_pattern ?? '—'}
+                    </TableCell>
+                    <TableCell className="text-right font-data text-xs tabular-nums">{b.measure_count}</TableCell>
+                    <TableCell>
+                      <span className={`sig-chip text-[8.5px] ${b.is_active ? 'optimal' : 'nominal'}`}>
+                        {b.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-6 px-2 text-[10.5px]"
+                        onClick={() =>
+                          setPendingAction({
+                            kind: 'bundle',
+                            code: b.bundle_code,
+                            name: b.bundle_name,
+                            nextActive: !b.is_active,
+                          })
+                        }
+                      >
+                        {b.is_active ? 'Disable' : 'Enable'}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </section>
       )}
 
       {tab === 'risk-models' && (
-        <section className="neo-surface p-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Model</TableHead>
-                <TableHead>Type / Version</TableHead>
-                <TableHead className="text-right">Scored Patients</TableHead>
-                <TableHead className="text-right">Care Gaps</TableHead>
-                <TableHead>Last Computed</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(summary?.riskModels ?? []).map((m) => (
-                <TableRow key={m.model_code}>
-                  <TableCell>
-                    <div className="text-xs font-bold text-bright">{m.model_name}</div>
-                    <div className="font-data text-[10.5px] text-info">{m.model_code}</div>
-                  </TableCell>
-                  <TableCell className="text-xs text-dim">
-                    {m.model_type ?? 'Clinical'} · <span className="font-data">{m.model_version ?? 'v1'}</span>
-                  </TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums font-bold">
-                    {m.scored_patients.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right font-data text-xs tabular-nums text-amber">
-                    {m.open_care_gaps.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="font-data text-[11px] text-ghost">{fmtDate(m.last_computed)}</TableCell>
+        <section className="neo-surface p-0 overflow-hidden min-w-0">
+          <div className="max-h-[410px] overflow-y-auto scrollbar-thin">
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                <TableRow>
+                  <TableHead>Model</TableHead>
+                  <TableHead>Type / Version</TableHead>
+                  <TableHead className="text-right">Scored Patients</TableHead>
+                  <TableHead className="text-right">Care Gaps</TableHead>
+                  <TableHead>Last Computed</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {(summary?.riskModels ?? []).map((m) => (
+                  <TableRow key={m.model_code}>
+                    <TableCell className="max-w-[260px]">
+                      <div className="text-xs font-bold text-bright truncate">{m.model_name}</div>
+                      <div className="font-data text-[10.5px] text-info">{m.model_code}</div>
+                    </TableCell>
+                    <TableCell className="text-xs text-dim whitespace-nowrap">
+                      {m.model_type ?? 'Clinical'} · <span className="font-data">{m.model_version ?? 'v1'}</span>
+                    </TableCell>
+                    <TableCell className="text-right font-data text-xs tabular-nums font-bold">
+                      {m.scored_patients.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right font-data text-xs tabular-nums text-amber">
+                      {m.open_care_gaps.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="font-data text-[11px] text-ghost whitespace-nowrap">{fmtDate(m.last_computed)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </section>
       )}
 
       {tab === 'protocols' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
-          <section className="neo-surface p-0 overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center gap-2">
-              <ShieldCheck size={13} className="text-info" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-start">
+          <section className="neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center gap-1.5">
+              <ShieldCheck size={12} className="text-info" />
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Standing Auto-Order Protocols
               </h3>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Protocol</TableHead>
-                  <TableHead className="text-right">Items</TableHead>
-                  <TableHead className="text-right">Enrolled</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(summary?.orderProtocols ?? []).map((p) => (
-                  <TableRow key={p.protocol_id}>
-                    <TableCell>
-                      <div className="text-xs font-semibold text-bright">{p.protocol_name}</div>
-                      <div className="font-data text-[10.5px] text-ghost">{p.protocol_code}</div>
-                    </TableCell>
-                    <TableCell className="text-right font-data text-xs tabular-nums">{p.item_count}</TableCell>
-                    <TableCell className="text-right font-data text-xs font-bold tabular-nums text-emerald">
-                      {p.enrolled_patients.toLocaleString()}
-                    </TableCell>
+            <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>Protocol</TableHead>
+                    <TableHead className="text-right">Items</TableHead>
+                    <TableHead className="text-right">Enrolled</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {(summary?.orderProtocols ?? []).map((p) => (
+                    <TableRow key={p.protocol_id}>
+                      <TableCell className="max-w-[220px]">
+                        <div className="text-xs font-semibold text-bright truncate">{p.protocol_name}</div>
+                        <div className="font-data text-[10px] text-ghost">{p.protocol_code}</div>
+                      </TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">{p.item_count}</TableCell>
+                      <TableCell className="text-right font-data text-xs font-bold tabular-nums text-emerald">
+                        {p.enrolled_patients.toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </section>
 
-          <section className="neo-surface p-0 overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center gap-2">
-              <Layers size={13} className="text-info" />
+          <section className="neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center gap-1.5">
+              <Layers size={12} className="text-info" />
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Standard &amp; Custom Cohorts
               </h3>
             </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Cohort Name</TableHead>
-                  <TableHead>Classification</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(summary?.cohorts ?? []).map((c) => (
-                  <TableRow key={c.cohort_id}>
-                    <TableCell className="text-xs font-semibold text-bright">{c.cohort_name}</TableCell>
-                    <TableCell>
-                      <span className={`sig-chip text-[9px] ${c.is_standard ? 'info' : 'nominal'}`}>
-                        {c.category ?? 'Cohort'}
-                      </span>
-                    </TableCell>
+            <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                  <TableRow>
+                    <TableHead>Cohort Name</TableHead>
+                    <TableHead>Classification</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {(summary?.cohorts ?? []).map((c) => (
+                    <TableRow key={c.cohort_id}>
+                      <TableCell className="text-xs font-semibold text-bright max-w-[260px] truncate">{c.cohort_name}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        <span className={`sig-chip text-[8.5px] ${c.is_standard ? 'info' : 'nominal'}`}>
+                          {c.category ?? 'Cohort'}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </section>
         </div>
       )}

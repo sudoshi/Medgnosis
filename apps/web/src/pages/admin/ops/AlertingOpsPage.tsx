@@ -92,16 +92,16 @@ export function AlertingOpsPage() {
   const sysAlerts = sysAlertQ.data?.data?.systemAlertingStatus;
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <BellRing size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <BellRing size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Alerting, Webhooks &amp; Incident Runbooks</h2>
-            <p className="text-[11px] text-dim">
-              PHI-safe outbound alert snapshots, signed webhook configuration, 24h FHIR error spikes, and operational recovery runbooks
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Alerting, Webhooks &amp; Incident Runbooks</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              PHI-safe outbound alert snapshots, signed webhooks, 24h FHIR error spikes &amp; recovery runbooks
             </p>
           </div>
         </div>
@@ -112,25 +112,25 @@ export function AlertingOpsPage() {
             void healthQ.refetch();
             void sysAlertQ.refetch();
           }}
-          className="gap-1.5"
+          className="h-7 px-2.5 text-[11px] gap-1 shrink-0"
         >
-          <RefreshCw size={13} />
+          <RefreshCw size={11} />
           <span>Refresh</span>
         </Button>
       </div>
 
       {/* System Alerts + EHR Sync Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        <section className="neo-surface p-4 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+        <section className="neo-surface p-3 space-y-2.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
               System Health Alerting Webhook
             </h3>
-            <span className={`sig-chip text-[9px] ${sysAlerts?.enabled ? 'optimal' : 'nominal'}`}>
+            <span className={`sig-chip text-[8.5px] ${sysAlerts?.enabled ? 'optimal' : 'nominal'}`}>
               {sysAlerts?.enabled ? 'Configured' : 'Disabled'}
             </span>
           </div>
-          <div className="neo-well p-3 text-xs space-y-1">
+          <div className="neo-well p-2.5 text-xs space-y-1">
             <div>
               Webhook Destination:{' '}
               <strong className="text-bright">
@@ -151,35 +151,35 @@ export function AlertingOpsPage() {
               </div>
             )}
           </div>
-          <Button size="sm" variant="secondary" onClick={() => setDispatchGuard('system')} className="gap-1.5">
-            <Send size={12} />
+          <Button size="sm" variant="secondary" onClick={() => setDispatchGuard('system')} className="h-7 px-2.5 text-[11px] gap-1">
+            <Send size={11} />
             <span>Dispatch System Alert Snapshot</span>
           </Button>
         </section>
 
-        <section className="neo-surface p-4 space-y-3">
+        <section className="neo-surface p-3 space-y-2.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
               EHR Sync Alerts &amp; 24h FHIR Failures
             </h3>
-            <span className={`sig-chip text-[9px] ${ehrAlerts?.enabled ? 'optimal' : 'nominal'}`}>
+            <span className={`sig-chip text-[8.5px] ${ehrAlerts?.enabled ? 'optimal' : 'nominal'}`}>
               {ehrAlerts?.enabled ? 'Configured' : 'Disabled'}
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <div className="neo-well p-2.5">
+            <div className="neo-well p-2">
               <div className="text-[10px] text-ghost">FHIR Failures (24h)</div>
               <div className="font-data text-sm font-bold text-bright tabular-nums">
                 {fhirApi?.failed_requests_24h ?? 0}
               </div>
             </div>
-            <div className="neo-well p-2.5">
+            <div className="neo-well p-2">
               <div className="text-[10px] text-ghost">401/403 Auth</div>
               <div className="font-data text-sm font-bold text-amber tabular-nums">
                 {fhirApi?.auth_failures_24h ?? 0}
               </div>
             </div>
-            <div className="neo-well p-2.5">
+            <div className="neo-well p-2">
               <div className="text-[10px] text-ghost">429 Rate Limit</div>
               <div className="font-data text-sm font-bold text-crimson tabular-nums">
                 {fhirApi?.rate_limit_failures_24h ?? 0}
@@ -191,29 +191,29 @@ export function AlertingOpsPage() {
               {lastEhrResult.status} / {lastEhrResult.reason} / {lastEhrResult.issueCount} issues
             </p>
           )}
-          <Button size="sm" variant="secondary" onClick={() => setDispatchGuard('ehr')} className="gap-1.5">
-            <Send size={12} />
+          <Button size="sm" variant="secondary" onClick={() => setDispatchGuard('ehr')} className="h-7 px-2.5 text-[11px] gap-1">
+            <Send size={11} />
             <span>Dispatch EHR sync alert</span>
           </Button>
         </section>
       </div>
 
       {/* Incident Runbooks */}
-      <section className="neo-surface p-0 overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center gap-2">
-          <BookOpen size={13} className="text-info" />
+      <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <div className="px-3 py-2 border-b border-edge/25 flex items-center gap-1.5">
+          <BookOpen size={12} className="text-info" />
           <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
             Operational Incident Runbooks
           </h3>
         </div>
         <div className="divide-y divide-edge/15">
           {INCIDENT_RUNBOOKS.map((rb) => (
-            <div key={rb.title} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div>
+            <div key={rb.title} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
+              <div className="min-w-0">
                 <div className="font-semibold text-bright">{rb.title}</div>
-                <div className="text-[11px] text-dim">{rb.scope}</div>
+                <div className="text-[10.5px] text-dim truncate">{rb.scope}</div>
               </div>
-              <code className="font-data text-[10.5px] text-info">{rb.path}</code>
+              <code className="font-data text-[10px] text-info truncate max-w-[300px]">{rb.path}</code>
             </div>
           ))}
         </div>

@@ -74,7 +74,7 @@ export default async function adminDataGovernanceRoutes(app: FastifyInstance) {
           md.measure_name,
           MIN(mvs.vsac_cms_id) AS vsac_cms_id,
           COUNT(mvs.value_set_oid)::text AS total_value_sets,
-          COUNT(*) FILTER (WHERE COALESCE(mvs.role, 'unclassified') = 'unclassified')::text AS unclassified_count,
+          COUNT(*) FILTER (WHERE COALESCE(mvs.population_role, 'unclassified') = 'unclassified')::text AS unclassified_count,
           md.measure_code AS measure_version,
           MAX(vs.expansion_version) AS vsac_expansion_version
         FROM phm_edw.measure_definition md
@@ -660,6 +660,231 @@ export default async function adminDataGovernanceRoutes(app: FastifyInstance) {
       data: {
         integrations: listIntegrations(),
         surveillanceSource: (process.env['SURVEILLANCE_SOURCE'] ?? 'simulated').toLowerCase(),
+      },
+    };
+  });
+
+  // ── Complete Quality Measures Library (All CMS eCQMs & Chronic Bundles) ───
+  app.get<{
+    Querystring: {
+      category?: string;
+      status?: string;
+      evaluated_only?: string;
+      search?: string;
+    };
+  }>('/measures/library', async (req) => {
+    const category = (req.query.category ?? 'all').toLowerCase();
+    const status = (req.query.status ?? 'active').toLowerCase();
+    const evaluatedOnly = req.query.evaluated_only === 'true';
+    const search = (req.query.search ?? '').trim().toLowerCase();
+
+    const rows = await sql<{
+      measure_id: number;
+      measure_code: string;
+      measure_name: string;
+      measure_type: string | null;
+      description: string | null;
+      denominator_criteria: string | null;
+      numerator_criteria: string | null;
+      exclusion_criteria: string | null;
+      denominator_exception: string | null;
+      active_ind: string;
+      effective_start_date: string | null;
+      effective_end_date: string | null;
+      bundle_code: string | null;
+      bundle_name: string | null;
+      frequency: string | null;
+      guideline_source: string | null;
+      loinc_code: string | null;
+      target_text: string | null;
+      value_set_count: string;
+      vsac_cms_id: string | null;
+      denominator_count: string;
+      numerator_count: string;
+      exclusion_count: string;
+    }[]>`
+      WITH eval_stats AS (
+        SELECT
+          dm.measure_id,
+          dm.measure_code,
+          dm.frequency,
+          dm.guideline_source,
+          dm.loinc_code,
+          dm.target_text,
+          COUNT(*) FILTER (WHERE fmr.denominator_flag = TRUE)::text AS denominator_count,
+          COUNT(*) FILTER (WHERE fmr.denominator_flag = TRUE AND fmr.numerator_flag = TRUE)::text AS numerator_count,
+          COUNT(*) FILTER (WHERE fmr.exclusion_flag = TRUE)::text AS exclusion_count
+        FROM phm_star.dim_measure dm
+        LEFT JOIN phm_star.fact_measure_result fmr
+          ON fmr.measure_key = dm.measure_key
+          AND fmr.evaluation_scope = 'full_population'
+          AND fmr.reconciliation_status = 'authoritative'
+        GROUP BY dm.measure_id, dm.measure_code, dm.frequency, dm.guideline_source, dm.loinc_code, dm.target_text
+      ),
+      bundle_links AS (
+        SELECT DISTINCT ON (bm.measure_id)
+          bm.measure_id,
+          cb.bundle_code,
+          cb.condition_name AS bundle_name
+        FROM phm_edw.bundle_measure bm
+        JOIN phm_edw.condition_bundle cb ON cb.bundle_id = bm.bundle_id
+        WHERE bm.active_ind = 'Y'
+        ORDER BY bm.measure_id, bm.ordinal ASC
+      ),
+      vsac_links AS (
+        SELECT
+          measure_id,
+          COUNT(*)::text AS value_set_count,
+          MIN(vsac_cms_id) AS vsac_cms_id
+        FROM phm_edw.measure_value_set
+        GROUP BY measure_id
+      )
+      SELECT
+        md.measure_id,
+        md.measure_code,
+        md.measure_name,
+        md.measure_type,
+        md.description,
+        md.denominator_criteria,
+        md.numerator_criteria,
+        md.exclusion_criteria,
+        md.denominator_exception,
+        md.active_ind,
+        md.effective_start_date::text,
+        md.effective_end_date::text,
+        bl.bundle_code,
+        bl.bundle_name,
+        es.frequency,
+        es.guideline_source,
+        es.loinc_code,
+        es.target_text,
+        COALESCE(vl.value_set_count, '0') AS value_set_count,
+        vl.vsac_cms_id,
+        COALESCE(es.denominator_count, '0') AS denominator_count,
+        COALESCE(es.numerator_count, '0') AS numerator_count,
+        COALESCE(es.exclusion_count, '0') AS exclusion_count
+      FROM phm_edw.measure_definition md
+      LEFT JOIN eval_stats es ON es.measure_id = md.measure_id
+      LEFT JOIN bundle_links bl ON bl.measure_id = md.measure_id
+      LEFT JOIN vsac_links vl ON vl.measure_id = md.measure_id
+      ORDER BY
+        CASE WHEN md.measure_code ~ '^CMS' THEN 0 ELSE 1 END,
+        md.measure_code ASC,
+        md.active_ind DESC
+    `;
+
+    const mapped = rows.map((r) => {
+      const denom = Number(r.denominator_count);
+      const num = Number(r.numerator_count);
+      const excl = Number(r.exclusion_count);
+      const isCms = /^CMS/i.test(r.measure_code);
+      return {
+        measureId: r.measure_id,
+        measureCode: r.measure_code,
+        measureName: r.measure_name,
+        measureType: r.measure_type ?? (isCms ? 'Process' : 'chronic'),
+        category: isCms ? ('cms' as const) : ('chronic' as const),
+        description: r.description,
+        denominatorCriteria: r.denominator_criteria,
+        numeratorCriteria: r.numerator_criteria,
+        exclusionCriteria: r.exclusion_criteria,
+        denominatorException: r.denominator_exception,
+        isActive: r.active_ind === 'Y',
+        effectiveStartDate: r.effective_start_date,
+        effectiveEndDate: r.effective_end_date,
+        bundleCode: r.bundle_code,
+        bundleName: r.bundle_name,
+        frequency: r.frequency,
+        guidelineSource: r.guideline_source,
+        loincCode: r.loinc_code,
+        targetText: r.target_text,
+        valueSetCount: Number(r.value_set_count),
+        vsacCmsId: r.vsac_cms_id,
+        denominator: denom,
+        numerator: num,
+        exclusion: excl,
+        compliancePct: denom > 0 ? Math.round((num / denom) * 1000) / 10 : null,
+      };
+    });
+
+    const activeList = mapped.filter((m) => m.isActive);
+    const evaluatedActive = activeList.filter((m) => m.denominator > 0);
+    const avgCompliancePct =
+      evaluatedActive.length > 0
+        ? Math.round(
+            (evaluatedActive.reduce((acc, m) => acc + (m.compliancePct ?? 0), 0) / evaluatedActive.length) * 10,
+          ) / 10
+        : 0;
+
+    const filtered = mapped.filter((m) => {
+      if (status === 'active' && !m.isActive) return false;
+      if (status === 'inactive' && m.isActive) return false;
+      if (category === 'cms' && m.category !== 'cms') return false;
+      if (category === 'chronic' && m.category !== 'chronic') return false;
+      if (category === 'process' && m.measureType.toLowerCase() !== 'process') return false;
+      if (category === 'outcome' && m.measureType.toLowerCase() !== 'outcome') return false;
+      if (evaluatedOnly && m.denominator === 0) return false;
+      if (search) {
+        const hay = `${m.measureCode} ${m.measureName} ${m.bundleCode ?? ''} ${m.bundleName ?? ''} ${m.description ?? ''}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    return {
+      success: true,
+      data: {
+        totals: {
+          totalActive: activeList.length,
+          totalInactive: mapped.length - activeList.length,
+          cmsCount: activeList.filter((m) => m.category === 'cms').length,
+          chronicCount: activeList.filter((m) => m.category === 'chronic').length,
+          evaluatedCount: evaluatedActive.length,
+          avgCompliancePct,
+          totalValueSetLinks: activeList.reduce((acc, m) => acc + m.valueSetCount, 0),
+        },
+        measures: filtered,
+      },
+    };
+  });
+
+  // ── Audited Lifecycle Toggle: Quality Measure ─────────────────────────────
+  app.patch<{
+    Params: { measureId: string };
+    Body: { active?: boolean; reason?: string };
+  }>('/measures/:measureId/status', async (req, reply) => {
+    const measureId = Number(req.params.measureId);
+    const active = req.body?.active;
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!Number.isInteger(measureId) || measureId <= 0 || typeof active !== 'boolean') {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'BAD_REQUEST', message: 'Valid measureId and active (boolean) are required' },
+      });
+    }
+    const [updated] = await sql<{ measure_id: number; measure_code: string; active_ind: string }[]>`
+      UPDATE phm_edw.measure_definition
+      SET active_ind = ${active ? 'Y' : 'N'}, updated_date = NOW()
+      WHERE measure_id = ${measureId}
+      RETURNING measure_id, measure_code, active_ind
+    `;
+    if (!updated) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Quality measure not found' },
+      });
+    }
+    await req.auditLog('quality_measure_status_update', 'measure_definition', String(measureId), {
+      measure_code: updated.measure_code,
+      active,
+      reason_provided: reason.length > 0,
+    });
+    return {
+      success: true,
+      data: {
+        measureId: updated.measure_id,
+        measureCode: updated.measure_code,
+        isActive: updated.active_ind === 'Y',
       },
     };
   });

@@ -109,34 +109,34 @@ export function AuditExplorerPage() {
   const total = auditQ.data?.data?.total ?? 0;
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <ScrollText size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <ScrollText size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-bright">Immutable HIPAA Audit Explorer</h2>
-              <span className={`sig-chip text-[9px] ${facets?.isGlobalScope ? 'caution' : 'info'}`}>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-xs font-bold text-bright truncate">Immutable HIPAA Audit Explorer</h2>
+              <span className={`sig-chip text-[8.5px] shrink-0 ${facets?.isGlobalScope ? 'caution' : 'info'}`}>
                 {facets?.isGlobalScope ? 'Global Scope' : `Org #${facets?.orgId ?? 'Scoped'}`}
               </span>
             </div>
-            <p className="font-data text-[11px] text-dim tabular-nums">
+            <p className="font-data text-[10.5px] text-dim tabular-nums truncate">
               {total.toLocaleString()} matching events · PHI-redacted aggregate details
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Button
             size="sm"
             variant="secondary"
             disabled={exportMut.isPending}
             onClick={() => exportMut.mutate('csv')}
-            className="gap-1.5"
+            className="h-7 px-2.5 text-[11px] gap-1"
           >
-            <Download size={12} />
+            <Download size={11} />
             <span>Export CSV</span>
           </Button>
           <Button
@@ -144,18 +144,18 @@ export function AuditExplorerPage() {
             variant="secondary"
             disabled={exportMut.isPending}
             onClick={() => exportMut.mutate('json')}
-            className="gap-1.5"
+            className="h-7 px-2.5 text-[11px] gap-1"
           >
-            <Download size={12} />
+            <Download size={11} />
             <span>Export JSON</span>
           </Button>
         </div>
       </div>
 
       {/* Multi-Facet Forensic Filter Bar */}
-      <div className="neo-surface p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+      <div className="neo-surface p-2.5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
         <Select value={actionFilter} onValueChange={(v) => { setActionFilter(v); setOffset(0); }}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="All actions" /></SelectTrigger>
+          <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="All actions" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All actions</SelectItem>
             {(facets?.actions ?? []).map((a) => (
@@ -167,7 +167,7 @@ export function AuditExplorerPage() {
         </Select>
 
         <Select value={resourceFilter} onValueChange={(v) => { setResourceFilter(v); setOffset(0); }}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="All resources" /></SelectTrigger>
+          <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="All resources" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All resources</SelectItem>
             {(facets?.resourceTypes ?? []).map((r) => (
@@ -182,16 +182,16 @@ export function AuditExplorerPage() {
           value={actorFilter}
           onChange={(e) => { setActorFilter(e.target.value); setOffset(0); }}
           placeholder="Actor email or name..."
-          className="h-8 text-xs"
+          className="h-7 text-xs"
         />
 
         <div className="relative">
-          <Search size={12} className="absolute left-2.5 top-2.5 text-ghost" />
+          <Search size={11} className="absolute left-2 top-2 text-ghost" />
           <Input
             value={searchFilter}
             onChange={(e) => { setSearchFilter(e.target.value); setOffset(0); }}
             placeholder="Search details..."
-            className="pl-7 h-8 text-xs"
+            className="pl-6 h-7 text-xs"
           />
         </div>
 
@@ -200,7 +200,7 @@ export function AuditExplorerPage() {
           value={fromDate}
           onChange={(e) => { setFromDate(e.target.value); setOffset(0); }}
           aria-label="From date"
-          className="h-8 font-data text-xs"
+          className="h-7 font-data text-xs"
         />
 
         <Input
@@ -208,24 +208,25 @@ export function AuditExplorerPage() {
           value={toDate}
           onChange={(e) => { setToDate(e.target.value); setOffset(0); }}
           aria-label="To date"
-          className="h-8 font-data text-xs"
+          className="h-7 font-data text-xs"
         />
       </div>
 
       {/* Forensic Ledger Table */}
-      <section className="neo-surface p-0 overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Action</TableHead>
-              <TableHead>Actor</TableHead>
-              <TableHead>Resource</TableHead>
-              <TableHead>IP Address</TableHead>
-              <TableHead>Timestamp</TableHead>
-              <TableHead className="text-right">Details</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <div className="max-h-[430px] overflow-y-auto scrollbar-thin">
+          <Table>
+            <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+              <TableRow>
+                <TableHead>Action</TableHead>
+                <TableHead>Actor</TableHead>
+                <TableHead>Resource</TableHead>
+                <TableHead>IP Address</TableHead>
+                <TableHead>Timestamp</TableHead>
+                <TableHead className="text-right">Details</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
             {auditQ.isLoading && (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-xs text-ghost">
@@ -284,8 +285,9 @@ export function AuditExplorerPage() {
                   </TableRow>
                 );
               })}
-          </TableBody>
-        </Table>
+            </TableBody>
+          </Table>
+        </div>
       </section>
 
       {total > LIMIT && (

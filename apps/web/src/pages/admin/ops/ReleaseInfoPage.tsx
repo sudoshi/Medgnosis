@@ -9,14 +9,14 @@ import { RoadmapTab } from '../RoadmapTab.js';
 
 export function ReleaseInfoPage() {
   return (
-    <div className="space-y-3.5">
-      <div className="neo-surface px-4 py-3 flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-          <KanbanSquare size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex items-center gap-2">
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+          <KanbanSquare size={14} strokeWidth={1.7} />
         </div>
-        <div>
-          <h2 className="text-sm font-bold text-bright">Platform Info &amp; Delivery Readiness</h2>
-          <p className="text-[11px] text-dim">
+        <div className="min-w-0">
+          <h2 className="text-xs font-bold text-bright truncate">Platform Info &amp; Delivery Readiness</h2>
+          <p className="text-[10.5px] text-dim truncate">
             Non-operational capability ledger and release milestones — intentionally separated from clinical and security controls.
           </p>
         </div>

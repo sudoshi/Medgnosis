@@ -47,6 +47,7 @@ export function IdentityStewardshipPage() {
   const toast = useToast();
   const qc = useQueryClient();
 
+  const [subTab, setSubTab] = useState<'queue' | 'merges'>('queue');
   const [reasonFilter, setReasonFilter] = useState<string>('all');
   const [lookupId, setLookupId] = useState('');
   const [lookupActiveId, setLookupActiveId] = useState<number | null>(null);
@@ -130,46 +131,69 @@ export function IdentityStewardshipPage() {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <Fingerprint size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <Fingerprint size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">EMPI Patient Identity Stewardship</h2>
-            <p className="text-[11px] text-dim">
-              HIM duplicate adjudication with discrepancy highlighting, survivor preview, and Tier-2 guarded merge / un-merge
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">EMPI Patient Identity Stewardship</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              HIM duplicate review, survivor preview &amp; Tier-2 guarded merge / un-merge
             </p>
           </div>
         </div>
 
-        <form
-          className="flex items-center gap-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const parsed = Number(lookupId.trim());
-            if (Number.isInteger(parsed) && parsed > 0) setLookupActiveId(parsed);
-          }}
-        >
-          <div className="relative w-40">
-            <Search size={12} className="absolute left-2.5 top-2 text-ghost" />
-            <Input
-              value={lookupId}
-              onChange={(e) => setLookupId(e.target.value)}
-              placeholder="Lookup Person ID..."
-              className="pl-7 h-7 font-data text-xs"
-            />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30">
+            {([
+              ['queue', `Review Queue (${filteredReviews.length})`],
+              ['merges', `Merge Ledger (${merges.length})`],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSubTab(id)}
+                className={[
+                  'px-2.5 py-1 rounded-md text-[10.5px] font-semibold transition-colors whitespace-nowrap',
+                  subTab === id
+                    ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]'
+                    : 'text-dim hover:text-bright border border-transparent',
+                ].join(' ')}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <Button type="submit" size="sm" variant="secondary" className="h-7 text-xs">
-            Inspect
-          </Button>
-        </form>
+
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = Number(lookupId.trim());
+              if (Number.isInteger(parsed) && parsed > 0) setLookupActiveId(parsed);
+            }}
+          >
+            <div className="relative w-36">
+              <Search size={11} className="absolute left-2 top-2 text-ghost" />
+              <Input
+                value={lookupId}
+                onChange={(e) => setLookupId(e.target.value)}
+                placeholder="Person ID..."
+                className="pl-6 h-7 font-data text-xs"
+              />
+            </div>
+            <Button type="submit" size="sm" variant="secondary" className="h-7 px-2 text-[11px]">
+              Inspect
+            </Button>
+          </form>
+        </div>
       </div>
 
       {/* Metrics Strip */}
       {metrics && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {[
             { label: 'Active Persons', val: metrics.persons.active, sub: `${metrics.persons.total.toLocaleString()} total` },
             { label: 'Patient Links', val: metrics.patientLinks, sub: `${metrics.persons.provisional} provisional` },
@@ -178,53 +202,55 @@ export function IdentityStewardshipPage() {
             { label: 'Potential Dups', val: metrics.potentialDuplicates, sub: 'Flagged pairs' },
             { label: 'Merges / Unmerged', val: `${metrics.merges.merged} / ${metrics.merges.unmerged}`, sub: 'Audit history' },
           ].map((m) => (
-            <div key={m.label} className="neo-surface px-3 py-2.5">
-              <div className="text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-dim">{m.label}</div>
-              <div className={`font-data text-lg font-extrabold tabular-nums mt-0.5 ${m.tone ?? 'text-bright'}`}>
+            <div key={m.label} className="neo-surface px-2.5 py-2 min-w-0">
+              <div className="text-[9px] font-extrabold uppercase tracking-[0.07em] text-dim truncate">{m.label}</div>
+              <div className={`font-data text-base font-extrabold tabular-nums leading-tight mt-0.5 ${m.tone ?? 'text-bright'}`}>
                 {typeof m.val === 'number' ? m.val.toLocaleString() : m.val}
               </div>
-              <div className="text-[10px] text-ghost">{m.sub}</div>
+              <div className="text-[10px] text-ghost truncate">{m.sub}</div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Reason Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {Object.entries(REASON_LABELS).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setReasonFilter(key)}
-              className={`neo-btn py-1 px-2.5 text-[11px] ${reasonFilter === key ? 'is-active' : ''}`}
-            >
-              <span>{label}</span>
-              {key !== 'all' && metrics?.reviewQueue.byReason[key] ? (
-                <span className="font-data text-[10px] text-amber">{metrics.reviewQueue.byReason[key]}</span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        <span className={`sig-chip font-data tabular-nums ${filteredReviews.length > 0 ? 'caution' : 'optimal'}`}>
-          {filteredReviews.length} open
-        </span>
-      </div>
+      {subTab === 'queue' && (
+        <div className="space-y-2.5">
+          {/* Reason Filter Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1">
+              {Object.entries(REASON_LABELS).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setReasonFilter(key)}
+                  className={`neo-btn py-0.5 px-2 text-[10.5px] ${reasonFilter === key ? 'is-active' : ''}`}
+                >
+                  <span>{label}</span>
+                  {key !== 'all' && metrics?.reviewQueue.byReason[key] ? (
+                    <span className="font-data text-[10px] text-amber">{metrics.reviewQueue.byReason[key]}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <span className={`sig-chip font-data tabular-nums text-[9px] ${filteredReviews.length > 0 ? 'caution' : 'optimal'}`}>
+              {filteredReviews.length} open
+            </span>
+          </div>
 
-      {reviewsQ.isError && (
-        <QueryError what="identity review queue" onRetry={() => void reviewsQ.refetch()} />
-      )}
+          {reviewsQ.isError && (
+            <QueryError what="identity review queue" onRetry={() => void reviewsQ.refetch()} />
+          )}
 
-      {!reviewsQ.isLoading && !reviewsQ.isError && filteredReviews.length === 0 && (
-        <div className="neo-surface flex flex-col items-center gap-2 p-8 text-center">
-          <ShieldQuestion className="h-7 w-7 text-ghost" />
-          <p className="text-sm font-semibold text-bright">No open identity reviews</p>
-          <p className="text-xs text-dim">All candidate matches in this queue have been adjudicated.</p>
-        </div>
-      )}
+          {!reviewsQ.isLoading && !reviewsQ.isError && filteredReviews.length === 0 && (
+            <div className="neo-surface flex flex-col items-center gap-1.5 p-6 text-center">
+              <ShieldQuestion className="h-6 w-6 text-ghost" />
+              <p className="text-xs font-semibold text-bright">No open identity reviews</p>
+              <p className="text-[11px] text-dim">All candidate matches in this queue have been adjudicated.</p>
+            </div>
+          )}
 
-      {/* Side-by-Side Diff Adjudication Cards */}
-      <div className="space-y-3">
+          {/* Side-by-Side Diff Adjudication Cards */}
+          <div className="space-y-2.5 max-h-[430px] overflow-y-auto scrollbar-thin pr-0.5">
         {filteredReviews.map((review) => {
           const nameDiff = hasMismatch(review.persons, (p) => `${p.firstName} ${p.lastName}`);
           const dobDiff = hasMismatch(review.persons, (p) => p.dateOfBirth);
@@ -346,49 +372,53 @@ export function IdentityStewardshipPage() {
             </div>
           );
         })}
-      </div>
+          </div>
+        </div>
+      )}
 
       {/* Recent Merge Audit Ledger with Safe Un-Merge */}
-      <section className="neo-surface p-0 overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-          <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
-            Recent Merge Ledger &amp; Reversibility
-          </h3>
-          <span className="font-data text-[10px] text-ghost">{merges.length} entries</span>
-        </div>
-        {merges.length === 0 ? (
-          <p className="p-6 text-center text-xs text-ghost">No merges recorded yet.</p>
-        ) : (
-          <div className="divide-y divide-edge/15">
-            {merges.map((entry) => (
-              <div key={entry.id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="space-y-0.5">
-                  <div className="font-data text-bright font-semibold">
-                    Person #{entry.sourcePersonId} → Survivor #{entry.targetPersonId}
-                  </div>
-                  <div className="text-[10.5px] text-dim">
-                    By {entry.performedBy} · {fmtDate(entry.createdAt)}
-                    {entry.reason ? ` · ${entry.reason}` : ''}
-                  </div>
-                </div>
-                {entry.reverted ? (
-                  <span className="sig-chip nominal text-[9px]">Reverted</span>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="h-7 text-xs gap-1"
-                    onClick={() => setGuardTarget({ kind: 'unmerge', entry })}
-                  >
-                    <Undo2 size={12} />
-                    <span>Un-merge</span>
-                  </Button>
-                )}
-              </div>
-            ))}
+      {subTab === 'merges' && (
+        <section className="neo-surface p-0 overflow-hidden min-w-0">
+          <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
+              Recent Merge Ledger &amp; Reversibility
+            </h3>
+            <span className="font-data text-[10px] text-ghost">{merges.length} entries</span>
           </div>
-        )}
-      </section>
+          {merges.length === 0 ? (
+            <p className="p-6 text-center text-xs text-ghost">No merges recorded yet.</p>
+          ) : (
+            <div className="divide-y divide-edge/15 max-h-[420px] overflow-y-auto scrollbar-thin">
+              {merges.map((entry) => (
+                <div key={entry.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="font-data text-bright font-semibold">
+                      Person #{entry.sourcePersonId} → Survivor #{entry.targetPersonId}
+                    </div>
+                    <div className="text-[10.5px] text-dim truncate">
+                      By {entry.performedBy} · {fmtDate(entry.createdAt)}
+                      {entry.reason ? ` · ${entry.reason}` : ''}
+                    </div>
+                  </div>
+                  {entry.reverted ? (
+                    <span className="sig-chip nominal text-[9px]">Reverted</span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-6 px-2 text-[11px] gap-1"
+                      onClick={() => setGuardTarget({ kind: 'unmerge', entry })}
+                    >
+                      <Undo2 size={11} />
+                      <span>Un-merge</span>
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Ad-Hoc Person Lookup Drawer */}
       <InspectorDrawer

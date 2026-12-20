@@ -72,11 +72,11 @@ export function MetricCard({ label, value, sub, color = 'teal', to }: {
   };
   const body = (
     <>
-      <p className="text-[9.5px] font-extrabold text-dim uppercase tracking-[0.08em] mb-1.5">{label}</p>
-      <p className={`font-data text-xl font-extrabold tabular-nums ${colorMap[color]}`}>
+      <p className="text-[9.5px] font-extrabold text-dim uppercase tracking-[0.08em] mb-0.5 truncate">{label}</p>
+      <p className={`font-data text-lg font-extrabold tabular-nums leading-tight ${colorMap[color]}`}>
         {value === null ? '...' : typeof value === 'number' ? value.toLocaleString() : value}
       </p>
-      {sub && <p className="text-[10.5px] text-ghost mt-1">{sub}</p>}
+      {sub && <p className="text-[10px] text-ghost mt-0.5 truncate" title={sub}>{sub}</p>}
     </>
   );
 
@@ -84,20 +84,20 @@ export function MetricCard({ label, value, sub, color = 'teal', to }: {
     return (
       <Link
         to={to}
-        className="neo-surface px-3.5 py-3 group relative block hover:border-info/45 transition-colors duration-100"
+        className="neo-surface px-3 py-2 group relative block hover:border-info/45 transition-colors duration-100 min-w-0"
       >
         {body}
         <ArrowUpRight
-          size={13}
+          size={12}
           strokeWidth={2}
-          className="absolute top-2.5 right-2.5 text-ghost opacity-0 group-hover:opacity-100 group-hover:text-info transition-all duration-100"
+          className="absolute top-2 right-2 text-ghost opacity-0 group-hover:opacity-100 group-hover:text-info transition-all duration-100"
           aria-hidden="true"
         />
       </Link>
     );
   }
 
-  return <div className="neo-surface px-3.5 py-3">{body}</div>;
+  return <div className="neo-surface px-3 py-2 min-w-0">{body}</div>;
 }
 
 // ─── RoleBadge ───────────────────────────────────────────────────────────────

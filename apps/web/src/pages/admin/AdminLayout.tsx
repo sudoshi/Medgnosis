@@ -37,9 +37,9 @@ export function AdminLayout() {
   if (!isAdmin()) return null;
 
   return (
-    <div className="space-y-3 pb-4">
+    <div className="space-y-2.5 pb-3 min-w-0 max-w-full overflow-x-hidden">
       <AdminSafetyHeader activeItem={activeItem} />
-      <div className="animate-fade-up">
+      <div className="animate-fade-up min-w-0 max-w-full">
         <Outlet />
       </div>
     </div>

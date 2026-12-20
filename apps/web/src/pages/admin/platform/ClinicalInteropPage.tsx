@@ -322,21 +322,21 @@ export function ClinicalInteropPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="neo-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)]">
-            <PlugZap size={16} strokeWidth={1.7} />
+    <div className="space-y-2.5 min-w-0">
+      <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
+            <PlugZap size={14} strokeWidth={1.7} />
           </div>
-          <div>
-            <h2 className="text-sm font-bold text-bright">Clinical Interoperability &amp; External Feeds</h2>
-            <p className="text-[11px] text-dim">
-              Vendor-neutral EHR tenants (Epic / Oracle Health / SMART), Bulk Data, LIS, RIS/PACS Orthanc, HL7v2 surveillance &amp; legacy FHIR probes
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold text-bright truncate">Clinical Interoperability &amp; External Feeds</h2>
+            <p className="text-[10.5px] text-dim truncate">
+              EHR tenants (Epic / Oracle Health / SMART), Bulk Data, LIS, RIS/PACS Orthanc, HL7v2 surveillance &amp; legacy FHIR probes
             </p>
           </div>
         </div>
 
-        <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30">
+        <div className="inline-flex rounded-lg bg-[var(--bg-well)] p-0.5 border border-edge/30 shrink-0">
           {([
             ['tenants', 'EHR Tenants & Bulk'],
             ['external-feeds', 'LIS · PACS · HL7v2'],
@@ -347,7 +347,7 @@ export function ClinicalInteropPage() {
               type="button"
               onClick={() => switchSection(id)}
               className={[
-                'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors',
+                'px-2.5 py-1 rounded-md text-[10.5px] font-semibold transition-colors whitespace-nowrap',
                 section === id
                   ? 'bg-[var(--primary-bg)] text-[var(--primary)] border border-[var(--primary-border)]'
                   : 'text-dim hover:text-bright border border-transparent',
@@ -361,15 +361,15 @@ export function ClinicalInteropPage() {
 
       {/* SECTION 1: EHR Tenants Master-Detail */}
       {section === 'tenants' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
           {/* Left Tenant Directory Rail */}
-          <aside className="xl:col-span-4 neo-surface p-0 overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
+          <aside className="xl:col-span-4 neo-surface p-0 overflow-hidden min-w-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
                 Tenant Registry ({tenants.length})
               </span>
-              <Button size="sm" onClick={openCreateTenant} className="h-7 px-2.5 text-xs gap-1">
-                <Plus size={12} />
+              <Button size="sm" onClick={openCreateTenant} className="h-6 px-2 text-[11px] gap-1">
+                <Plus size={11} />
                 <span>Register</span>
               </Button>
             </div>
@@ -379,9 +379,9 @@ export function ClinicalInteropPage() {
                 <QueryError what="EHR tenant registry" onRetry={() => void tenantsQ.refetch()} />
               </div>
             ) : tenants.length === 0 ? (
-              <div className="p-6 text-center text-xs text-ghost">No EHR tenants configured.</div>
+              <div className="p-5 text-center text-xs text-ghost">No EHR tenants configured.</div>
             ) : (
-              <div className="divide-y divide-edge/15">
+              <div className="divide-y divide-edge/15 max-h-[440px] overflow-y-auto scrollbar-thin">
                 {tenants.map((t) => {
                   const active = t.id === selectedTenantId;
                   return (
@@ -410,22 +410,22 @@ export function ClinicalInteropPage() {
           </aside>
 
           {/* Right Scoped Tenant Workspace */}
-          <section className="xl:col-span-8 space-y-3">
+          <section className="xl:col-span-8 space-y-2.5 min-w-0">
             {selectedTenant ? (
               <>
-                <div className="neo-surface p-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-bright">{selectedTenant.name}</h3>
-                      <span className="sig-chip info text-[9px]">{selectedTenant.vendor}</span>
-                      <span className="sig-chip nominal text-[9px]">{selectedTenant.environment}</span>
+                <div className="neo-surface p-3 flex flex-wrap items-center justify-between gap-2 min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="text-xs font-bold text-bright truncate">{selectedTenant.name}</h3>
+                      <span className="sig-chip info text-[8.5px]">{selectedTenant.vendor}</span>
+                      <span className="sig-chip nominal text-[8.5px]">{selectedTenant.environment}</span>
                     </div>
-                    <p className="font-data text-[11px] text-ghost truncate mt-0.5">
+                    <p className="font-data text-[10.5px] text-ghost truncate mt-0.5" title={selectedTenant.fhirBaseUrl}>
                       {selectedTenant.fhirBaseUrl}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={() => openEditTenant(selectedTenant)}>
+                  <div className="flex flex-wrap gap-1.5 shrink-0">
+                    <Button size="sm" variant="secondary" className="h-7 px-2 text-[11px]" onClick={() => openEditTenant(selectedTenant)}>
                       Edit Tenant
                     </Button>
                     <Button
@@ -433,14 +433,15 @@ export function ClinicalInteropPage() {
                       variant="secondary"
                       disabled={diagnosticsMut.isPending}
                       onClick={() => diagnosticsMut.mutate()}
-                      className="gap-1"
+                      className="h-7 px-2 text-[11px] gap-1"
                     >
-                      <RefreshCw size={12} className={diagnosticsMut.isPending ? 'animate-spin' : ''} />
+                      <RefreshCw size={11} className={diagnosticsMut.isPending ? 'animate-spin' : ''} />
                       <span>Run diagnostics</span>
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
+                      className="h-7 px-2 text-[11px]"
                       disabled={tokenCheckMut.isPending}
                       onClick={() => tokenCheckMut.mutate()}
                     >
@@ -451,9 +452,9 @@ export function ClinicalInteropPage() {
                       variant="secondary"
                       disabled={qdmCqlLoadMut.isPending}
                       onClick={() => qdmCqlLoadMut.mutate()}
-                      className="gap-1"
+                      className="h-7 px-2 text-[11px] gap-1"
                     >
-                      <Database size={12} />
+                      <Database size={11} />
                       <span>Load QDM → CQL</span>
                     </Button>
                   </div>
@@ -780,7 +781,7 @@ export function ClinicalInteropPage() {
 
             <div className="space-y-2 pt-2 border-t border-edge/20">
               <label className="block text-xs text-dim" htmlFor="hl7-ingest-box">
-                Admin HL7v2 `ORU^R01` Test Payload Intake (`POST /api/v1/surveillance/hl7v2/ingest`)
+                Admin HL7v2 ORU^R01 Test Payload Intake (<code className="font-data">POST /api/v1/surveillance/hl7v2/ingest</code>)
               </label>
               <Textarea
                 id="hl7-ingest-box"
@@ -811,8 +812,8 @@ export function ClinicalInteropPage() {
             <div className="flex items-center gap-2">
               <AlertTriangle size={14} className="shrink-0" />
               <span>
-                <strong>Legacy Table Notice (`phm_edw.fhir_endpoint`):</strong> Production SMART/Bulk EHR integrations live under{' '}
-                <strong>EHR Tenants &amp; Bulk</strong> (`ehr_tenant`). Endpoints below perform read-only `/metadata` CapabilityStatement probes only.
+                <strong>Legacy Table Notice (phm_edw.fhir_endpoint):</strong> Production SMART/Bulk EHR integrations live under{' '}
+                <strong>EHR Tenants &amp; Bulk</strong> (<code className="font-data">ehr_tenant</code>). Endpoints below perform read-only <code className="font-data">/metadata</code> CapabilityStatement probes only.
               </span>
             </div>
             <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => switchSection('tenants')}>

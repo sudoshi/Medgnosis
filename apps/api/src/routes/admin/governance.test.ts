@@ -337,4 +337,102 @@ describe('Admin Governance Sub-Plugins', () => {
     );
     await app.close();
   });
+
+  it('serves GET /admin/etl-status using phm_star.dim_care_gap_bundle and GET /admin/measures/library', async () => {
+    const { app, auditSpy } = await buildTestApp({
+      sub: '00000000-0000-0000-0000-000000000099',
+      email: 'super@acumenus.net',
+      role: 'super_admin',
+      org_id: null,
+    });
+
+    mockSql
+      .mockResolvedValueOnce([{ source_system: 'nightly', load_status: 'success', rows_inserted: 120, created_at: '2026-12-20T00:00:00Z' }])
+      .mockResolvedValueOnce([{ migration_name: '094_ai_provider_settings.sql', applied_at: '2026-12-20T00:00:00Z' }])
+      .mockResolvedValueOnce([{ composite_rows: 1295, bundle_rows: 3698, detail_rows: 26967, dim_patient_rows: 1005798, dim_provider_rows: 2816, dim_bundle_rows: 45 }])
+      .mockResolvedValueOnce([{ view_name: 'mv_dashboard_stats', is_populated: true, approx_rows: 1 }])
+      .mockResolvedValueOnce([{ table_name: 'patient', approx_rows: 1005798 }]);
+
+    const etlRes = await app.inject({ method: 'GET', url: '/api/v1/admin/etl-status' });
+    expect(etlRes.statusCode).toBe(200);
+    expect(etlRes.json().data.star_counts.dim_bundle_rows).toBe(45);
+
+    mockSql.mockResolvedValueOnce([
+      {
+        measure_id: 1,
+        measure_code: 'CMS122v12',
+        measure_name: 'Diabetes: Hemoglobin A1c Poor Control (>9%)',
+        measure_type: 'Outcome',
+        description: 'A1c > 9%',
+        denominator_criteria: 'Diabetic patients 18-75',
+        numerator_criteria: 'HbA1c > 9%',
+        exclusion_criteria: null,
+        denominator_exception: null,
+        active_ind: 'Y',
+        effective_start_date: '2024-01-01',
+        effective_end_date: null,
+        bundle_code: null,
+        bundle_name: null,
+        frequency: 'Annual',
+        guideline_source: 'CMS',
+        loinc_code: '4548-4',
+        target_text: '< 9%',
+        value_set_count: '14',
+        vsac_cms_id: 'CMS122v13',
+        denominator_count: '273',
+        numerator_count: '58',
+        exclusion_count: '0',
+      },
+      {
+        measure_id: 2,
+        measure_code: 'HTN-01',
+        measure_name: 'Blood Pressure Measurement',
+        measure_type: 'chronic',
+        description: null,
+        denominator_criteria: null,
+        numerator_criteria: null,
+        exclusion_criteria: null,
+        denominator_exception: null,
+        active_ind: 'Y',
+        effective_start_date: '2024-01-01',
+        effective_end_date: null,
+        bundle_code: 'HTN',
+        bundle_name: 'Hypertension',
+        frequency: 'Every visit',
+        guideline_source: 'ACC/AHA',
+        loinc_code: '8480-6',
+        target_text: '< 130/80',
+        value_set_count: '0',
+        vsac_cms_id: null,
+        denominator_count: '512',
+        numerator_count: '120',
+        exclusion_count: '0',
+      },
+    ]);
+
+    const libRes = await app.inject({ method: 'GET', url: '/api/v1/admin/measures/library' });
+    expect(libRes.statusCode).toBe(200);
+    const lib = libRes.json().data;
+    expect(lib.totals.totalActive).toBe(2);
+    expect(lib.totals.cmsCount).toBe(1);
+    expect(lib.totals.chronicCount).toBe(1);
+    expect(lib.measures).toHaveLength(2);
+
+    mockSql.mockResolvedValueOnce([{ measure_id: 2, measure_code: 'HTN-01', active_ind: 'N' }]);
+    const toggleRes = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/admin/measures/2/status',
+      payload: { active: false, reason: 'Archive retired indicator' },
+    });
+    expect(toggleRes.statusCode).toBe(200);
+    expect(toggleRes.json().data.isActive).toBe(false);
+    expect(auditSpy).toHaveBeenCalledWith(
+      'quality_measure_status_update',
+      'measure_definition',
+      '2',
+      expect.objectContaining({ measure_code: 'HTN-01', active: false, reason_provided: true }),
+    );
+
+    await app.close();
+  });
 });
