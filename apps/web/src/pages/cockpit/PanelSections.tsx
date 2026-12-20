@@ -64,8 +64,8 @@ export function SafetyHazardsSection({ panel, onDrillDown }: SectionBaseProps) {
   const { data: afibResp } = useRiskScores('cha2ds2vasc', true);
   const resolveLoop = useResolveLoop();
 
-  const loops = loopsResp?.data ?? [];
-  const afibGaps = afibResp?.data ?? [];
+  const loops = Array.isArray(loopsResp?.data) ? loopsResp.data : [];
+  const afibGaps = Array.isArray(afibResp?.data) ? afibResp.data : [];
 
   const handleResolve = (id: number, closure: ClosureType) => {
     resolveLoop.mutate(
@@ -188,8 +188,8 @@ export function SafetyHazardsSection({ panel, onDrillDown }: SectionBaseProps) {
             </Link>
           </div>
           {afibGaps.length === 0 ? (
-            <p className="text-xs text-dim neo-well p-4">
-              AFib anticoagulation gaps are tracked in real time alongside David Okafor&apos;s outside ECG trigger.
+            <p className="text-xs text-dim neo-well p-3">
+              No unanticoagulated AFib gaps in current scope.
             </p>
           ) : (
             <div className="space-y-1.5 max-h-[300px] overflow-y-auto scrollbar-thin">
@@ -223,7 +223,7 @@ export function TodaysHuddleSection({ panel, onDrillDown }: SectionBaseProps) {
   const ampMut = useAmpDisposition();
 
   const todayPatients = panel.leverageNodes.filter((n) => n.cadence === 'today');
-  const ampItems = ampResp?.data ?? [];
+  const ampItems = Array.isArray(ampResp?.data) ? ampResp.data : [];
   const briefingText =
     (briefingData as { data?: { briefing?: string; summary?: string } } | undefined)?.data
       ?.briefing ??
@@ -356,7 +356,7 @@ export function ChartTruthSection({ panel, onDrillDown }: SectionBaseProps) {
   const toast = useToast();
   const { data: finderResp, isError: finderErr } = usePopulationFinder('pending');
   const finderActions = useFinderActions();
-  const candidates = finderResp?.data ?? [];
+  const candidates = Array.isArray(finderResp?.data) ? finderResp.data : [];
 
   const matchingNodes = activeCond
     ? panel.leverageNodes.filter((n) => n.conditionIds.includes(activeCond))
@@ -417,10 +417,15 @@ export function ChartTruthSection({ panel, onDrillDown }: SectionBaseProps) {
           </div>
         </div>
 
-        <div className="neo-surface p-4 space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-bright">
-            Population Finder Dispositions — Accept / Does Not Have / Snooze ({candidates.length})
-          </h3>
+        <div className="neo-surface p-3.5 space-y-2.5">
+          <div>
+            <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-info">
+              Population Finder
+            </div>
+            <h3 className="text-xs font-bold text-bright">
+              Pending Dispositions ({candidates.length})
+            </h3>
+          </div>
           {finderErr && <QueryError what="Population Finder candidates" />}
           {candidates.length === 0 ? (
             <p className="text-xs text-dim neo-well p-3">
@@ -512,13 +517,13 @@ export function CarePillarsSection({
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-      <div className="xl:col-span-4 neo-surface p-4 flex flex-col items-center justify-between gap-3">
+      <div className="xl:col-span-4 neo-surface p-3.5 flex flex-col items-center justify-between gap-2.5">
         <div className="w-full">
-          <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
-            Dual-Ring Panel Coverage Index
+          <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-info">
+            Dual-Ring Coverage
           </div>
-          <h3 className="text-sm font-bold text-bright">
-            General USPSTF/ACIP (Outer) · Chronic Pillars (Inner)
+          <h3 className="text-xs font-bold text-bright">
+            USPSTF Outer · Chronic Pillars Inner
           </h3>
         </div>
 
@@ -619,24 +624,24 @@ export function TeamDelegationSection({ panel, onDrillDown }: SectionBaseProps) 
   const { data: mtmResp } = useMtmReferrals();
   const mtmAdvance = useMtmAdvance();
 
-  const ampRoiRows = ampRoiResp?.data ?? [];
+  const ampRoiRows = Array.isArray(ampRoiResp?.data) ? ampRoiResp.data : [];
   const totalAmpOpp = ampRoiRows.reduce((s, r) => s + Number(r.opportunity ?? 0), 0);
   const totalAmpGaps = ampRoiRows.reduce((s, r) => s + Number(r.pending_gaps ?? 0), 0);
   const projectedRevenue = Math.round((totalAmpOpp * captureRate) / 100);
-  const enrollments = enrollmentsResp?.data ?? [];
-  const mtmList = mtmResp?.data ?? [];
+  const enrollments = Array.isArray(enrollmentsResp?.data) ? enrollmentsResp.data : [];
+  const mtmList = Array.isArray(mtmResp?.data) ? mtmResp.data : [];
 
   return (
     <div className="space-y-3">
       {/* Standing-Order Care-Team Batch Protocols */}
-      <div className="neo-surface p-4 space-y-3">
+      <div className="neo-surface p-3.5 space-y-2.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald">
-              One-Gesture Standing-Order Delegation
+            <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-emerald">
+              Standing-Order Delegation
             </div>
-            <h3 className="text-sm font-bold text-bright">
-              Care-Team Batch Protocols (Toggle to Live-Simulate Panel Lift)
+            <h3 className="text-xs font-bold text-bright">
+              Care-Team Batch Protocols
             </h3>
           </div>
           <button
@@ -644,7 +649,7 @@ export function TeamDelegationSection({ panel, onDrillDown }: SectionBaseProps) 
             onClick={() => stageAllProtocols(panel.batchProtocols.map((p) => p.id))}
             className="neo-btn neo-btn-optimal"
           >
-            ⚡ Stage All {panel.batchProtocols.length} Protocols
+            ⚡ Stage All {panel.batchProtocols.length}
           </button>
         </div>
 
@@ -827,44 +832,45 @@ export function ValueBasedVbcSection({
     <div className="space-y-3">
       {hccErr && <QueryError what="HCC capture & coding metrics" />}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="neo-surface p-4">
-          <div className="text-[10px] uppercase font-bold text-dim">CMS Quality Stars</div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
+        <div className="neo-surface p-3.5">
+          <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">CMS Quality Stars</div>
           <div className="text-2xl font-bold font-data text-emerald tabular-nums mt-1">
             {panel.kpis.currentStars.toFixed(1)}★ → {projectedStars.toFixed(1)}★
           </div>
-          <p className="text-[11px] text-dim mt-1">With staged care-team standing orders</p>
         </div>
 
-        <div className="neo-surface p-4">
-          <div className="text-[10px] uppercase font-bold text-dim">Panel HCC Capture Rate</div>
+        <div className="neo-surface p-3.5">
+          <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">HCC Capture Rate</div>
           <div className="text-2xl font-bold font-data text-info tabular-nums mt-1">
             {overallHcc ? `${Math.round(overallHcc.capture_pct)}%` : `${panel.legacyIntegrations.hccCapturePct}%`}
           </div>
-          <p className="text-[11px] text-dim mt-1">
-            {overallHcc ? `${overallHcc.coded} coded / ${overallHcc.evident} evident` : 'RAF completeness'}
-          </p>
+          {overallHcc && (
+            <p className="text-[10.5px] font-data text-dim mt-0.5 tabular-nums">
+              {overallHcc.coded} / {overallHcc.evident} evident
+            </p>
+          )}
         </div>
 
-        <div className="neo-surface p-4">
-          <div className="text-[10px] uppercase font-bold text-dim">E&amp;M Level 4+ Visits</div>
+        <div className="neo-surface p-3.5">
+          <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">E&amp;M Level 4+</div>
           <div className="text-2xl font-bold font-data text-bright tabular-nums mt-1">
             {overallEm ? `${Math.round(overallEm.pct_level4plus)}%` : '—'}
           </div>
-          <p className="text-[11px] text-dim mt-1">
-            {overallEm
-              ? `L3: ${overallEm.level3} · L4: ${overallEm.level4} · L5: ${overallEm.level5}`
-              : 'Complexity capture distribution'}
-          </p>
+          {overallEm && (
+            <p className="text-[10.5px] font-data text-dim mt-0.5 tabular-nums">
+              L3 {overallEm.level3} · L4 {overallEm.level4} · L5 {overallEm.level5}
+            </p>
+          )}
         </div>
 
-        <div className="neo-surface p-4">
-          <div className="text-[10px] uppercase font-bold text-dim">Uncoded HCC Recognition Gap</div>
+        <div className="neo-surface p-3.5">
+          <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">Uncoded HCC Gap</div>
           <div className="text-2xl font-bold font-data text-crimson tabular-nums mt-1">
             {missed?.total_uncoded_hcc ?? panel.kpis.totalUnlistedDx}
           </div>
-          <Link to="/coding" className="text-[11px] text-info hover:underline mt-1 inline-flex items-center gap-1">
-            <BadgeDollarSign size={12} /> Full Coding &amp; HCC Analytics
+          <Link to="/coding" className="text-[10.5px] text-info hover:underline mt-0.5 inline-flex items-center gap-1">
+            <BadgeDollarSign size={11} /> Coding &amp; HCC
           </Link>
         </div>
       </div>

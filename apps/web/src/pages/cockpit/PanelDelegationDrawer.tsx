@@ -281,32 +281,29 @@ export function PanelDelegationDrawer({
 
       {/* Persistent Bottom Care-Team Staging Dock (Fixed to Viewport Bottom) */}
       <footer className="staging-dock" aria-label="Care-Team Batch Action Dock">
-        <div className="flex items-center gap-3 flex-wrap min-w-0">
-          <span className="fhir-silent-pill">
-            <span className="beacon optimal" aria-hidden="true" />
-            <span>Care-Team Queue</span>
-          </span>
-          <span className="text-xs text-dim tabular-nums">
-            <strong className="text-bright font-data">{chosen.length}</strong> protocols staged ·{' '}
+        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+          <span className="beacon optimal" aria-hidden="true" />
+          <span className="text-[11.5px] text-dim tabular-nums">
+            <strong className="text-bright font-data">{chosen.length}</strong> staged ·{' '}
             <strong className="text-emerald font-data">-{eventsAverted.toFixed(1)}</strong> 10Y events ·{' '}
             <strong className="text-info font-data">{harmsCleared}</strong> harms cleared
           </span>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => stageAllProtocols(panel.batchProtocols.map((p) => p.id))}
-            className="neo-btn"
+            className="neo-btn py-1 px-2.5 text-[11px]"
           >
-            ⚡ Apply Optimal Bundle
+            ⚡ Optimal Bundle
           </button>
           <button
             type="button"
             onClick={toggleDrawerOpen}
-            className="neo-btn neo-btn-optimal"
+            className="neo-btn neo-btn-optimal py-1 px-2.5 text-[11px]"
           >
-            <span>Inspect Delegation To-Do</span>
+            <span>Delegation To-Do</span>
             <span className="neo-kbd">S</span>
           </button>
         </div>
