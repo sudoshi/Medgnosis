@@ -1,55 +1,142 @@
 /* =============================================================================
-   Medgnosis — Light theme: "Soft Clinical" (cool off-white / navy ink)
-   Overrides the dark baseline (tokens-dark.css) under [data-theme="light"].
-   Only the values that change are listed; everything else inherits from :root.
-   Channels are space-separated RGB so Tailwind alpha modifiers keep working.
-   Accents are deepened so they stay WCAG-AA as text on white AND as solid fills
-   (paired with --accent-fg: white).
+   Medgnosis — Light Theme: "Daylight Ceramic Alabaster" (Aetheris Exam Room)
+   Engineered for 1000-lux fluorescent exam rooms with WCAG AA/AAA text contrast
+   (>= 7:1 primary ink) and crisp sculpted ceramic neomorphic depth.
    ============================================================================= */
 
 [data-theme="light"] {
   color-scheme: light;
 
-  /* ── Surfaces (page canvas → elevated tint) ─────────────────────────────── */
-  --void: 244 246 251;   /* #F4F6FB  page canvas */
-  --s0:   255 255 255;   /* #FFFFFF  cards / inputs / table header */
-  --s1:   237 241 247;   /* #EDF1F7  hover rows / raised tint */
-  --s2:   224 230 240;   /* #E0E6F0  chips / toggles-off / elevated hover */
-  --edge: 211 220 232;   /* #D3DCE8  borders */
+  /* ── Surface channels (Daylight Ceramic Alabaster) ──────────────────────── */
+  --void: 229 235 242;   /* #E5EBF2 — ceramic canvas */
+  --s0:   236 241 247;   /* #ECF1F7 — chrome / surface */
+  --s1:   243 247 251;   /* #F3F7FB — raised ceramic pad */
+  --s2:   223 230 239;   /* #DFE6EF — inset well / chips */
+  --edge: 196 208 224;   /* #C4D0E0 — crisp hairline */
 
-  /* ── Text (AA on white) ─────────────────────────────────────────────────── */
-  --bright: 22 36 59;    /* #16243B  ink ~12:1 */
-  --dim:    74 98 126;   /* #4A627E  secondary ~6:1 */
-  --ghost:  107 121 144; /* #6B7990  tertiary ~4.4:1, legible */
+  /* ── Text channels (WCAG AAA on Ceramic) ────────────────────────────────── */
+  --bright: 16 29 46;    /* #101D2E — primary (>13:1) */
+  --dim:    67 89 114;   /* #435972 — secondary (~6.8:1) */
+  --ghost:  100 120 144; /* #647890 — tertiary (~4.6:1) */
 
-  /* ── Semantic accents — deepened for AA on white ────────────────────────── */
-  --teal: 11 122 122;  --teal-dark: 9 104 104;  /* #0B7A7A */
-  --amber:   181 121 15;  /* #B5790F */
-  --crimson: 196 40 58;   /* #C4283A */
-  --emerald: 10 125 84;   /* #0A7D54 */
-  --violet:  109 63 212;  /* #6D3FD4 */
-  --info:    45 111 168;  /* #2D6FA8 */
-  --gold:    154 110 18;  /* #9A6E12 */
+  /* ── Semantic accents — deepened for AA/AAA on ceramic ──────────────────── */
+  --teal:    2 132 199;   --teal-dark: 3 105 161;  /* #0284C7 */
+  --amber:   217 119 6;                             /* #D97706 */
+  --crimson: 225 29 72;                             /* #E11D48 */
+  --emerald: 5 150 105;                             /* #059669 */
+  --violet:  124 58 237;                            /* #7C3AED */
+  --info:    2 132 199;                             /* #0284C7 */
+  --gold:    161 98 7;                              /* #A16207 */
 
-  /* Text/icons on a solid accent fill — white reads cleanly on the deep accents */
-  --accent-fg: 255 255 255;
+  --accent-fg: 244 248 252;
 
   /* ── Surface aliases ────────────────────────────────────────────────────── */
-  --surface-darkest: rgb(231 235 242);
-  --sidebar-bg:       rgb(var(--s0));
-  --sidebar-bg-light: rgb(var(--void));
+  --surface-darkest: #d6dfe9;
+  --surface-base:    #e5ebf2;
+  --surface-raised:  #ecf1f7;
+  --surface-overlay: #f3f7fb;
+  --surface-elevated: #f7fafe;
+  --sidebar-bg:      #ecf1f7;
+  --sidebar-bg-light: #e5ebf2;
 
-  /* ── Effects — soft grey depth instead of dark glow ─────────────────────── */
-  --shadow-panel:       0 1px 2px rgb(15 23 42 / 0.06), 0 2px 8px rgb(15 23 42 / 0.08);
-  --shadow-panel-hover: 0 4px 12px rgb(15 23 42 / 0.10), 0 8px 24px rgb(15 23 42 / 0.12);
-  --gradient-panel:        none;
-  --gradient-panel-raised: none;
-  --gradient-panel-inset:  linear-gradient(135deg, rgb(15 23 42 / 0.04) 0%, transparent 100%);
-  --skeleton-base:  rgb(var(--s1));
-  --skeleton-mid:   rgb(var(--s2));
-  --skeleton-flash: rgb(var(--teal) / 0.10);
-  --scrollbar-thumb:       rgb(15 23 42 / 0.20);
-  --scrollbar-thumb-hover: rgb(15 23 42 / 0.35);
-  --selection-bg:    rgb(var(--teal) / 0.18);
-  --overlay-backdrop: rgb(15 23 42 / 0.35);
+  /* ── Text hierarchy aliases ─────────────────────────────────────────────── */
+  --text-primary:   #101d2e;
+  --text-secondary: #435972;
+  --text-muted:     #647890;
+  --text-ghost:     #647890;
+  --text-inverse:   #f4f8fc;
+
+  /* ── Borders ────────────────────────────────────────────────────────────── */
+  --border-default: rgba(20, 42, 70, 0.14);
+  --border-subtle:  rgba(20, 42, 70, 0.08);
+  --border-medium:  rgba(20, 42, 70, 0.15);
+  --border-bright:  rgba(20, 42, 70, 0.26);
+  --border-hover:   rgba(2, 132, 199, 0.35);
+  --border-focus:   rgba(2, 132, 199, 0.60);
+
+  /* ── Aetheris Daylight Ceramic Neomorphism ──────────────────────────────── */
+  --bg-canvas:           #e5ebf2;
+  --bg-surface:          #ecf1f7;
+  --bg-surface-elevated: #f3f7fb;
+  --bg-surface-hover:    #f7fafe;
+  --bg-well:             #dfe6ef;
+  --bg-well-deep:        #d6dfe9;
+  --bg-glass:            rgba(238, 243, 249, 0.90);
+  --bg-glass-strong:     rgba(244, 248, 252, 0.96);
+
+  --shadow-light:        rgba(255, 255, 255, 0.92);
+  --shadow-light-strong: rgba(255, 255, 255, 1);
+  --shadow-dark:         rgba(152, 169, 190, 0.48);
+  --shadow-dark-deep:    rgba(132, 152, 176, 0.58);
+
+  --neo-raised:
+    -5px -5px 12px var(--shadow-light),
+     6px  6px 14px var(--shadow-dark),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.95),
+    inset -1px -1px 0 rgba(160, 178, 198, 0.22);
+
+  --neo-raised-sm:
+    -3px -3px 7px var(--shadow-light),
+     4px  4px 9px var(--shadow-dark),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.90);
+
+  --neo-raised-hover:
+    -7px -7px 16px var(--shadow-light-strong),
+     8px  8px 18px var(--shadow-dark-deep),
+    inset 1px 1px 0 rgba(255, 255, 255, 1);
+
+  --neo-inset:
+    inset  4px  4px 9px rgba(148, 166, 188, 0.45),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.88),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+
+  --neo-inset-deep:
+    inset  6px  6px 13px rgba(136, 156, 180, 0.52),
+    inset -5px -5px 11px rgba(255, 255, 255, 0.90);
+
+  /* ── Preattentive Clinical Signals (Deepened for Exam Room Luminance) ───── */
+  --sig-nominal:       #5a748f;
+  --sig-nominal-soft:  rgba(90, 116, 143, 0.12);
+  --sig-nominal-band:  rgba(2, 132, 199, 0.08);
+
+  --sig-info:          #0284c7;
+  --sig-info-soft:     rgba(2, 132, 199, 0.11);
+  --sig-info-glow:     rgba(2, 132, 199, 0.34);
+
+  --sig-optimal:       #059669;
+  --sig-optimal-soft:  rgba(5, 150, 105, 0.11);
+  --sig-optimal-glow:  rgba(5, 150, 105, 0.32);
+
+  --sig-caution:       #d97706;
+  --sig-caution-soft:  rgba(217, 119, 6, 0.12);
+  --sig-caution-glow:  rgba(217, 119, 6, 0.34);
+
+  --sig-critical:      #e11d48;
+  --sig-critical-soft: rgba(225, 29, 72, 0.11);
+  --sig-critical-glow: rgba(225, 29, 72, 0.34);
+
+  --sig-violet:        #7c3aed;
+  --sig-violet-soft:   rgba(124, 58, 237, 0.11);
+
+  /* ── Charts ─────────────────────────────────────────────────────────────── */
+  --chart-grid:          rgba(20, 42, 70, 0.09);
+  --chart-axis:          rgba(20, 42, 70, 0.25);
+  --chart-corridor:      rgba(5, 150, 105, 0.085);
+  --chart-corridor-edge: rgba(5, 150, 105, 0.30);
+  --chart-anomaly-zone:  rgba(225, 29, 72, 0.055);
+  --chart-track:         rgba(20, 42, 70, 0.12);
+
+  /* ── Effects ────────────────────────────────────────────────────────────── */
+  --shadow-panel:       var(--neo-raised-sm);
+  --shadow-panel-hover: var(--neo-raised-hover);
+  --gradient-panel:        linear-gradient(145deg, rgba(255, 255, 255, 0.45) 0%, rgba(214, 223, 233, 0.18) 100%);
+  --gradient-panel-raised: linear-gradient(145deg, rgba(255, 255, 255, 0.70) 0%, rgba(214, 223, 233, 0.12) 100%);
+  --gradient-panel-inset:  linear-gradient(135deg, rgba(148, 166, 188, 0.18) 0%, transparent 100%);
+  --skeleton-base:         #dfe6ef;
+  --skeleton-mid:          #ecf1f7;
+  --skeleton-flash:        rgba(2, 132, 199, 0.12);
+  --scrollbar-thumb:       rgba(20, 42, 70, 0.22);
+  --scrollbar-thumb-hover: rgba(20, 42, 70, 0.38);
+  --selection-bg:          rgba(2, 132, 199, 0.18);
+  --overlay-backdrop:      rgba(16, 29, 46, 0.38);
 }

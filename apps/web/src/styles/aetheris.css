@@ -1,0 +1,455 @@
+/* =============================================================================
+   Medgnosis × Aetheris — Adaptive Neomorphic Clinical Cockpit Primitives
+   Scoped classes for Two-Tier Navigation, Priority Left Rail, Hover-Morph
+   Organ Workbench, Signal Beacons, Causal Evidence Tracing & EHR To-Do Drawers.
+   ============================================================================= */
+
+@layer components {
+  /* ── Core Neomorphic Surfaces ───────────────────────────────────────────── */
+  .neo-surface {
+    background: var(--bg-surface);
+    border-radius: var(--neo-radius-md);
+    box-shadow: var(--neo-raised);
+    border: 1px solid var(--border-subtle);
+    transition:
+      box-shadow var(--dur-med) var(--ease-instrument),
+      border-color var(--dur-med) var(--ease-instrument),
+      background var(--dur-med) var(--ease-instrument),
+      transform var(--dur-fast) var(--ease-instrument);
+  }
+
+  .neo-surface-sm {
+    background: var(--bg-surface);
+    border-radius: var(--neo-radius-sm);
+    box-shadow: var(--neo-raised-sm);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .neo-well {
+    background: var(--bg-well);
+    border-radius: var(--neo-radius-sm);
+    box-shadow: var(--neo-inset);
+    border: 1px solid var(--border-subtle);
+    transition:
+      background var(--dur-med) var(--ease-instrument),
+      box-shadow var(--dur-med) var(--ease-instrument),
+      border-color var(--dur-fast) var(--ease-instrument);
+  }
+
+  .neo-well-deep {
+    background: var(--bg-well-deep);
+    border-radius: var(--neo-radius-sm);
+    box-shadow: var(--neo-inset-deep);
+    border: 1px solid var(--border-subtle);
+  }
+
+  /* ── Tactile Neomorphic Controls ────────────────────────────────────────── */
+  .neo-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neo-raised-sm);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: all var(--dur-fast) var(--ease-instrument);
+  }
+
+  .neo-btn:hover {
+    background: var(--bg-surface-hover);
+    border-color: var(--border-medium);
+    transform: translateY(-1px);
+  }
+
+  .neo-btn:active,
+  .neo-btn.is-active {
+    box-shadow: var(--neo-inset);
+    transform: translateY(0);
+  }
+
+  .neo-btn.is-active {
+    color: var(--sig-info);
+    border-color: var(--sig-info-glow);
+  }
+
+  .neo-btn-optimal {
+    background: linear-gradient(135deg, rgba(46, 230, 166, 0.2), rgba(56, 189, 248, 0.14));
+    color: var(--sig-optimal);
+    border-color: var(--sig-optimal-glow);
+    box-shadow: var(--neo-raised-sm), 0 0 16px rgba(46, 230, 166, 0.14);
+  }
+
+  .neo-btn-optimal:hover {
+    background: linear-gradient(135deg, rgba(46, 230, 166, 0.28), rgba(56, 189, 248, 0.2));
+    box-shadow: var(--neo-raised-hover), 0 0 20px rgba(46, 230, 166, 0.24);
+  }
+
+  .neo-btn-critical {
+    background: var(--sig-critical-soft);
+    color: var(--sig-critical);
+    border-color: var(--sig-critical-glow);
+  }
+
+  /* ── Preattentive Clinical Signal Chips & Beacons ───────────────────────── */
+  .sig-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+
+  .sig-chip.critical {
+    background: var(--sig-critical-soft);
+    color: var(--sig-critical);
+    border-color: var(--sig-critical-glow);
+  }
+
+  .sig-chip.caution {
+    background: var(--sig-caution-soft);
+    color: var(--sig-caution);
+    border-color: var(--sig-caution-glow);
+  }
+
+  .sig-chip.optimal {
+    background: var(--sig-optimal-soft);
+    color: var(--sig-optimal);
+    border-color: var(--sig-optimal-glow);
+  }
+
+  .sig-chip.info {
+    background: var(--sig-info-soft);
+    color: var(--sig-info);
+    border-color: var(--sig-info-glow);
+  }
+
+  .sig-chip.violet {
+    background: var(--sig-violet-soft);
+    color: var(--sig-violet);
+    border-color: rgba(167, 139, 250, 0.35);
+  }
+
+  .sig-chip.nominal {
+    background: var(--sig-nominal-soft);
+    color: var(--text-secondary);
+    border-color: var(--border-subtle);
+  }
+
+  .beacon {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .beacon.critical { background: var(--sig-critical); box-shadow: 0 0 8px var(--sig-critical-glow); }
+  .beacon.caution  { background: var(--sig-caution);  box-shadow: 0 0 8px var(--sig-caution-glow); }
+  .beacon.optimal  { background: var(--sig-optimal);  box-shadow: 0 0 8px var(--sig-optimal-glow); }
+  .beacon.info     { background: var(--sig-info);     box-shadow: 0 0 8px var(--sig-info-glow); }
+  .beacon.nominal  { background: var(--sig-nominal); }
+  .beacon.pulse    { animation: aetherisPulseBeacon 2.2s ease-in-out infinite; }
+
+  /* ── Silent FHIR Connection Telemetry Pill ──────────────────────────────── */
+  .fhir-silent-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-well);
+    box-shadow: var(--neo-inset);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  /* ── Persistent Top Two-Tier Ribbon & Switchers ─────────────────────────── */
+  .tier-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    flex-shrink: 0;
+    z-index: 20;
+  }
+
+  .medgnosis-emblem {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--bg-well);
+    box-shadow: var(--neo-inset);
+    border: 1px solid var(--sig-info-glow);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .tier-switcher {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-well-deep);
+    box-shadow: var(--neo-inset);
+    border: 1px solid var(--border-subtle);
+    gap: 2px;
+  }
+
+  .tier-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all var(--dur-fast) var(--ease-instrument);
+  }
+
+  .tier-tab:hover {
+    color: var(--text-primary);
+  }
+
+  .tier-tab.is-active {
+    background: var(--bg-surface-elevated);
+    color: var(--sig-info);
+    border-color: var(--sig-info-glow);
+    box-shadow: var(--neo-raised-sm);
+  }
+
+  /* ── Ultra-Narrow Priority-Ordered Left Navigation Rail ─────────────────── */
+  .left-nav-rail {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-subtle);
+    box-shadow: 4px 0 14px rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 8px;
+    flex-shrink: 0;
+    transition: width var(--dur-med) var(--ease-instrument);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .rail-band-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px 2px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rail-band-label.band-critical { color: var(--sig-critical); }
+  .rail-band-label.band-high     { color: var(--sig-info); }
+  .rail-band-label.band-context  { color: var(--text-muted); }
+
+  .rail-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 7px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    transition: all var(--dur-fast) var(--ease-instrument);
+  }
+
+  .rail-item:hover {
+    background: var(--bg-well);
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+  }
+
+  .rail-item.is-active {
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+    border-color: var(--sig-info-glow);
+    box-shadow: var(--neo-raised-sm), inset 2.5px 0 0 var(--sig-info);
+  }
+
+  .rail-item.is-active.tone-critical {
+    border-color: var(--sig-critical-glow);
+    box-shadow: var(--neo-raised-sm), inset 2.5px 0 0 var(--sig-critical);
+  }
+
+  .rail-item.is-active.tone-optimal {
+    border-color: var(--sig-optimal-glow);
+    box-shadow: var(--neo-raised-sm), inset 2.5px 0 0 var(--sig-optimal);
+  }
+
+  .rail-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--bg-well);
+    box-shadow: var(--neo-inset);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+
+  .rail-item.is-active .rail-icon {
+    color: var(--sig-info);
+    border: 1px solid var(--sig-info-glow);
+  }
+
+  .rail-item.is-active.tone-critical .rail-icon {
+    color: var(--sig-critical);
+    border: 1px solid var(--sig-critical-glow);
+  }
+
+  .rail-item.is-active.tone-optimal .rail-icon {
+    color: var(--sig-optimal);
+    border: 1px solid var(--sig-optimal-glow);
+  }
+
+  .rail-badge {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--bg-well);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rail-badge.critical { background: var(--sig-critical-soft); color: var(--sig-critical); border-color: var(--sig-critical-glow); }
+  .rail-badge.caution  { background: var(--sig-caution-soft);  color: var(--sig-caution);  border-color: var(--sig-caution-glow); }
+  .rail-badge.optimal  { background: var(--sig-optimal-soft);  color: var(--sig-optimal);  border-color: var(--sig-optimal-glow); }
+  .rail-badge.info     { background: var(--sig-info-soft);     color: var(--sig-info);     border-color: var(--sig-info-glow); }
+
+  /* ── Keyboard Hint Pill ─────────────────────────────────────────────────── */
+  .neo-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1;
+    color: var(--text-muted);
+    background: var(--bg-well);
+    box-shadow: var(--neo-inset);
+    border: 1px solid var(--border-subtle);
+  }
+
+  /* ── Persistent Bottom EHR Staging Dock & Clinician-First Drawer ────────── */
+  .staging-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--bg-glass-strong);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border-medium);
+    box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.22);
+  }
+
+  .staging-drawer {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 62px;
+    z-index: 45;
+    max-width: 1840px;
+    margin: 0 auto;
+    border-radius: var(--neo-radius-lg);
+    background: var(--bg-glass-strong);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 -14px 48px rgba(0, 0, 0, 0.45);
+    padding: 14px 16px;
+  }
+}
+
+/* ── Cross-Panel Causal Evidence Illumination (outside @layer so never purged) */
+[data-evidence-lit="true"] {
+  border-color: var(--sig-info) !important;
+  box-shadow: 0 0 0 1px var(--sig-info), 0 0 20px var(--sig-info-glow) !important;
+  background: var(--sig-info-soft) !important;
+  position: relative;
+  z-index: 3;
+}
+
+[data-evidence-lit="critical"] {
+  border-color: var(--sig-critical) !important;
+  box-shadow: 0 0 0 1px var(--sig-critical), 0 0 20px var(--sig-critical-glow) !important;
+  background: var(--sig-critical-soft) !important;
+  position: relative;
+  z-index: 3;
+}
+
+[data-evidence-lit="optimal"] {
+  border-color: var(--sig-optimal) !important;
+  box-shadow: 0 0 0 1px var(--sig-optimal), 0 0 18px var(--sig-optimal-glow) !important;
+  background: var(--sig-optimal-soft) !important;
+  position: relative;
+  z-index: 3;
+}
+
+.is-dimmed-by-trace {
+  opacity: 0.38;
+  transition: opacity var(--dur-fast) ease;
+}
+
+@keyframes aetherisPulseBeacon {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.36); opacity: 0.62; }
+}

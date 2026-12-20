@@ -7,6 +7,7 @@
 @import './themes/tokens-base.css';
 @import './themes/tokens-dark.css';
 @import './themes/tokens-light.css';
+@import './aetheris.css';
 
 @tailwind base;
 @tailwind components;
