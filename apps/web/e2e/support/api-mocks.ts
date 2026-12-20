@@ -229,7 +229,356 @@ export async function seedAuthenticatedSession(
   }, { seededUser: user, seededTokens: tokens });
 }
 
+export const sampleCockpitPanelData = {
+  provider: {
+    id: 2816,
+    name: 'Dr. Clinician',
+    scopeLabel: 'Attributed Primary Care Panel',
+    panelSize: 1299,
+    todayScheduledTotal: 18,
+    todayHighLeverage: 7,
+    asyncDeteriorators: 44,
+  },
+  kpis: {
+    modifiableEvents10Yr: 44.0,
+    chartTruthPct: 58.4,
+    totalUnlistedDx: 88,
+    rafDelta: 0.21,
+    openHarmsCount: 24,
+    generalCoveragePct: 67,
+    specificCoveragePct: 55,
+    currentStars: 3.9,
+    projectedStars: 4.6,
+  },
+  harmClusters: [
+    {
+      id: 'harm-triple-whammy',
+      title: 'Triple Whammy (NSAID + RAAS + Diuretic)',
+      shortTitle: 'Triple Whammy',
+      count: 14,
+      tone: 'critical',
+      owner: 'PharmD + PCP',
+      summary: 'Active nephrotoxic triad accelerating eGFR decline.',
+      patientIds: ['123'],
+    },
+  ],
+  chartTruthRows: [
+    {
+      id: 'unlisted-ckd',
+      condition: 'CKD Stage 3a–3b',
+      icd10: 'N18.31',
+      documentedPct: 48,
+      inferredTruePct: 86,
+      unlistedCount: 46,
+      rafDelta: 0.06,
+      tone: 'critical',
+      patientIds: ['123'],
+    },
+  ],
+  coverageSectors: [
+    { id: 'cov-crc', label: 'CRC Screen', ring: 'general', currentPct: 68, targetPct: 82, openGapCount: 42, authority: 'USPSTF A', tone: 'caution' },
+    { id: 'cov-sglt2', label: 'CKD SGLT2i', ring: 'specific', currentPct: 44, targetPct: 78, openGapCount: 24, authority: 'KDIGO 1A', tone: 'critical' },
+  ],
+  leverageNodes: [
+    {
+      patientId: '123',
+      slug: 'marcus-vance',
+      name: 'Launch, Ehr',
+      ageSex: '62M',
+      mrn: 'SYN-AETH-62M-88412',
+      cadence: 'today',
+      visitLabel: 'Today · 09:30',
+      leverageScore: 96,
+      velocityScore: 92,
+      modifiableScore: 95,
+      safetyScore: 98,
+      unlistedCount: 4,
+      safetyHazardCount: 2,
+      prevent10Yr: 18.5,
+      kdigoCode: 'G3aA2',
+      headline: 'Active Triple Whammy + Unlisted CKD G3aA2',
+      harmClusterIds: ['harm-triple-whammy'],
+      conditionIds: ['unlisted-ckd'],
+      isArchetype: true,
+    },
+  ],
+  batchProtocols: [
+    {
+      id: 'proto-pharmd-tw',
+      title: 'PharmD Triple-Whammy Deprescribing Sprint',
+      ownerRole: 'PharmD',
+      patientCount: 14,
+      eventsAverted: 9.4,
+      starsBoost: 0.18,
+      harmsCleared: 14,
+      unlistedClosed: 14,
+      effortMinutes: 45,
+      guardrail: 'Verify OTC NSAID cessation.',
+      standingOrderTag: 'MTM Collaborative Practice Protocol',
+      harmClusterIds: ['harm-triple-whammy'],
+    },
+  ],
+  legacyIntegrations: {
+    openLoopsCount: 8,
+    afibAnticoagGaps: 4,
+    ampDueCount: 18,
+    autoOrdersPendingCosign: 6,
+    mtmReferralsOpen: 5,
+    hccCapturePct: 70,
+    criticalSurveillanceAlerts: 1,
+  },
+  sweepLatencyMs: 14.2,
+  dataSource: 'live_edw_hybrid',
+};
+
+export function buildSampleCockpitPatientData(id: string | number = 123) {
+  return {
+    patient: {
+      id: String(id),
+      slug: 'marcus-vance',
+      mrn: `MRN-${id}`,
+      name: 'Launch, Ehr',
+      firstName: 'Ehr',
+      lastName: 'Launch',
+      sex: 'M',
+      age: 62,
+      dob: '1964-08-14',
+      cadence: 'today',
+      visitLabel: 'Today · 09:30',
+      ckmStage: 'CKM Stage 3',
+      subflags: [{ label: 'CKD G3aA2', tone: 'critical' }],
+    },
+    leverage: { score: 96, velocityScore: 92, modifiableScore: 95, safetyScore: 98 },
+    vitals: {
+      sbp: 146,
+      dbp: 88,
+      homeSbp: 141,
+      homeDbp: 85,
+      hr: 74,
+      spo2: 98,
+      weightKg: 92.8,
+      bmi: 29.3,
+      waistCm: 104,
+      history: [
+        { date: '2024-06-15T09:00:00Z', label: 'Jun 2024', sbp: 132, dbp: 82, weightKg: 88.2, bmi: 27.8, hr: 72 },
+        { date: '2026-12-15T09:00:00Z', label: 'Dec 2026', sbp: 146, dbp: 88, weightKg: 92.8, bmi: 29.3, hr: 74 },
+      ],
+    },
+    medications: [
+      {
+        medId: 'med-1',
+        name: 'Losartan 50 mg',
+        ingredient: 'losartan',
+        drugClass: 'ARB',
+        dailyDoseMg: 50,
+        doseText: '50 mg PO daily',
+        source: 'ehr_structured',
+        toxicityBadge: { label: 'Triple Whammy', tone: 'critical' },
+      },
+      {
+        medId: 'ext-1',
+        name: 'Ibuprofen 400 mg OTC',
+        ingredient: 'ibuprofen',
+        drugClass: 'NSAID',
+        dailyDoseMg: 400,
+        doseText: 'OTC PRN',
+        source: 'medgemma_extracted',
+        toxicityBadge: { label: 'Triple Whammy', tone: 'critical' },
+        quoteSpan: 'takes OTC Ibuprofen 400 mg 3-4x/week',
+        sourceRef: 'DocumentReference/doc-intake',
+      },
+    ],
+    allergies: [{ id: 'alg-1', substance: 'Lisinopril (cough)', drugClass: 'ACEI', reaction: 'cough', severity: 'moderate' }],
+    listedConditions: [
+      { conditionId: 'c1', name: 'Essential Hypertension', icd10: 'I10', onsetDate: '2022-01-01', status: 'ACTIVE', controlStatus: 'suboptimal', summary: 'BP 146/88' },
+    ],
+    unlistedConditions: [
+      {
+        conditionId: 'unlisted-ckd',
+        name: 'CKD Stage 3a (G3aA2)',
+        icd10: 'N18.31',
+        snomed: '700378005',
+        severity: 'critical',
+        confidence: 96,
+        guideline: 'KDIGO 2024',
+        hcc: 'HCC 329 (V28)',
+        summary: '3 sequential eGFR <60 (latest 54, slope -10.0/yr) + uACR 64 mg/g.',
+        evidenceTags: ['eGFR 54', 'uACR 64', 'Slope -10.0/yr'],
+        linkedAnalytes: ['egfr', 'scr', 'uacr'],
+        recommendedAction: 'Add N18.31 · Stop NSAID · Start SGLT2i',
+        disposition: 'pending',
+      },
+    ],
+    safetyHazards: [
+      {
+        hazardId: 'haz-triple-whammy',
+        clusterId: 'harm-triple-whammy',
+        title: 'Active "Triple Whammy" Nephrotoxicity (NSAID + RAAS + Diuretic)',
+        severity: 'critical',
+        detail: 'Concurrent Ibuprofen + Losartan + HCTZ accelerating eGFR decline.',
+        owner: 'PharmD + PCP',
+        triggerMeds: ['med-1', 'ext-1'],
+        triggerAnalytes: ['egfr', 'scr'],
+        evidenceRefs: ['DocumentReference/doc-intake'],
+      },
+    ],
+    silentDrifts: [
+      { analyte: 'egfr', code: 'RAPID_CKD_PROGRESSION', delta: -10.0, detail: 'Annualized eGFR slope -10.0 mL/min/yr.' },
+    ],
+    extractedFacts: [
+      {
+        factId: 'f1',
+        category: 'otc_medication',
+        payload: { drug: 'ibuprofen', mg: 400 },
+        confidence: 0.96,
+        sourceDocumentRef: 'DocumentReference/doc-intake',
+        quoteSpan: 'takes OTC Ibuprofen 400 mg 3-4x/week',
+        charStart: 10,
+        charEnd: 46,
+        verifiedSpan: true,
+        clinicianStatus: 'unreviewed',
+      },
+    ],
+    organPanels: [
+      {
+        key: 'renal',
+        title: 'Renal / Chem-7 & Endocrine',
+        subtitle: 'eGFR · SCr · uACR · Electrolytes',
+        severity: 'critical',
+        headline: 'CKD Stage 3a (G3aA2) + Hemodynamic Nephrotoxicity',
+        analytes: [
+          {
+            key: 'egfr',
+            loinc: '98979-8',
+            name: 'eGFR (CKD-EPI)',
+            shortName: 'eGFR',
+            organPanel: 'renal',
+            unit: 'mL/min',
+            refLow: 60,
+            refHigh: 120,
+            polarity: 'low_bad',
+            latestValue: 54,
+            latestDate: '2026-12-15T09:00:00Z',
+            latestZRef: -1.43,
+            status: 'critical_low',
+            annualSlope: -10.0,
+            deltaText: '-24',
+            points: [
+              { date: '2024-06-15T09:00:00Z', label: 'Jun 2024', value: 78, zRef: -0.23 },
+              { date: '2026-12-15T09:00:00Z', label: 'Dec 2026', value: 54, zRef: -1.43 },
+            ],
+          },
+        ],
+        derivedBadges: [{ label: 'KDIGO', value: 'G3aA2 (High Risk)', tone: 'critical' }],
+        differentials: [
+          {
+            id: 'ddx-ckd',
+            rank: 1,
+            diagnosis: 'CKD Stage 3a (G3aA2) + Triple Whammy',
+            icd10: 'N18.31',
+            confidencePct: 96,
+            tone: 'critical',
+            rationale: 'eGFR declined 78 -> 54 with persistent uACR 64 and chronic OTC Ibuprofen.',
+            guideline: 'KDIGO 2024',
+            evidenceTags: ['eGFR 54', 'uACR 64'],
+            linkedAnalytes: ['egfr', 'uacr'],
+          },
+        ],
+      },
+      { key: 'hepatic', title: 'Hepatic / LFT & Congestion', subtitle: 'ALT · AST · GGT', severity: 'caution', headline: 'MASLD Indeterminate Fibrosis (FIB-4 2.12)', analytes: [], derivedBadges: [{ label: 'FIB-4', value: '2.12', tone: 'caution' }], differentials: [] },
+      { key: 'cardiometabolic', title: 'Cardiometabolic & Glycemic', subtitle: 'HbA1c · LDL · TG', severity: 'critical', headline: 'Unlisted Type 2 DM (A1c 6.8%)', analytes: [], derivedBadges: [{ label: 'PREVENT 10Y', value: '18.5%', tone: 'critical' }], differentials: [] },
+      { key: 'hematology', title: 'Hematology / CBC', subtitle: 'Hgb · MCV · RDW · Plt', severity: 'critical', headline: 'Microcytic Anemia / Occult GI Loss', analytes: [], derivedBadges: [], differentials: [] },
+    ],
+    derived: {
+      ckdEpiEgfr: 54,
+      egfrSlope: -10,
+      kdigo: { g: 'G3a', a: 'A2', code: 'G3aA2', risk: 'High Risk', tone: 'critical' },
+      fib4: 2.12,
+      deRitis: 0.73,
+      tgHdlRatio: 6.43,
+      anionGap: 13,
+      bunCrRatio: 16,
+      cha2ds2Vasc: 2,
+      cockcroftGault: 68,
+      prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9 },
+    },
+    preventionItems: [
+      {
+        id: 'prev-crc',
+        category: 'general',
+        title: 'Diagnostic Colonoscopy (Upgraded)',
+        authority: 'USPSTF / AGA',
+        grade: 'Grade A',
+        status: 'upgraded_diagnostic',
+        tone: 'critical',
+        detail: 'Microcytic anemia upgrades routine screen to Diagnostic Colonoscopy.',
+        recommendedOrder: 'Fast-Track GI Diagnostic Colonoscopy',
+      },
+    ],
+    interventions: [
+      {
+        id: 'int-stop-nsaid',
+        title: 'Discontinue OTC NSAID -> Topical Diclofenac',
+        category: 'safety',
+        guideline: 'KDIGO 2024',
+        description: 'Breaks Triple Whammy nephrotoxicity.',
+        impactSummary: 'eGFR +4.5 · Hgb +0.8',
+        safetyGuardrail: 'Confirm patient stops OTC Ibuprofen.',
+        linkedAnalytes: ['egfr'],
+        deltas: { egfr: 4.5, sbp: -3 },
+      },
+      {
+        id: 'int-sglt2i',
+        title: 'Initiate Empagliflozin 10 mg PO daily (SGLT2i)',
+        category: 'renal',
+        guideline: 'KDIGO 2024',
+        description: 'Slows CKD progression and cuts uACR by 36%.',
+        impactSummary: 'uACR -36% · HbA1c -0.6%',
+        linkedAnalytes: ['egfr', 'uacr'],
+        deltas: { sbp: -4, weight: -2.4 },
+      },
+    ],
+    progressNotes: [
+      {
+        id: 'doc-intake',
+        date: '2026-12-20T08:45:00Z',
+        title: 'Intake RN Note',
+        author: 'S. Holloway, RN',
+        category: 'Clinical Note',
+        excerpt: 'Reports right knee morning stiffness — takes OTC Ibuprofen 400 mg 3-4x/week.',
+        fullText: 'Reports right knee morning stiffness — takes OTC Ibuprofen 400 mg 3-4x/week. Home BP log averages 141/85.',
+      },
+    ],
+    verification: {
+      status: 'passed',
+      checksRun: 6,
+      vetoReasons: [],
+      fdaPosture: 'FDA §3060 Non-Device CDS · Deterministic Gate Verified',
+    },
+    engineLatencyMs: 3.1,
+  };
+}
+
 export async function mockAuthenticatedShellApis(page: Page): Promise<void> {
+  await page.route('**/api/v1/cockpit/panel/command', async (route) => {
+    await fulfillJson(route, successBody(sampleCockpitPanelData));
+  });
+
+  await page.route('**/api/v1/cockpit/panel/delegate', async (route) => {
+    await fulfillJson(route, successBody({
+      delegated: true,
+      auditId: 'audit-1',
+      protocolCount: 1,
+      impactedPatients: 14,
+      huddleBrief: 'Morning huddle brief',
+      handoffSummary: 'Dispatched 1 protocol covering 14 patients.',
+    }));
+  });
+
+  await page.route('**/api/v1/cockpit/patients/*', async (route) => {
+    await fulfillJson(route, successBody(buildSampleCockpitPatientData(123)));
+  });
+
   await page.route('**/api/v1/dashboard', async (route) => {
     await route.fulfill({
       status: 200,
@@ -1237,6 +1586,59 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
     const apiPath = url.pathname.replace(/^\/api\/v1/, '') || '/';
     const method = request.method();
 
+    if (apiPath === '/cockpit/panel/command') {
+      return fulfillJson(route, successBody(sampleCockpitPanelData));
+    }
+
+    if (apiPath === '/cockpit/archetypes') {
+      return fulfillJson(route, successBody([
+        { patientId: '123', slug: 'marcus-vance', mrn: 'SYN-AETH-62M-88412', name: 'Launch, Ehr', sex: 'M', dob: '1964-08-14' },
+      ]));
+    }
+
+    if (apiPath === '/cockpit/panel/delegate' && method === 'POST') {
+      return fulfillJson(route, successBody({
+        delegated: true,
+        auditId: 'audit-del-1',
+        protocolCount: 1,
+        impactedPatients: 14,
+        huddleBrief: 'Morning huddle brief',
+        handoffSummary: 'Dispatched 1 protocol covering 14 patients.',
+      }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+$/.test(apiPath) && method === 'GET') {
+      const id = apiPath.split('/')[3];
+      return fulfillJson(route, successBody(buildSampleCockpitPatientData(id)));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/simulate$/.test(apiPath) && method === 'POST') {
+      return fulfillJson(route, successBody({
+        activeInterventionIds: ['int-stop-nsaid'],
+        projectedAnalytes: { egfr: 58.5 },
+        projectedVitals: { sbp: 143, dbp: 86, weightKg: 90.4, bmi: 28.5 },
+        projectedDerived: buildSampleCockpitPatientData(123).derived,
+        projectedKdigo: { g: 'G3a', a: 'A1', code: 'G3aA1', risk: 'Moderate Risk', tone: 'caution' },
+        eventsArrPct: 4.8,
+        safetyGuardrails: [],
+        apSynthesis: 'ASSESSMENT & PLAN — Projected reduction verified.',
+        patientAvs: 'Summary for Ehr: protective steps staged.',
+      }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/commit-todo$/.test(apiPath) && method === 'POST') {
+      return fulfillJson(route, successBody({
+        committed: true,
+        auditId: 'audit-commit-1',
+        conditionsAdded: 1,
+        ordersStaged: 2,
+        verification: { status: 'passed', vetoReasons: [] },
+        apSynthesis: 'ASSESSMENT & PLAN — Committed.',
+        patientAvs: 'Summary for Ehr.',
+        handoffSummary: 'Committed 1 problem-list addition and staged 2 actions (Layer 4 verified).',
+      }));
+    }
+
     if (apiPath === '/dashboard') {
       return fulfillJson(route, successBody({
         stats: {
@@ -1452,6 +1854,59 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
     const url = new URL(request.url());
     const apiPath = url.pathname.replace(/^\/api\/v1/, '') || '/';
     const method = request.method();
+
+    if (apiPath === '/cockpit/panel/command') {
+      return fulfillJson(route, successBody(sampleCockpitPanelData));
+    }
+
+    if (apiPath === '/cockpit/archetypes') {
+      return fulfillJson(route, successBody([
+        { patientId: '123', slug: 'marcus-vance', mrn: 'SYN-AETH-62M-88412', name: 'Launch, Ehr', sex: 'M', dob: '1964-08-14' },
+      ]));
+    }
+
+    if (apiPath === '/cockpit/panel/delegate' && method === 'POST') {
+      return fulfillJson(route, successBody({
+        delegated: true,
+        auditId: 'audit-del-1',
+        protocolCount: 1,
+        impactedPatients: 14,
+        huddleBrief: 'Morning huddle brief',
+        handoffSummary: 'Dispatched 1 protocol covering 14 patients.',
+      }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+$/.test(apiPath) && method === 'GET') {
+      const id = apiPath.split('/')[3];
+      return fulfillJson(route, successBody(buildSampleCockpitPatientData(id)));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/simulate$/.test(apiPath) && method === 'POST') {
+      return fulfillJson(route, successBody({
+        activeInterventionIds: ['int-stop-nsaid'],
+        projectedAnalytes: { egfr: 58.5 },
+        projectedVitals: { sbp: 143, dbp: 86, weightKg: 90.4, bmi: 28.5 },
+        projectedDerived: buildSampleCockpitPatientData(123).derived,
+        projectedKdigo: { g: 'G3a', a: 'A1', code: 'G3aA1', risk: 'Moderate Risk', tone: 'caution' },
+        eventsArrPct: 4.8,
+        safetyGuardrails: [],
+        apSynthesis: 'ASSESSMENT & PLAN — Projected reduction verified.',
+        patientAvs: 'Summary for Ehr: protective steps staged.',
+      }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/commit-todo$/.test(apiPath) && method === 'POST') {
+      return fulfillJson(route, successBody({
+        committed: true,
+        auditId: 'audit-commit-1',
+        conditionsAdded: 1,
+        ordersStaged: 2,
+        verification: { status: 'passed', vetoReasons: [] },
+        apSynthesis: 'ASSESSMENT & PLAN — Committed.',
+        patientAvs: 'Summary for Ehr.',
+        handoffSummary: 'Committed 1 problem-list addition and staged 2 actions (Layer 4 verified).',
+      }));
+    }
 
     if (apiPath === '/dashboard') {
       return fulfillJson(route, successBody({
