@@ -31,7 +31,7 @@ createRoot(document.getElementById('root')!).render(
       </BrowserRouter>
       {ReactQueryDevtools ? (
         <Suspense fallback={null}>
-          <ReactQueryDevtools initialIsOpen={false} />
+          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
         </Suspense>
       ) : null}
     </QueryClientProvider>

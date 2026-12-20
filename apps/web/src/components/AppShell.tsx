@@ -12,6 +12,7 @@ import {
   Bell,
   Moon,
   Search,
+  Sparkles,
   Sun,
   WifiOff,
   BarChart3,
@@ -22,10 +23,12 @@ import { useUiStore } from '../stores/ui.js';
 import { useWsStore } from '../stores/ws.js';
 import { useThemeStore } from '../stores/theme.js';
 import { useCockpitStore } from '../stores/cockpit.js';
+import { useAbbyStore } from '../stores/abby.js';
 import { api } from '../services/api.js';
 import { ConfirmModal } from './ConfirmModal.js';
 import { ClinicalNavRail, type ShellMode } from './cockpit/ClinicalNavRail.js';
 import { AlertSlideOver } from './cockpit/AlertSlideOver.js';
+import { AbbyPanel } from './abby/AbbyPanel.js';
 
 function WsIndicator() {
   const status = useWsStore((s) => s.status);
@@ -77,7 +80,11 @@ export function AppShell() {
     activePatientLabel,
     setActivePatient,
     toggleAlertDrawerOpen,
+    abbyDrawerOpen,
+    setAbbyDrawerOpen,
+    toggleAbbyDrawerOpen,
   } = useCockpitStore();
+  const abbyDocked = useAbbyStore((s) => s.prefs.docked);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   // Determine current shell mode from route
@@ -255,6 +262,19 @@ export function AppShell() {
 
           <WsIndicator />
 
+          {/* Global Abby 2.0 Co-Pilot Trigger (Every Page: Clinician + Admin) */}
+          <button
+            type="button"
+            onClick={toggleAbbyDrawerOpen}
+            className={['neo-btn py-1 px-2.5 text-[11px]', abbyDrawerOpen ? 'is-active' : ''].join(' ')}
+            aria-label="Open Abby AI Assistant"
+            title="Ask Abby AI — Full Context Co-Pilot (Shortcut: G)"
+          >
+            <Sparkles size={13} strokeWidth={1.8} className="text-info" aria-hidden="true" />
+            <span className="hidden sm:inline font-semibold">Abby AI</span>
+            <span className="neo-kbd hidden lg:inline-flex">G</span>
+          </button>
+
           {/* Dual-Mode Obsidian / Daylight Ceramic Alabaster Toggle (L) */}
           <button
             type="button"
@@ -334,6 +354,19 @@ export function AppShell() {
 
       {/* Non-interruptive Alert Slide-Over */}
       <AlertSlideOver />
+
+      {/* Global Context-Aware Abby 2.0 Co-Pilot Drawer */}
+      {abbyDrawerOpen && (
+        <aside
+          aria-label="Ask Abby AI Clinical Co-Pilot"
+          className={[
+            'fixed inset-y-0 right-0 z-[100000] w-full bg-s0/95 backdrop-blur-xl border-l border-edge/50 shadow-2xl flex flex-col transition-all',
+            abbyDocked ? 'max-w-2xl' : 'max-w-lg',
+          ].join(' ')}
+        >
+          <AbbyPanel onClose={() => setAbbyDrawerOpen(false)} />
+        </aside>
+      )}
 
       {/* Protected Logout Confirmation Modal */}
       <ConfirmModal

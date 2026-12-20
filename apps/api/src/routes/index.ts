@@ -39,6 +39,7 @@ import codingRoutes from './coding/index.js';
 import ehrRoutes from './ehr/index.js';
 import ehrJwksRoutes from './ehr/jwks.js';
 import cockpitRoutes from './cockpit/index.js';
+import abbyRoutes from './abby/index.js';
 
 export async function registerRoutes(fastify: FastifyInstance): Promise<void> {
   // Health check — no prefix, no auth
@@ -85,6 +86,7 @@ export async function registerRoutes(fastify: FastifyInstance): Promise<void> {
       await api.register(codingRoutes, { prefix: '/coding' });
       await api.register(ehrRoutes, { prefix: '/ehr' });
       await api.register(cockpitRoutes, { prefix: '/cockpit' });
+      await api.register(abbyRoutes, { prefix: '/abby' });
     },
     { prefix: API_PREFIX },
   );

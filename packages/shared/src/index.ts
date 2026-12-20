@@ -14,6 +14,8 @@ export type * from './types/api.js';
 export type * from './types/bundle.js';
 export type * from './types/encounter-note.js';
 export type * from './types/cockpit.js';
+export { ABBY_ACTION_TYPES } from './types/abby.js';
+export type * from './types/abby.js';
 
 // Constants
 export {

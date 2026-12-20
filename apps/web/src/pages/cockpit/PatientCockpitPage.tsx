@@ -34,7 +34,6 @@ import { useCockpitStore } from '../../stores/cockpit.js';
 import { useToast } from '../../stores/ui.js';
 import { QueryError } from '../../components/QueryError.js';
 import { LongitudinalVitalsChartSVG } from '../../components/cockpit/viz/PatientViz.js';
-import { AbbyTab } from '../../components/patient/AbbyTab.js';
 import { PatientTodoDrawer } from './PatientTodoDrawer.js';
 import {
   PatientContextSection,
@@ -64,7 +63,6 @@ export function PatientCockpitPage() {
     updateBadges,
     patientMemory,
     abbyDrawerOpen,
-    setAbbyDrawerOpen,
     toggleAbbyDrawerOpen,
   } = useCockpitStore();
 
@@ -566,47 +564,6 @@ export function PatientCockpitPage() {
         {patientSection === 'pt-meds' && <PatientMedsSection {...sectionProps} />}
         {patientSection === 'pt-context' && <PatientContextSection {...sectionProps} />}
       </div>
-
-      {/* ── Grounded "Ask Abby / MedGemma" Co-Pilot Slide-Over ──────────── */}
-      {abbyDrawerOpen && (
-        <aside
-          aria-label="Ask Abby AI Clinical Co-Pilot"
-          className="fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-s0/95 backdrop-blur-xl border-l border-edge/50 shadow-2xl flex flex-col"
-        >
-          <div className="p-3.5 border-b border-edge/30 flex items-center justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-info">
-                <Sparkles size={11} aria-hidden="true" />
-                <span>Abby Clinical Co-Pilot · Local MedGemma</span>
-              </div>
-              <h2 className="text-sm font-bold text-bright">
-                Chart-Grounded Reasoning — {cockpit.patient.name}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setAbbyDrawerOpen(false)}
-              className="neo-btn"
-              aria-label="Close Abby AI panel"
-            >
-              <X size={12} aria-hidden="true" />
-              <span>Close</span>
-              <span className="neo-kbd">Esc</span>
-            </button>
-          </div>
-
-          <div className="px-3.5 py-2 bg-s1/80 border-b border-edge/25 text-[10.5px] text-dim flex items-center gap-2">
-            <ShieldCheck size={13} className="text-emerald flex-shrink-0" aria-hidden="true" />
-            <span>
-              {cockpit.verification.fdaPosture} · Deterministic Layer 4 guardrails enforce all calculations &amp; safety checks.
-            </span>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-3.5">
-            <AbbyTab patientId={cockpit.patient.id} />
-          </div>
-        </aside>
-      )}
 
       {/* ── Persistent Bottom EHR Staging Dock & To-Do Drawer ────────────── */}
       <PatientTodoDrawer cockpit={cockpit} simulation={simulation} />

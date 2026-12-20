@@ -4,11 +4,12 @@
 // Access requires admin or super-admin — enforced at render time.
 // =============================================================================
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../stores/auth.js';
-import { ADMIN_TABS, type AdminTab } from './admin/helpers.js';
+import { useAbbyStore } from '../stores/abby.js';
+import { ADMIN_TABS } from './admin/helpers.js';
 import { DashboardTab } from './admin/DashboardTab.js';
 import { UsersTab } from './admin/UsersTab.js';
 import { FhirTab } from './admin/FhirTab.js';
@@ -26,7 +27,8 @@ import { RoadmapTab } from './admin/RoadmapTab.js';
 export function AdminPage() {
   const navigate = useNavigate();
   const { user, isAdmin, isSuperAdmin } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const activeTab = useAbbyStore((s) => s.activeAdminTab);
+  const setActiveTab = useAbbyStore((s) => s.setActiveAdminTab);
 
   // Role guard — redirect non-admins
   useEffect(() => {

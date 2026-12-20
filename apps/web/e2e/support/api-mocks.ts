@@ -1668,6 +1668,64 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       }));
     }
 
+    if (apiPath === '/abby/status' && method === 'GET') {
+      return fulfillJson(route, successBody({
+        enabled: true,
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        proModel: 'gemini-2.5-pro',
+        streaming: true,
+        localSetupAllowed: true,
+        localOverrideActive: false,
+        isAdmin: true,
+        capabilities: {
+          liveVoice: true,
+          stt: true,
+          vision: true,
+          searchGrounding: true,
+          deepMode: true,
+          functionCalling: true,
+        },
+        tts: {
+          enabled: true,
+          provider: 'gemini',
+          voice: 'Kore',
+          voices: [{ id: 'Kore', label: 'Kore · Firm & clear', style: 'crisp' }],
+        },
+      }));
+    }
+
+    if (apiPath === '/abby/chat/stream' && method === 'POST') {
+      const payload = {
+        reply: '### Context-Aware Abby Synthesis\n- **Active Context:** Live Medgnosis chart & operations state verified.\n- Ready to stage clinical actions or open Admin tools.',
+        spoken: 'Live Medgnosis context verified.',
+        actions: [],
+        citations: [],
+        drafts: [],
+        followUps: ['Open Organ Labs', 'Stage optimal bundle'],
+        grounded: false,
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        contextLabel: 'Patient · Launch, Ehr',
+      };
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream; charset=utf-8',
+        body: `event: delta\ndata: ${JSON.stringify({ text: payload.reply })}\n\nevent: done\ndata: ${JSON.stringify(payload)}\n\n`,
+      });
+    }
+
+    if (apiPath === '/abby/chat' && method === 'POST') {
+      return fulfillJson(route, successBody({
+        reply: 'Context-aware Abby response ready.',
+        spoken: 'Context-aware Abby response ready.',
+        actions: [],
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        followUps: ['Open Organ Labs'],
+      }));
+    }
+
     if (apiPath === '/insights/chat' && method === 'POST') {
       return fulfillJson(route, successBody({
         response: 'Hello! I am Abby, reviewing Launch, Ehr with Layer 4 deterministic guardrails.',
@@ -1964,6 +2022,64 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         },
         latencyMs: 642.0,
         fdaPosture: 'Non-Device CDS (§3060 Compliant · Layer 4 Verified)',
+      }));
+    }
+
+    if (apiPath === '/abby/status' && method === 'GET') {
+      return fulfillJson(route, successBody({
+        enabled: true,
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        proModel: 'gemini-2.5-pro',
+        streaming: true,
+        localSetupAllowed: true,
+        localOverrideActive: false,
+        isAdmin: true,
+        capabilities: {
+          liveVoice: true,
+          stt: true,
+          vision: true,
+          searchGrounding: true,
+          deepMode: true,
+          functionCalling: true,
+        },
+        tts: {
+          enabled: true,
+          provider: 'gemini',
+          voice: 'Kore',
+          voices: [{ id: 'Kore', label: 'Kore · Firm & clear', style: 'crisp' }],
+        },
+      }));
+    }
+
+    if (apiPath === '/abby/chat/stream' && method === 'POST') {
+      const payload = {
+        reply: '### Context-Aware Abby Synthesis\n- **Active Context:** Live Medgnosis chart & operations state verified.\n- Ready to stage clinical actions or open Admin tools.',
+        spoken: 'Live Medgnosis context verified.',
+        actions: [],
+        citations: [],
+        drafts: [],
+        followUps: ['Open Organ Labs', 'Stage optimal bundle'],
+        grounded: false,
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        contextLabel: 'Patient · Launch, Ehr',
+      };
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream; charset=utf-8',
+        body: `event: delta\ndata: ${JSON.stringify({ text: payload.reply })}\n\nevent: done\ndata: ${JSON.stringify(payload)}\n\n`,
+      });
+    }
+
+    if (apiPath === '/abby/chat' && method === 'POST') {
+      return fulfillJson(route, successBody({
+        reply: 'Context-aware Abby response ready.',
+        spoken: 'Context-aware Abby response ready.',
+        actions: [],
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        followUps: ['Open Organ Labs'],
       }));
     }
 

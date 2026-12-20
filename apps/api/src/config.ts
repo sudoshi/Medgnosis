@@ -110,7 +110,36 @@ export const config = {
 
   // Ollama (local inference — no BAA required, data never leaves the machine)
   ollamaBaseUrl: optional('OLLAMA_BASE_URL', 'http://localhost:11434'),
-  ollamaModel: optional('OLLAMA_MODEL', 'gemma:7b'),
+  ollamaModel: optional('OLLAMA_MODEL', 'qwen3:8b'),
+
+  // Abby 2.0 (Glance-architecture Gemini / Ollama / Multi-Provider Assistant)
+  abbyAiProvider: optional(
+    'ABBY_AI_PROVIDER',
+    process.env['GEMINI_API_KEY']
+      ? 'gemini'
+      : process.env['OLLAMA_BASE_URL'] || optional('AI_PROVIDER', 'ollama') === 'ollama'
+        ? 'ollama'
+        : 'offline',
+  ) as 'gemini' | 'ollama' | 'anthropic' | 'openai' | 'offline',
+  geminiApiKey: process.env['GEMINI_API_KEY'] ?? '',
+  geminiBaseUrl: optional('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com'),
+  geminiModel: optional('ABBY_AI_MODEL', optional('GEMINI_MODEL', 'gemini-2.5-flash')),
+  geminiProModel: optional('ABBY_AI_PRO_MODEL', optional('GEMINI_PRO_MODEL', 'gemini-2.5-pro')),
+  geminiLiveModel: optional(
+    'ABBY_GEMINI_LIVE_MODEL',
+    'gemini-2.5-flash-native-audio-preview-12-2025',
+  ),
+  geminiTtsModel: optional('ABBY_GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
+  geminiSearchGrounding: optionalBool('ABBY_GEMINI_SEARCH_GROUNDING', true),
+  openaiApiKey: process.env['OPENAI_API_KEY'] ?? '',
+  openaiBaseUrl: optional('OPENAI_BASE_URL', 'https://api.openai.com'),
+  openaiModel: optional('OPENAI_MODEL', 'gpt-4o-mini'),
+  abbyOllamaModel: optional('ABBY_OLLAMA_MODEL', optional('OLLAMA_MODEL', 'qwen3:8b')),
+  abbyTtsProvider: optional(
+    'ABBY_TTS_PROVIDER',
+    process.env['GEMINI_API_KEY'] ? 'gemini' : 'none',
+  ) as 'gemini' | 'openai' | 'none',
+  abbyTtsVoice: optional('ABBY_TTS_VOICE', 'Kore'),
 
   // Aetheris Python neuro-symbolic sidecar (optional GPU MedGemma synthesis + Layer 4 gate)
   aetherisEngineUrl: process.env['AETHERIS_ENGINE_URL'] ?? '',

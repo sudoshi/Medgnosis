@@ -117,6 +117,11 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers = {}) {
             useCockpitStore.getState().toggleDrawerOpen();
           }
           break;
+        case 'g':
+        case 'G':
+          e.preventDefault();
+          useCockpitStore.getState().toggleAbbyDrawerOpen();
+          break;
         case 'a':
         case 'A':
           e.preventDefault();
