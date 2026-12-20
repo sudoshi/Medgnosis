@@ -1,0 +1,270 @@
+/* ==========================================================================
+   AETHERIS // 22nd-Century Sculpted Neomorphic Components & Signal States
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.42;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background var(--dur-med) var(--ease-instrument),
+              color var(--dur-med) var(--ease-instrument);
+}
+
+/* Subtle 22nd-century biometric ambient texture on canvas */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 40% at 18% 0%, rgba(56, 189, 248, 0.055), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 85% 100%, rgba(46, 230, 166, 0.04), transparent 65%);
+  z-index: 0;
+}
+
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse 65% 40% at 18% 0%, rgba(2, 132, 199, 0.045), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 85% 100%, rgba(5, 150, 105, 0.035), transparent 65%);
+}
+
+/* Tabular Numbers Discipline for ALL Clinical Numerics */
+.mono,
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* ===== CORE NEOMORPHIC PRIMITIVES ===== */
+.neo-surface {
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--neo-raised);
+  border: 1px solid var(--border-subtle);
+  transition: box-shadow var(--dur-med) var(--ease-instrument),
+              border-color var(--dur-med) var(--ease-instrument),
+              background var(--dur-med) var(--ease-instrument),
+              transform var(--dur-fast) var(--ease-instrument);
+}
+
+.neo-well {
+  background: var(--bg-well);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--neo-inset);
+  border: 1px solid var(--border-subtle);
+  transition: background var(--dur-med) var(--ease-instrument),
+              box-shadow var(--dur-med) var(--ease-instrument),
+              border-color var(--dur-fast) var(--ease-instrument);
+}
+
+.neo-well-deep {
+  background: var(--bg-well-deep);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--neo-inset-deep);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Tactile Neomorphic Buttons & Controls */
+.neo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--neo-raised-sm);
+  cursor: pointer;
+  user-select: none;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.neo-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-medium);
+  transform: translateY(-1px);
+}
+
+.neo-btn:active,
+.neo-btn.is-active {
+  box-shadow: var(--neo-inset);
+  transform: translateY(0);
+}
+
+.neo-btn.is-active {
+  color: var(--sig-info);
+  border-color: var(--sig-info-glow);
+}
+
+.neo-btn-optimal {
+  background: linear-gradient(135deg, rgba(46, 230, 166, 0.22), rgba(56, 189, 248, 0.16));
+  color: var(--sig-optimal);
+  border-color: var(--sig-optimal-glow);
+  box-shadow: var(--neo-raised-sm), 0 0 18px rgba(46, 230, 166, 0.16);
+}
+
+.neo-btn-optimal:hover {
+  background: linear-gradient(135deg, rgba(46, 230, 166, 0.30), rgba(56, 189, 248, 0.22));
+  box-shadow: var(--neo-raised-hover), 0 0 22px rgba(46, 230, 166, 0.28);
+}
+
+.neo-btn-critical {
+  background: var(--sig-critical-soft);
+  color: var(--sig-critical);
+  border-color: var(--sig-critical-glow);
+}
+
+/* Status & Preattentive Signal Chips */
+.sig-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.sig-chip.critical {
+  background: var(--sig-critical-soft);
+  color: var(--sig-critical);
+  border-color: var(--sig-critical-glow);
+}
+
+.sig-chip.caution {
+  background: var(--sig-caution-soft);
+  color: var(--sig-caution);
+  border-color: var(--sig-caution-glow);
+}
+
+.sig-chip.optimal {
+  background: var(--sig-optimal-soft);
+  color: var(--sig-optimal);
+  border-color: var(--sig-optimal-glow);
+}
+
+.sig-chip.info {
+  background: var(--sig-info-soft);
+  color: var(--sig-info);
+  border-color: var(--sig-info-glow);
+}
+
+.sig-chip.violet {
+  background: var(--sig-violet-soft);
+  color: var(--sig-violet);
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+.sig-chip.nominal {
+  background: var(--sig-nominal-soft);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+/* Glowing Micro-Beacon */
+.beacon {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.beacon.critical { background: var(--sig-critical); box-shadow: 0 0 8px var(--sig-critical-glow); }
+.beacon.caution  { background: var(--sig-caution);  box-shadow: 0 0 8px var(--sig-caution-glow); }
+.beacon.optimal  { background: var(--sig-optimal);  box-shadow: 0 0 8px var(--sig-optimal-glow); }
+.beacon.info     { background: var(--sig-info);     box-shadow: 0 0 8px var(--sig-info-glow); }
+.beacon.nominal  { background: var(--sig-nominal); }
+
+@keyframes pulseBeacon {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.38); opacity: 0.62; }
+}
+.beacon.pulse {
+  animation: pulseBeacon 2.2s ease-in-out infinite;
+}
+
+/* ===== CROSS-PANEL CAUSAL EVIDENCE ILLUMINATION ===== */
+[data-evidence-lit="true"] {
+  border-color: var(--sig-info) !important;
+  box-shadow: 0 0 0 1px var(--sig-info), 0 0 22px var(--sig-info-glow) !important;
+  background: var(--sig-info-soft) !important;
+  position: relative;
+  z-index: 3;
+}
+
+[data-evidence-lit="critical"] {
+  border-color: var(--sig-critical) !important;
+  box-shadow: 0 0 0 1px var(--sig-critical), 0 0 22px var(--sig-critical-glow) !important;
+  background: var(--sig-critical-soft) !important;
+  position: relative;
+  z-index: 3;
+}
+
+[data-evidence-lit="optimal"] {
+  border-color: var(--sig-optimal) !important;
+  box-shadow: 0 0 0 1px var(--sig-optimal), 0 0 20px var(--sig-optimal-glow) !important;
+  background: var(--sig-optimal-soft) !important;
+  position: relative;
+  z-index: 3;
+}
+
+.is-dimmed-by-trace {
+  opacity: 0.38;
+  transition: opacity var(--dur-fast) ease;
+}
+
+/* Custom Slim Biometric Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-medium);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-bright);
+}
+
+/* Keyboard Hint Pill */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--bg-well);
+  box-shadow: var(--neo-inset);
+  border: 1px solid var(--border-subtle);
+}

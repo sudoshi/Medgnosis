@@ -1,0 +1,5383 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "id": "bundle-david-okafor",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "david-okafor",
+        "identifier": [
+          {
+            "system": "https://aetheris.clinical/mrn",
+            "value": "SYN-71M-31880"
+          }
+        ],
+        "name": [
+          {
+            "family": "Okafor",
+            "given": [
+              "David"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1955-06-09",
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/clinical-profile",
+            "valueString": "{\"cadence\": \"today\", \"visitLabel\": \"Today \\u00b7 10:15\", \"packYears\": 30, \"yearsSinceQuit\": 9, \"alcoholDrinksPerWk\": 3, \"lastColonoscopyYears\": 4, \"hasHcvScreen\": true, \"hasPcv21\": false, \"hasShingrix\": true, \"hasAaaUs\": false, \"homeSbp\": 144, \"homeDbp\": 81, \"waistCm\": 106, \"heightCm\": 180, \"hrBpm\": 88, \"spo2Pct\": 96}"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-egfr-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 68,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-egfr-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 65,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-egfr-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 62,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-egfr-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 58,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-egfr-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 55,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-egfr-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 52,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-scr-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.1,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-scr-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.15,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-scr-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.2,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-scr-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.27,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-scr-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.33,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-scr-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.38,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-uacr-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 18,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-uacr-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 22,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-uacr-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 26,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-uacr-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 32,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-uacr-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 38,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-uacr-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 44,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bun-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 18,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bun-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 20,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bun-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 22,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bun-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bun-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 27,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bun-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 29,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-k-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.2,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-k-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.2,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-k-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.3,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-k-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.3,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-k-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.4,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-k-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.4,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-co2-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 25,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-co2-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 25,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-co2-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-co2-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-co2-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-co2-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 23,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-na-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 140,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-na-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 139,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-na-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 139,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-na-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 138,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-na-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 137,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-na-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 136,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-cl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 102,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-cl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 102,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-cl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 101,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-cl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 101,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-cl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 100,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-cl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 100,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bnp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "33762-6",
+              "display": "bnp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 140,
+          "unit": "pg/mL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bnp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "33762-6",
+              "display": "bnp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 195,
+          "unit": "pg/mL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bnp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "33762-6",
+              "display": "bnp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 260,
+          "unit": "pg/mL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bnp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "33762-6",
+              "display": "bnp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 380,
+          "unit": "pg/mL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bnp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "33762-6",
+              "display": "bnp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 540,
+          "unit": "pg/mL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bnp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "33762-6",
+              "display": "bnp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 740,
+          "unit": "pg/mL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-alt-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-alt-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 25,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-alt-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 27,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-alt-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 29,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-alt-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 31,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-alt-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 33,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ast-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 22,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ast-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ast-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 26,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ast-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 28,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ast-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 30,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ast-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 32,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hba1c-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.6,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hba1c-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.7,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hba1c-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.8,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hba1c-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.9,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hba1c-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.0,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hba1c-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.1,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-fpg-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 98,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-fpg-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 102,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-fpg-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 106,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-fpg-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 109,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-fpg-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 112,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-fpg-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 115,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ldl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 122,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ldl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 121,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ldl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 120,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ldl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 119,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ldl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 118,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-ldl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 118,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-tg-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 152,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-tg-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 158,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-tg-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 162,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-tg-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 168,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-tg-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 174,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-tg-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 178,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hdl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 46,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hdl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 45,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hdl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 44,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hdl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 43,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hdl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 42,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hdl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 41,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-nonhdl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 152,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-nonhdl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 153,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-nonhdl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 152,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-nonhdl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 153,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-nonhdl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 153,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-nonhdl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 154,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hscrp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.0,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hscrp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.2,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hscrp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.4,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hscrp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.6,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hscrp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.8,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hscrp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 3.1,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hgb-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.3,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hgb-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.2,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hgb-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.2,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hgb-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.1,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hgb-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.1,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-hgb-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.1,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-mcv-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 91,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-mcv-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 91,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-mcv-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 90,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-mcv-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 90,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-mcv-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 90,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-mcv-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 90,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-plt-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 216,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-plt-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 214,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-plt-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 212,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-plt-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 210,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-plt-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 209,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-plt-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 208,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-sbp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 136,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-sbp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 138,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-sbp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 140,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-sbp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 142,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-sbp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 145,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-sbp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 148,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-dbp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 78,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-dbp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 80,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-dbp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 80,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-dbp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 82,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-dbp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 82,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-dbp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 84,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-weight-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 90.8,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-weight-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 91.2,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-weight-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 91.6,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-weight-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 91.8,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-weight-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 93.6,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-weight-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 96.4,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bmi-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.0,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bmi-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.1,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bmi-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.3,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bmi-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.3,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bmi-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.9,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-david-okafor-bmi-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 29.8,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "david-htn",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "text": "Essential Hypertension",
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "I10",
+              "display": "Essential Hypertension"
+            },
+            {
+              "system": "http://snomed.info/sct",
+              "code": "59621000"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "note": [
+          {
+            "text": "BP 148/84."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "david-hld",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "text": "Hyperlipidemia",
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "E78.5",
+              "display": "Hyperlipidemia"
+            },
+            {
+              "system": "http://snomed.info/sct",
+              "code": "55822004"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "note": [
+          {
+            "text": "Simvastatin 20 mg."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "david-asa",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Aspirin 81 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "243670"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "dosageInstruction": [
+          {
+            "text": "81 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 81
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "david-amlodipine",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Amlodipine 10 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "308135"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "dosageInstruction": [
+          {
+            "text": "10 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 10
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "david-metoprolol",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Metoprolol 25 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "866427"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "dosageInstruction": [
+          {
+            "text": "25 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 25
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "david-simvastatin",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Simvastatin 20 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "312961"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "dosageInstruction": [
+          {
+            "text": "20 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 20
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-david-uc-2026",
+        "status": "current",
+        "type": {
+          "text": "Urgent Care HIE Note"
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "date": "2026-12-04T19:20:00Z",
+        "author": [
+          {
+            "display": "Mercy Urgent Care (TEFCA)"
+          }
+        ],
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "data": "UHJlc2VudGVkIHdpdGggcGFscGl0YXRpb25zIGFuZCBleGVydGlvbmFsIGR5c3BuZWE7IDEyLWxlYWQgRUNHIGNvbmZpcm1lZCBwYXJveHlzbWFsIGF0cmlhbCBmaWJyaWxsYXRpb24gKFZSIDk2IGJwbSkuIERpc2NoYXJnZWQgb24gZXhpc3RpbmcgQXNwaXJpbiA4MSBtZy4="
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-david-pcp-2026",
+        "status": "current",
+        "type": {
+          "text": "PCP Follow-Up"
+        },
+        "subject": {
+          "reference": "Patient/david-okafor"
+        },
+        "date": "2026-06-22T10:15:00Z",
+        "author": [
+          {
+            "display": "Dr. Elena Rostova, MD"
+          }
+        ],
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "data": "Rm9ybWVyIHNtb2tlciAzMCBwYWNrLXllYXJzLCBxdWl0IDkgeWVhcnMgYWdvLiBXZWlnaHQgdXAgMiBrZyB3aXRoIHRyYWNlIHBlZGFsIGVkZW1hLg=="
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

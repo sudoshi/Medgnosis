@@ -1,0 +1,1376 @@
+/* ==========================================================================
+   AETHERIS // Clinical Cockpit Spatial Architecture & Hover-Morph Layout
+   ========================================================================== */
+
+.cockpit-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 70px; /* crisp 12px reserve above persistent EHR Action Staging Dock */
+  max-width: 1920px;
+  margin: 0 auto;
+}
+
+/* Desktop Viewport-Fill Mode (Population Command Matrix + Ranked Queue stretch to full screen height) */
+@media (min-width: 1181px) and (min-height: 700px) {
+  .cockpit-shell.is-viewport-fit {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .cockpit-shell.is-viewport-fit .workspace-frame,
+  .cockpit-shell.is-viewport-fit .workspace-stage,
+  .cockpit-shell.is-viewport-fit .view-tier:not(.is-hidden),
+  .cockpit-shell.is-viewport-fit .focus-view {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .cockpit-shell.is-viewport-fit .pop-command-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .cockpit-shell.is-viewport-fit .left-nav-rail {
+    align-self: stretch;
+    height: 100%;
+    max-height: 100%;
+  }
+}
+
+/* ===== TOP COMMAND STRIP: IDENTITY, VITALS, MEDS & ERGONOMIC CONTROLS ===== */
+.top-strip {
+  display: grid;
+  grid-template-columns: minmax(270px, 1.05fr) minmax(260px, 1fr) minmax(340px, 1.45fr);
+  gap: 10px;
+  align-items: stretch;
+  padding: 9px 13px;
+}
+
+.top-strip > * {
+  min-width: 0;
+}
+
+.brand-patient-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.aetheris-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--bg-well);
+  box-shadow: var(--neo-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--sig-info-glow);
+  position: relative;
+}
+
+.aetheris-emblem svg {
+  width: 26px;
+  height: 26px;
+}
+
+.patient-meta {
+  min-width: 0;
+}
+
+.patient-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--sig-info);
+}
+
+.patient-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 1px;
+  flex-wrap: wrap;
+}
+
+.patient-name {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.patient-demographics {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.patient-subflags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Vitals Telemetry Micro-Strip (Balanced 2x2 Biometric Grid — Zero Horizontal Clipping) */
+.vitals-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 7px;
+}
+
+.vital-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  transition: all var(--dur-fast) var(--ease-instrument);
+  cursor: default;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.vital-cell:hover {
+  border-color: var(--border-medium);
+}
+
+.vital-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vital-value {
+  font-size: 14.5px;
+  font-weight: 750;
+  margin-top: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.vital-unit {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.vital-delta {
+  font-size: 10px;
+  margin-top: 1px;
+  color: var(--text-secondary);
+}
+
+/* Medication Reconciliation & Toxicity Strip */
+.meds-strip {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+}
+
+.meds-strip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.meds-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.med-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--neo-raised-sm);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.med-pill:hover {
+  border-color: var(--sig-info);
+  transform: translateY(-1px);
+}
+
+.med-pill.is-hazard {
+  background: var(--sig-critical-soft);
+  border-color: var(--sig-critical-glow);
+  color: var(--sig-critical);
+}
+
+.med-pill.is-suboptimal {
+  border-color: var(--sig-caution-glow);
+}
+
+.med-pill.is-modified {
+  background: var(--sig-optimal-soft);
+  border-color: var(--sig-optimal-glow);
+  color: var(--sig-optimal);
+}
+
+.med-pill.is-discontinued {
+  text-decoration: line-through;
+  opacity: 0.62;
+  background: var(--sig-optimal-soft);
+  border-color: var(--sig-optimal-glow);
+  color: var(--sig-optimal);
+}
+
+/* Ergonomic Toolbar (Theme + Auto-Hover + Shortcuts) */
+.ergo-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.ergo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===== MAIN 3-COLUMN ANALYTICAL COCKPIT GRID ===== */
+.cockpit-main {
+  display: grid;
+  grid-template-columns: minmax(295px, 0.92fr) minmax(640px, 2.15fr) minmax(320px, 1.02fr);
+  gap: 12px;
+  align-items: start;
+}
+
+/* Section Headers */
+.panel-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panel-eyebrow {
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.panel-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+/* ===== LEFT COLUMN: CONDITION DE-OBFUSCATION ENGINE ===== */
+.deobfuscation-col {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gap-meter-banner {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gap-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.gap-stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.gap-stat-lbl {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+
+.condition-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.condition-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.condition-card {
+  padding: 10px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--neo-raised-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+  position: relative;
+}
+
+.condition-card:hover {
+  transform: translateX(2px);
+  border-color: var(--sig-info-glow);
+}
+
+.condition-card.is-unlisted {
+  border-left: 3px solid var(--sig-critical);
+}
+
+.condition-card.is-unlisted.severity-caution {
+  border-left-color: var(--sig-caution);
+}
+
+.condition-card.is-listed {
+  background: var(--bg-well);
+  box-shadow: var(--neo-inset);
+  border-left: 3px solid var(--sig-nominal);
+}
+
+.condition-card.is-staged {
+  border-left-color: var(--sig-optimal) !important;
+}
+
+.cond-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cond-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.cond-code {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.cond-evidence-summary {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.36;
+}
+
+.cond-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.cond-ev-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.cond-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+  gap: 6px;
+}
+
+.confidence-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.confidence-track {
+  width: 48px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bg-well-deep);
+  overflow: hidden;
+}
+
+.confidence-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sig-info), var(--sig-optimal));
+}
+
+.cond-stage-btn {
+  padding: 3px 9px;
+  font-size: 10.5px;
+}
+
+/* Safety & Drug-Organ Alert Card */
+.triple-whammy-card {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--sig-critical-soft), var(--bg-surface-elevated));
+  border: 1px solid var(--sig-critical-glow);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.triple-whammy-card.is-resolved {
+  background: linear-gradient(135deg, var(--sig-optimal-soft), var(--bg-surface-elevated));
+  border-color: var(--sig-optimal-glow);
+}
+
+.triple-whammy-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px var(--sig-critical-glow);
+}
+
+/* ===== CENTER STAGE: 4-CLUSTER HOVER-MORPHING ORGAN WORKBENCH ===== */
+.workbench-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workbench-toolbar {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hover-hint-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.hover-hint-banner strong {
+  color: var(--sig-info);
+  font-weight: 700;
+}
+
+.organ-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ORGAN PANEL CARD — ZERO-CLICK HOVER-TO-AGGREGATE ARCHITECTURE */
+.organ-panel {
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  position: relative;
+  overflow: hidden;
+  min-height: 368px;
+}
+
+.organ-panel.is-aggregated {
+  border-color: var(--sig-info-glow);
+  box-shadow: var(--neo-raised-hover), 0 0 0 1px var(--sig-info-glow);
+}
+
+.organ-panel.is-pinned {
+  border-color: var(--sig-optimal-glow);
+  box-shadow: var(--neo-raised-hover), 0 0 0 1px var(--sig-optimal-glow);
+}
+
+.organ-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.organ-title-wrap {
+  min-width: 0;
+}
+
+.organ-code-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.organ-title {
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.organ-subtitle {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.organ-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.pin-btn {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+/* Derived Index Ribbon inside each Organ Panel */
+.derived-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.derived-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--bg-well);
+  box-shadow: var(--neo-inset);
+  border: 1px solid var(--border-subtle);
+  font-size: 10.5px;
+}
+
+.derived-metric .dm-lbl {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.derived-metric .dm-val {
+  font-weight: 750;
+}
+
+/* ===== MORPHING BODY: INDIVIDUAL SPARKLINES <-> AGGREGATED MULTI-ANALYTE GRAPH ===== */
+.organ-morph-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Immediate Glanceable View: Individual Analytes + Sparklines */
+.analyte-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.organ-panel.is-aggregated .analyte-list {
+  display: none;
+}
+
+.analyte-row {
+  display: grid;
+  grid-template-columns: minmax(104px, 1.08fr) 74px 1fr 62px;
+  align-items: center;
+  gap: 6px;
+  padding: 4.5px 8px;
+  border-radius: 9px;
+  background: var(--bg-well);
+  border: 1px solid transparent;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.analyte-row:hover {
+  border-color: var(--border-medium);
+  background: var(--bg-surface-elevated);
+}
+
+.analyte-row.flag-critical {
+  border-left: 2.5px solid var(--sig-critical);
+}
+.analyte-row.flag-caution {
+  border-left: 2.5px solid var(--sig-caution);
+}
+.analyte-row.flag-nominal {
+  border-left: 2.5px solid transparent;
+}
+
+.analyte-name-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.analyte-name {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.analyte-ref {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.analyte-val-col {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.analyte-val {
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.analyte-val.critical { color: var(--sig-critical); }
+.analyte-val.caution  { color: var(--sig-caution); }
+.analyte-val.nominal  { color: var(--text-primary); }
+.analyte-val.optimal  { color: var(--sig-optimal); }
+
+.analyte-unit {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.spark-wrap {
+  height: 24px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.spark-wrap svg {
+  width: 100%;
+  height: 24px;
+  overflow: visible;
+}
+
+.analyte-flag-col {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.flag-badge {
+  font-size: 9.5px;
+  font-weight: 750;
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.flag-badge.high,
+.flag-badge.low {
+  background: var(--sig-critical-soft);
+  color: var(--sig-critical);
+}
+
+.flag-badge.drift {
+  background: var(--sig-caution-soft);
+  color: var(--sig-caution);
+}
+
+.flag-badge.ok {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Hover-Aggregated View: Normalized Multi-Analyte Graph + Auto Differential */
+.aggregate-view {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  animation: morphIn var(--dur-morph) var(--ease-instrument);
+}
+
+.organ-panel.is-aggregated .aggregate-view {
+  display: flex;
+}
+
+@keyframes morphIn {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.agg-chart-box {
+  padding: 8px 10px 6px;
+  position: relative;
+}
+
+.agg-chart-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9.8px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.agg-svg-host {
+  width: 100%;
+  height: 176px;
+}
+
+.agg-svg-host svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* High/Low Flagged Chips Strip inside Aggregated View */
+.agg-flags-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.agg-flag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 7px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 650;
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+}
+
+.agg-flag-pill.critical {
+  border-color: var(--sig-critical-glow);
+  color: var(--sig-critical);
+  background: var(--sig-critical-soft);
+}
+
+.agg-flag-pill.caution {
+  border-color: var(--sig-caution-glow);
+  color: var(--sig-caution);
+  background: var(--sig-caution-soft);
+}
+
+.agg-flag-pill.optimal {
+  border-color: var(--sig-optimal-glow);
+  color: var(--sig-optimal);
+  background: var(--sig-optimal-soft);
+}
+
+/* Auto-Generated Differential Diagnosis Deck inside Aggregated Organ View */
+.ddx-box {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ddx-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sig-info);
+}
+
+.ddx-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.ddx-item.rank-1 {
+  border-left: 2.5px solid var(--sig-critical);
+}
+
+.ddx-item.rank-2 {
+  border-left: 2.5px solid var(--sig-caution);
+}
+
+.ddx-item.rank-3 {
+  border-left: 2.5px solid var(--sig-info);
+}
+
+.ddx-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ddx-prob {
+  font-size: 10.5px;
+  font-weight: 750;
+  color: var(--sig-info);
+}
+
+.ddx-rationale {
+  grid-column: 1 / -1;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  line-height: 1.32;
+}
+
+/* Organ Panel Footer Strip (Glanceable Sensor Cue) */
+.organ-footer-cue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Cross-Organ Telemetry Strip below 2x2 Grid (KDIGO Matrix + PREVENT Risk Trajectory) */
+.cross-organ-strip {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 12px;
+}
+
+.telemetry-card {
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kdigo-layout {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.prevent-layout {
+  display: grid;
+  grid-template-columns: 162px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.risk-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.risk-stat-box {
+  padding: 7px 9px;
+}
+
+.risk-stat-box .rs-lbl {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.risk-stat-box .rs-val {
+  font-size: 15px;
+  font-weight: 800;
+  margin-top: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.risk-stat-box .rs-sub {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+/* ===== RIGHT COLUMN: PREVENTION RADAR & WHAT-IF SIMULATOR ===== */
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prevention-card,
+.simulator-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.radar-stage {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.radar-svg-wrap {
+  width: 168px;
+  height: 168px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radar-svg-wrap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.radar-focus-readout {
+  padding: 9px 10px;
+  min-height: 142px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.prev-tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.prev-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.prev-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6.5px 9px;
+  border-radius: 10px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.prev-item:hover,
+.prev-item.is-hovered {
+  border-color: var(--sig-info-glow);
+  background: var(--bg-surface-elevated);
+}
+
+.prev-item.is-staged {
+  border-color: var(--sig-optimal-glow);
+  background: var(--sig-optimal-soft);
+}
+
+.prev-item-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.prev-item-title {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prev-item-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* WHAT-IF GUIDELINE INTERVENTION SIMULATOR */
+.sim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sim-item {
+  padding: 8.5px 10px;
+  border-radius: 11px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--neo-raised-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.sim-item:hover {
+  border-color: var(--sig-optimal-glow);
+  transform: translateY(-1px);
+}
+
+.sim-item.is-enabled {
+  background: linear-gradient(135deg, var(--sig-optimal-soft), var(--bg-surface-elevated));
+  border-color: var(--sig-optimal-glow);
+  box-shadow: var(--neo-inset), 0 0 14px rgba(46, 230, 166, 0.12);
+}
+
+.sim-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sim-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sim-switch {
+  width: 34px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--bg-well-deep);
+  box-shadow: var(--neo-inset);
+  position: relative;
+  flex-shrink: 0;
+  transition: background var(--dur-fast) ease;
+  border: 1px solid var(--border-subtle);
+}
+
+.sim-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: all var(--dur-fast) var(--ease-snap);
+}
+
+.sim-item.is-enabled .sim-switch {
+  background: var(--sig-optimal-soft);
+  border-color: var(--sig-optimal);
+}
+
+.sim-item.is-enabled .sim-switch::after {
+  left: 18px;
+  background: var(--sig-optimal);
+  box-shadow: 0 0 8px var(--sig-optimal-glow);
+}
+
+.sim-impact-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.sim-tag {
+  font-size: 9.8px;
+  font-weight: 650;
+  padding: 1.5px 6px;
+  border-radius: 6px;
+  background: var(--bg-well);
+  color: var(--sig-optimal);
+  border: 1px solid var(--border-subtle);
+}
+
+.sim-tag.watch {
+  color: var(--sig-caution);
+}
+
+/* ===== PERSISTENT BOTTOM EHR ACTION STAGING DOCK (SMART ON FHIR SIDECAR) ===== */
+.staging-dock {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  width: calc(100% - 28px);
+  max-width: 1892px;
+  margin: 0 auto;
+  z-index: 40;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--neo-raised-hover);
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dock-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.dock-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sig-optimal);
+}
+
+.dock-counters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dock-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.dock-counter-pill strong {
+  color: var(--text-primary);
+  font-weight: 750;
+}
+
+.dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Slide-Up EHR Staging Inspector Drawer (A&P Note + FHIR R4 Bundle + Safety Check) */
+.staging-drawer {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 68px;
+  width: calc(100% - 28px);
+  max-width: 1892px;
+  margin: 0 auto;
+  z-index: 39;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-bright);
+  box-shadow: var(--neo-raised-hover);
+  padding: 16px 18px;
+  max-height: 62vh;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  animation: drawerUp 220ms var(--ease-instrument);
+}
+
+.staging-drawer.is-open {
+  display: flex;
+}
+
+@keyframes drawerUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.drawer-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr 1fr;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.drawer-pane {
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 220px;
+}
+
+.staged-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+}
+
+.code-preview {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-secondary);
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-well-deep);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Toast Feedback Banner — Bottom-Center Above Dock (Zero Top-Bar Overlap) */
+.clinical-toast {
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  z-index: 80;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--sig-optimal-glow);
+  box-shadow: var(--neo-raised-hover), 0 0 24px var(--sig-optimal-glow);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(10px);
+  transition: all 220ms var(--ease-instrument);
+}
+
+.clinical-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== RESPONSIVE ADAPTATION ===== */
+@media (max-width: 1460px) {
+  .top-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cockpit-main {
+    grid-template-columns: 310px 1fr;
+  }
+  .right-col {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 1020px) {
+  .cockpit-main {
+    grid-template-columns: 1fr;
+  }
+  .organ-grid,
+  .cross-organ-strip,
+  .right-col,
+  .drawer-grid {
+    grid-template-columns: 1fr;
+  }
+  .top-strip {
+    grid-template-columns: 1fr;
+  }
+}

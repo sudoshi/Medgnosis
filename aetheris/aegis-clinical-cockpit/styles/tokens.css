@@ -1,0 +1,191 @@
+/* ==========================================================================
+   AETHERIS // Clinical Decision De-Obfuscation Surface
+   Dual-Mode 22nd-Century Adaptive Neomorphism — Design Tokens
+   Default: Dark Obsidian Biometric Telemetry Console
+   Alternate [data-theme="light"]: Daylight Ceramic Alabaster (1000-lux Exam Room)
+   ========================================================================== */
+
+:root {
+  /* Typography — Clinical Legibility & Tabular Numeric Discipline */
+  --font-sans: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, monospace;
+
+  /* Spatial Rhythm */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Motion Physics — Crisp, Instrument-Grade, Zero Sluggishness */
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-med: 260ms;
+  --dur-morph: 340ms;
+
+  /* ===== DARK OBSIDIAN BIOMETRIC NEOMORPHISM (DEFAULT) ===== */
+  --bg-canvas: #0c1118;
+  --bg-surface: #121923;
+  --bg-surface-elevated: #161f2c;
+  --bg-surface-hover: #1a2535;
+  --bg-well: #0a0f16;
+  --bg-well-deep: #070b11;
+  --bg-glass: rgba(18, 25, 35, 0.86);
+  --bg-glass-strong: rgba(14, 20, 29, 0.95);
+
+  /* Neomorphic Directional Shadows (Top-Left Specular / Bottom-Right Ambient Occlusion) */
+  --shadow-light: rgba(164, 204, 255, 0.065);
+  --shadow-light-strong: rgba(185, 220, 255, 0.11);
+  --shadow-dark: rgba(2, 5, 10, 0.78);
+  --shadow-dark-deep: rgba(0, 2, 6, 0.92);
+
+  --neo-raised:
+    -6px -6px 14px var(--shadow-light),
+     8px  8px 18px var(--shadow-dark),
+    inset 1px 1px 0 rgba(200, 226, 255, 0.075),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.45);
+
+  --neo-raised-sm:
+    -3px -3px 8px var(--shadow-light),
+     4px  4px 10px var(--shadow-dark),
+    inset 1px 1px 0 rgba(200, 226, 255, 0.065);
+
+  --neo-raised-hover:
+    -7px -7px 18px var(--shadow-light-strong),
+    10px 10px 24px var(--shadow-dark-deep),
+    inset 1px 1px 0 rgba(205, 232, 255, 0.12);
+
+  --neo-inset:
+    inset  4px  4px 10px var(--shadow-dark),
+    inset -3px -3px 8px var(--shadow-light),
+    0 1px 0 rgba(200, 226, 255, 0.045);
+
+  --neo-inset-deep:
+    inset  6px  6px 14px var(--shadow-dark-deep),
+    inset -4px -4px 10px rgba(155, 195, 255, 0.045),
+    0 1px 0 rgba(200, 226, 255, 0.05);
+
+  /* Fine Instrument Borders */
+  --border-subtle: rgba(160, 195, 235, 0.085);
+  --border-medium: rgba(160, 195, 235, 0.16);
+  --border-bright: rgba(180, 215, 255, 0.28);
+
+  /* Typography Contrast Hierarchy (WCAG AAA/AA Verified) */
+  --text-primary: #eaf2fb;
+  --text-secondary: #9ab0c7;
+  --text-muted: #667c94;
+  --text-inverse: #091018;
+
+  /* Preattentive Clinical Signal Semantics (Strictly Reserved for Clinical Meaning) */
+  --sig-nominal: #5a7d9a;
+  --sig-nominal-soft: rgba(90, 125, 154, 0.16);
+  --sig-nominal-band: rgba(56, 189, 248, 0.09);
+
+  --sig-info: #38bdf8;       /* AI Synthesis / Cross-panel fusion / Evidence link */
+  --sig-info-soft: rgba(56, 189, 248, 0.14);
+  --sig-info-glow: rgba(56, 189, 248, 0.42);
+
+  --sig-optimal: #2ee6a6;    /* Guideline Target / What-If Improvement / Staged */
+  --sig-optimal-soft: rgba(46, 230, 166, 0.13);
+  --sig-optimal-glow: rgba(46, 230, 166, 0.40);
+
+  --sig-caution: #f5b041;    /* Drift / Indeterminate / Borderline / Moderate Gap */
+  --sig-caution-soft: rgba(245, 176, 65, 0.14);
+  --sig-caution-glow: rgba(245, 176, 65, 0.40);
+
+  --sig-critical: #ff5a72;   /* High-Risk Anomaly / Unlisted Condition / Safety Alert */
+  --sig-critical-soft: rgba(255, 90, 114, 0.15);
+  --sig-critical-glow: rgba(255, 90, 114, 0.45);
+
+  --sig-violet: #a78bfa;     /* Secondary / Horizon / Cross-Organ Derived Index */
+  --sig-violet-soft: rgba(167, 139, 250, 0.14);
+
+  /* Chart Grid & Corridors */
+  --chart-grid: rgba(160, 195, 235, 0.09);
+  --chart-axis: rgba(160, 195, 235, 0.24);
+  --chart-corridor: rgba(46, 230, 166, 0.085);
+  --chart-corridor-edge: rgba(46, 230, 166, 0.28);
+  --chart-anomaly-zone: rgba(255, 90, 114, 0.06);
+}
+
+/* ===== DAYLIGHT CERAMIC ALABASTER MODE (EXAM ROOM HIGH-LUMINANCE ERGONOMICS) ===== */
+[data-theme="light"] {
+  --bg-canvas: #e5ebf2;
+  --bg-surface: #ecf1f7;
+  --bg-surface-elevated: #f3f7fb;
+  --bg-surface-hover: #f7fafe;
+  --bg-well: #dfe6ef;
+  --bg-well-deep: #d6dfe9;
+  --bg-glass: rgba(238, 243, 249, 0.90);
+  --bg-glass-strong: rgba(244, 248, 252, 0.96);
+
+  --shadow-light: rgba(255, 255, 255, 0.92);
+  --shadow-light-strong: rgba(255, 255, 255, 1);
+  --shadow-dark: rgba(152, 169, 190, 0.48);
+  --shadow-dark-deep: rgba(132, 152, 176, 0.58);
+
+  --neo-raised:
+    -6px -6px 14px var(--shadow-light),
+     7px  7px 16px var(--shadow-dark),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.95),
+    inset -1px -1px 0 rgba(160, 178, 198, 0.22);
+
+  --neo-raised-sm:
+    -3px -3px 7px var(--shadow-light),
+     4px  4px 9px var(--shadow-dark),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.9);
+
+  --neo-raised-hover:
+    -8px -8px 18px var(--shadow-light-strong),
+     9px  9px 20px var(--shadow-dark-deep),
+    inset 1px 1px 0 rgba(255, 255, 255, 1);
+
+  --neo-inset:
+    inset  4px  4px 9px rgba(148, 166, 188, 0.45),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.88),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+
+  --neo-inset-deep:
+    inset  6px  6px 13px rgba(136, 156, 180, 0.52),
+    inset -5px -5px 11px rgba(255, 255, 255, 0.90);
+
+  --border-subtle: rgba(20, 42, 70, 0.08);
+  --border-medium: rgba(20, 42, 70, 0.15);
+  --border-bright: rgba(20, 42, 70, 0.25);
+
+  --text-primary: #101d2e;
+  --text-secondary: #435972;
+  --text-muted: #6c829b;
+  --text-inverse: #f4f8fc;
+
+  /* Deeper Chromatic Anchors for Surgical Daylight Contrast */
+  --sig-nominal: #5c7590;
+  --sig-nominal-soft: rgba(92, 117, 144, 0.14);
+  --sig-nominal-band: rgba(2, 132, 199, 0.08);
+
+  --sig-info: #0284c7;
+  --sig-info-soft: rgba(2, 132, 199, 0.12);
+  --sig-info-glow: rgba(2, 132, 199, 0.28);
+
+  --sig-optimal: #059669;
+  --sig-optimal-soft: rgba(5, 150, 105, 0.12);
+  --sig-optimal-glow: rgba(5, 150, 105, 0.28);
+
+  --sig-caution: #d97706;
+  --sig-caution-soft: rgba(217, 119, 6, 0.13);
+  --sig-caution-glow: rgba(217, 119, 6, 0.28);
+
+  --sig-critical: #dc2645;
+  --sig-critical-soft: rgba(220, 38, 69, 0.12);
+  --sig-critical-glow: rgba(220, 38, 69, 0.28);
+
+  --sig-violet: #6d28d9;
+  --sig-violet-soft: rgba(109, 40, 217, 0.11);
+
+  --chart-grid: rgba(25, 48, 78, 0.09);
+  --chart-axis: rgba(25, 48, 78, 0.26);
+  --chart-corridor: rgba(5, 150, 105, 0.09);
+  --chart-corridor-edge: rgba(5, 150, 105, 0.34);
+  --chart-anomaly-zone: rgba(220, 38, 69, 0.055);
+}

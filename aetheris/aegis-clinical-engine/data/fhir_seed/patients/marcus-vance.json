@@ -1,0 +1,7031 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "id": "bundle-marcus-vance",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "marcus-vance",
+        "identifier": [
+          {
+            "system": "https://aetheris.clinical/mrn",
+            "value": "SYN-62M-88412"
+          }
+        ],
+        "name": [
+          {
+            "family": "Vance",
+            "given": [
+              "Marcus"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1964-08-14",
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/clinical-profile",
+            "valueString": "{\"cadence\": \"today\", \"visitLabel\": \"Today \\u00b7 09:30\", \"packYears\": 22, \"yearsSinceQuit\": 11, \"alcoholDrinksPerWk\": 5, \"prematureCadFhx\": true, \"lastColonoscopyYears\": 11, \"hasHcvScreen\": false, \"hasHivScreen\": false, \"hasPcv21\": false, \"hasShingrix\": false, \"lastTdapYears\": 12, \"hasAaaUs\": false, \"homeSbp\": 141, \"homeDbp\": 85, \"waistCm\": 104, \"heightCm\": 178, \"hrBpm\": 74, \"spo2Pct\": 98}"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-egfr-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 78,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-egfr-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 72,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-egfr-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 65,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-egfr-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 58,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-egfr-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 56,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-egfr-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "98979-8",
+              "display": "egfr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 54,
+          "unit": "mL/min"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-scr-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.08,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-scr-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.16,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-scr-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.26,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-scr-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.38,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-scr-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.43,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-scr-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "scr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.47,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uacr-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 14,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uacr-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 19,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uacr-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 28,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uacr-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 39,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uacr-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 52,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uacr-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "14959-1",
+              "display": "uacr"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 64,
+          "unit": "mg/g"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bun-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 16,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bun-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 18,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bun-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 21,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bun-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bun-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 26,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bun-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3094-0",
+              "display": "bun"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 28,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-k-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.1,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-k-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.2,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-k-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.3,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-k-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.5,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-k-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.6,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-k-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2823-3",
+              "display": "k"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.8,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-co2-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 25,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-co2-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 25,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-co2-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-co2-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-co2-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 23,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-co2-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2028-9",
+              "display": "co2"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 22,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-na-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 140,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-na-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 139,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-na-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 140,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-na-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 139,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-na-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 138,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-na-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2951-2",
+              "display": "na"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 139,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-cl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 102,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-cl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 103,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-cl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 102,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-cl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 103,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-cl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 104,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-cl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2075-0",
+              "display": "cl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 104,
+          "unit": "mEq/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ca-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "17861-6",
+              "display": "ca"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 9.4,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ca-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "17861-6",
+              "display": "ca"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 9.3,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ca-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "17861-6",
+              "display": "ca"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 9.3,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ca-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "17861-6",
+              "display": "ca"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 9.2,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ca-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "17861-6",
+              "display": "ca"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 9.2,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ca-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "17861-6",
+              "display": "ca"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 9.1,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alt-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 31,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alt-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 38,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alt-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 44,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alt-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 51,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alt-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 58,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alt-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1742-6",
+              "display": "alt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 64,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ast-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 24,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ast-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 28,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ast-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 33,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ast-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 38,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ast-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 42,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ast-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1920-8",
+              "display": "ast"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 47,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ggt-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2324-2",
+              "display": "ggt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 38,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ggt-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2324-2",
+              "display": "ggt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 46,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ggt-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2324-2",
+              "display": "ggt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 54,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ggt-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2324-2",
+              "display": "ggt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 63,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ggt-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2324-2",
+              "display": "ggt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 71,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ggt-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2324-2",
+              "display": "ggt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 79,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6768-6",
+              "display": "alp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 72,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6768-6",
+              "display": "alp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 74,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6768-6",
+              "display": "alp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 76,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6768-6",
+              "display": "alp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 78,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6768-6",
+              "display": "alp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 81,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6768-6",
+              "display": "alp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 82,
+          "unit": "U/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tbili-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1975-2",
+              "display": "tbili"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 0.7,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tbili-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1975-2",
+              "display": "tbili"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 0.8,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tbili-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1975-2",
+              "display": "tbili"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 0.8,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tbili-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1975-2",
+              "display": "tbili"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 0.9,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tbili-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1975-2",
+              "display": "tbili"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 0.9,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tbili-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1975-2",
+              "display": "tbili"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.0,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alb-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1751-7",
+              "display": "alb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.3,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alb-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1751-7",
+              "display": "alb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.3,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alb-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1751-7",
+              "display": "alb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.2,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alb-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1751-7",
+              "display": "alb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.1,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alb-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1751-7",
+              "display": "alb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.1,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-alb-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1751-7",
+              "display": "alb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 4.0,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hba1c-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.7,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hba1c-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.9,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hba1c-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.1,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hba1c-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.3,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hba1c-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.5,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hba1c-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "hba1c"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.8,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-fpg-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 104,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-fpg-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 110,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-fpg-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 116,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-fpg-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 122,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-fpg-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 127,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-fpg-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "1558-6",
+              "display": "fpg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 134,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ldl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 126,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ldl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 123,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ldl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 121,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ldl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 119,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ldl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 117,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-ldl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "13457-7",
+              "display": "ldl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 116,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tg-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 165,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tg-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 180,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tg-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 195,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tg-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 210,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tg-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 225,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-tg-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2571-8",
+              "display": "tg"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 238,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hdl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 44,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hdl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 42,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hdl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 41,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hdl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 39,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hdl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 38,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hdl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2085-9",
+              "display": "hdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 37,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-nonhdl-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 159,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-nonhdl-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 159,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-nonhdl-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 160,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-nonhdl-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 161,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-nonhdl-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 162,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-nonhdl-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "43396-1",
+              "display": "nonhdl"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 164,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hscrp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 1.8,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hscrp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.1,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hscrp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.4,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hscrp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 2.9,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hscrp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 3.2,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hscrp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "30522-7",
+              "display": "hscrp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 3.4,
+          "unit": "mg/L"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uric-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3084-1",
+              "display": "uric"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 5.8,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uric-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3084-1",
+              "display": "uric"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.1,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uric-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3084-1",
+              "display": "uric"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.4,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uric-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3084-1",
+              "display": "uric"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.8,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uric-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3084-1",
+              "display": "uric"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 7.1,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-uric-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "3084-1",
+              "display": "uric"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 7.4,
+          "unit": "mg/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hgb-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.8,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hgb-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.6,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hgb-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.3,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hgb-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.0,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hgb-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 13.7,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hgb-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "hgb"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 13.3,
+          "unit": "g/dL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hct-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4544-3",
+              "display": "hct"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 44.2,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hct-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4544-3",
+              "display": "hct"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 43.6,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hct-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4544-3",
+              "display": "hct"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 42.8,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hct-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4544-3",
+              "display": "hct"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 41.8,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hct-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4544-3",
+              "display": "hct"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 40.9,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-hct-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4544-3",
+              "display": "hct"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 39.8,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-mcv-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 90,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-mcv-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 89,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-mcv-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 88,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-mcv-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 86,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-mcv-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 84,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-mcv-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "787-2",
+              "display": "mcv"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 82,
+          "unit": "fL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-rdw-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "788-0",
+              "display": "rdw"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 12.6,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-rdw-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "788-0",
+              "display": "rdw"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 12.8,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-rdw-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "788-0",
+              "display": "rdw"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 13.1,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-rdw-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "788-0",
+              "display": "rdw"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 13.6,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-rdw-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "788-0",
+              "display": "rdw"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.2,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-rdw-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "788-0",
+              "display": "rdw"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 14.9,
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-plt-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 228,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-plt-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 216,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-plt-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 205,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-plt-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 194,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-plt-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 182,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-plt-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "777-3",
+              "display": "plt"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 172,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-wbc-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6690-2",
+              "display": "wbc"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.4,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-wbc-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6690-2",
+              "display": "wbc"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.8,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-wbc-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6690-2",
+              "display": "wbc"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.5,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-wbc-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6690-2",
+              "display": "wbc"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.9,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-wbc-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6690-2",
+              "display": "wbc"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 7.1,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-wbc-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "6690-2",
+              "display": "wbc"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 6.7,
+          "unit": "x10^3/uL"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-sbp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 132,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-sbp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 136,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-sbp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 138,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-sbp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 142,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-sbp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 144,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-sbp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "sbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 146,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-dbp-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 82,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-dbp-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 84,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-dbp-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 84,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-dbp-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 86,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-dbp-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 88,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-dbp-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8462-4",
+              "display": "dbp"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 88,
+          "unit": "mmHg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-weight-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 88.2,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-weight-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 89.5,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-weight-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 90.4,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-weight-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 91.6,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-weight-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 92.1,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-weight-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "weight"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 92.8,
+          "unit": "kg"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bmi-0",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-06-15T09:00:00Z",
+        "valueQuantity": {
+          "value": 27.8,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bmi-1",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2024-12-12T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.2,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bmi-2",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-06-10T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.5,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bmi-3",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2025-12-11T09:00:00Z",
+        "valueQuantity": {
+          "value": 28.9,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bmi-4",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-06-14T09:00:00Z",
+        "valueQuantity": {
+          "value": 29.1,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-marcus-vance-bmi-5",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "bmi"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "effectiveDateTime": "2026-12-20T09:00:00Z",
+        "valueQuantity": {
+          "value": 29.3,
+          "unit": "kg/m2"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-htn",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "text": "Essential Hypertension",
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "I10",
+              "display": "Essential Hypertension"
+            },
+            {
+              "system": "http://snomed.info/sct",
+              "code": "59621000"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "note": [
+          {
+            "text": "Suboptimally controlled BP 146/88."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-hld",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "text": "Hyperlipidemia",
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "E78.5",
+              "display": "Hyperlipidemia"
+            },
+            {
+              "system": "http://snomed.info/sct",
+              "code": "55822004"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "note": [
+          {
+            "text": "On Atorvastatin 20 mg; LDL 116."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-oa",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "text": "Osteoarthritis, Right Knee",
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "M17.11",
+              "display": "Osteoarthritis, Right Knee"
+            },
+            {
+              "system": "http://snomed.info/sct",
+              "code": "239873007"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "note": [
+          {
+            "text": "Chronic right knee stiffness."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-losartan",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Losartan 50 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "979492"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "dosageInstruction": [
+          {
+            "text": "50 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 50
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-atorvastatin",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Atorvastatin 20 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "617310"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "dosageInstruction": [
+          {
+            "text": "20 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 20
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-hctz",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "text": "Hydrochlorothiazide 12.5 mg",
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "310798"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "dosageInstruction": [
+          {
+            "text": "12.5 mg PO daily"
+          }
+        ],
+        "extension": [
+          {
+            "url": "https://aetheris.clinical/ext/daily-dose-mg",
+            "valueDecimal": 12.5
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "alg-marcus-vance-0",
+        "code": {
+          "text": "Lisinopril (chronic dry cough)"
+        },
+        "patient": {
+          "reference": "Patient/marcus-vance"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-marcus-intake-2026",
+        "status": "current",
+        "type": {
+          "text": "Intake RN Note"
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "date": "2026-12-20T08:45:00Z",
+        "author": [
+          {
+            "display": "S. Holloway, RN"
+          }
+        ],
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "data": "UGF0aWVudCBoZXJlIGZvciByb3V0aW5lIEJQIGNoZWNrLiBSZXBvcnRzIHJpZ2h0IGtuZWUgbW9ybmluZyBzdGlmZm5lc3Mg4oCUIHRha2VzIE9UQyBJYnVwcm9mZW4gNDAwIG1nIDMtNHgvd2VlayBmb3IgcGFzdCA5IG1vbnRocy4gSG9tZSBCUCBsb2cgYXZlcmFnZXMgMTQxLzg1Lg=="
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-marcus-annual-2025",
+        "status": "current",
+        "type": {
+          "text": "PCP Annual Exam"
+        },
+        "subject": {
+          "reference": "Patient/marcus-vance"
+        },
+        "date": "2025-12-11T09:15:00Z",
+        "author": [
+          {
+            "display": "Dr. Elena Rostova, MD"
+          }
+        ],
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "data": "U29jaWFsIGhpc3Rvcnk6IGZvcm1lciBzbW9rZXIgMjIgcGFjay15ZWFycywgcXVpdCAxMSB5ZWFycyBhZ28gYXQgYWdlIDUxLiBEcmlua3MgNC02IGJlZXJzL3drLiBMYXN0IGNvbG9ub3Njb3B5IGFnZSA1MSAoMjAxNSwgbm9ybWFsKS4gRmF0aGVyIE1JIGFnZSA1My4="
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

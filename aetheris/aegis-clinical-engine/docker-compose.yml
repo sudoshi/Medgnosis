@@ -1,0 +1,172 @@
+# ==============================================================================
+# AETHERIS // Clinical Intelligence Engine — Multi-Hardware Docker Compose
+#
+# Profiles:
+#   1. Mac Workstation (32GB / AMD 6900 XT):
+#        docker compose --profile core up -d
+#        (Run native macOS `ollama serve` on host for Metal/AMD acceleration)
+#
+#   2. Linux Dev Server (i9-10900K / RTX 3080 10GB / 128GB DDR4 / 4TB SSD):
+#        docker compose --profile core --profile rtx3080-llm up -d
+#        - medgemma-e4b (:8081): 100% resident on RTX 3080 10GB VRAM (~3.5GB Q4)
+#        - medgemma-26b-moe (:8082): Hybrid MoE offload (attention & KV on RTX 3080,
+#          routed FFN experts in 128GB DDR4 RAM via --override-tensor)
+#
+#   3. Enterprise GPU Node (A100/H100 80GB On-Prem Air-Gap):
+#        docker compose --profile core --profile enterprise-vllm up -d
+# ==============================================================================
+
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg17
+    profiles: ["core"]
+    container_name: aetheris-postgres
+    environment:
+      POSTGRES_USER: aetheris
+      POSTGRES_PASSWORD: aetheris_dev
+      POSTGRES_DB: aetheris
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - aetheris_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aetheris -d aetheris"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["core"]
+    container_name: aetheris-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - aetheris_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  hapi-fhir:
+    image: hapiproject/hapi:v7.6.0
+    profiles: ["core"]
+    container_name: aetheris-hapi-fhir
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.allow_external_references: "true"
+      hapi.fhir.expunge_enabled: "true"
+      hapi.fhir.bulk_export_enabled: "true"
+      hapi.fhir.cors.allowed_origin: "*"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - aetheris_hapi:/data/hapi
+
+  # --- DEV SERVER PROFILE: i9-10900K + RTX 3080 (10GB VRAM) + 128GB DDR4 ---
+  medgemma-e4b:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    profiles: ["rtx3080-llm"]
+    container_name: aetheris-medgemma-e4b
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./models:/models:ro
+    command:
+      - "--model"
+      - "/models/medgemma-2-e4b-it-Q4_K_M.gguf"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8081"
+      - "--ctx-size"
+      - "16384"
+      - "--cache-type-k"
+      - "q8_0"
+      - "--cache-type-v"
+      - "q8_0"
+      - "--n-gpu-layers"
+      - "99"
+      - "--flash-attn"
+      - "on"
+      - "--jinja"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  medgemma-26b-moe:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    profiles: ["rtx3080-llm"]
+    container_name: aetheris-medgemma-26b-moe
+    ports:
+      - "127.0.0.1:8082:8082"
+    volumes:
+      - ./models:/models:ro
+    command:
+      - "--model"
+      - "/models/medgemma-2-26b-moe-it-Q4_K_M.gguf"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8082"
+      - "--ctx-size"
+      - "32768"
+      - "--cache-type-k"
+      - "q8_0"
+      - "--cache-type-v"
+      - "q8_0"
+      - "--n-gpu-layers"
+      - "99"
+      - "--override-tensor"
+      - "\\.ffn_.*_exps\\.=CPU"
+      - "--threads"
+      - "16"
+      - "--flash-attn"
+      - "on"
+      - "--jinja"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # --- ENTERPRISE ON-PREM AIR-GAP PROFILE: A100/H100 80GB vLLM ---
+  medgemma-vllm:
+    image: vllm/vllm-openai:latest
+    profiles: ["enterprise-vllm"]
+    container_name: aetheris-medgemma-vllm
+    ports:
+      - "127.0.0.1:8082:8000"
+    volumes:
+      - ./models:/models:ro
+    command:
+      - "--model"
+      - "/models/google-medgemma-2-26b-moe-it"
+      - "--tensor-parallel-size"
+      - "1"
+      - "--enable-auto-tool-choice"
+      - "--tool-call-parser"
+      - "hermes"
+      - "--max-model-len"
+      - "131072"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  aetheris_pgdata:
+  aetheris_redis:
+  aetheris_hapi:

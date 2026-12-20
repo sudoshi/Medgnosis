@@ -1,0 +1,603 @@
+/* ==========================================================================
+   AETHERIS // Population Command Layer & Two-Tier Navigation Styles
+   Inherits 100% of Dual-Mode Obsidian / Ceramic Alabaster Neomorphic Tokens
+   ========================================================================== */
+
+/* Persistent Two-Tier Mode Switcher Ribbon */
+.tier-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  flex-wrap: wrap;
+}
+
+.tier-nav-left,
+.tier-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tier-switcher {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-well-deep);
+  box-shadow: var(--neo-inset);
+  border: 1px solid var(--border-subtle);
+  gap: 3px;
+}
+
+.tier-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.tier-tab:hover {
+  color: var(--text-primary);
+}
+
+.tier-tab.is-active {
+  background: var(--bg-surface-elevated);
+  color: var(--sig-info);
+  border-color: var(--sig-info-glow);
+  box-shadow: var(--neo-raised-sm);
+}
+
+.archetype-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.archetype-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 10.8px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.archetype-pill:hover {
+  border-color: var(--sig-info-glow);
+  color: var(--text-primary);
+}
+
+.archetype-pill.is-current {
+  background: var(--sig-info-soft);
+  border-color: var(--sig-info-glow);
+  color: var(--sig-info);
+  box-shadow: var(--neo-raised-sm);
+}
+
+/* Universal Hidden Utility (Applies to Tiers, Docks & Drawers) */
+.is-hidden {
+  display: none !important;
+}
+
+/* Tier Visibility */
+.view-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ===== POPULATION COMMAND HEADER & EXECUTIVE KPI STRIP ===== */
+.pop-header {
+  display: grid;
+  grid-template-columns: minmax(265px, 1fr) minmax(560px, 2.55fr);
+  gap: 12px;
+  padding: 12px 14px;
+  align-items: center;
+}
+
+.pop-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pop-kpi-card {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.pop-kpi-lbl {
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pop-kpi-val {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.pop-kpi-sub {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+/* Active Harm Cluster Strip (Zero-Click Hover Cross-Filter) */
+.harm-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.harm-card {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--sig-critical-soft), var(--bg-surface-elevated));
+  border: 1px solid var(--sig-critical-glow);
+  box-shadow: var(--neo-raised-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.harm-card:hover,
+.harm-card.is-lens-active {
+  transform: translateY(-1px);
+  border-color: var(--sig-critical);
+  box-shadow: var(--neo-raised-hover), 0 0 18px var(--sig-critical-glow);
+}
+
+.harm-card.is-cleared {
+  background: linear-gradient(135deg, var(--sig-optimal-soft), var(--bg-surface-elevated));
+  border-color: var(--sig-optimal-glow);
+}
+
+.harm-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.harm-count {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--sig-critical);
+}
+
+.harm-card.is-cleared .harm-count {
+  color: var(--sig-optimal);
+}
+
+.harm-title {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--text-primary);
+  line-height: 1.22;
+}
+
+.harm-meta {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+/* ===== POPULATION 3-COLUMN COCKPIT GRID ===== */
+.pop-main-grid {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.92fr) minmax(600px, 1.85fr) minmax(335px, 1.05fr);
+  gap: 12px;
+  align-items: start;
+}
+
+/* LEFT: CHART-TRUTH VS CLINICAL REALITY DE-OBFUSCATION PANEL */
+.deob-panel {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.deob-row {
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.deob-row:hover,
+.deob-row.is-lens-active {
+  border-color: var(--sig-info-glow);
+  background: var(--bg-surface-elevated);
+  transform: translateX(2px);
+}
+
+.deob-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.deob-cond-name {
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.deob-bar-track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--bg-well-deep);
+  box-shadow: var(--neo-inset);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+}
+
+.deob-bar-doc {
+  height: 100%;
+  background: var(--sig-nominal);
+  opacity: 0.72;
+  transition: width var(--dur-med) var(--ease-instrument);
+}
+
+.deob-bar-recovered {
+  height: 100%;
+  background: var(--sig-optimal);
+  transition: width var(--dur-med) var(--ease-instrument);
+}
+
+.deob-bar-ghost {
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--sig-critical),
+    var(--sig-critical) 4px,
+    rgba(255, 90, 114, 0.45) 4px,
+    rgba(255, 90, 114, 0.45) 8px
+  );
+  transition: width var(--dur-med) var(--ease-instrument);
+}
+
+.deob-bar-ghost.caution {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--sig-caution),
+    var(--sig-caution) 4px,
+    rgba(245, 176, 65, 0.42) 4px,
+    rgba(245, 176, 65, 0.42) 8px
+  );
+}
+
+.deob-row-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* CENTER: ACTIONABLE LEVERAGE MATRIX + PRIORITY PATIENT QUEUE */
+.pop-center-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.matrix-card {
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.matrix-svg-host {
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 320px;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.matrix-svg-host svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Command View Full-Height Stretch Pair (Matrix + Ranked Actionable Queue) */
+.pop-command-grid {
+  align-items: stretch;
+}
+
+.pop-command-grid > .matrix-card,
+.pop-command-grid > .queue-card {
+  height: 100%;
+  min-height: 0;
+}
+
+.pop-command-grid .queue-list {
+  flex: 1 1 0;
+  min-height: 360px;
+  max-height: none;
+}
+
+@media (min-width: 1181px) and (min-height: 700px) {
+  .pop-command-grid .matrix-svg-host {
+    min-height: 0;
+  }
+  .pop-command-grid .queue-list {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 1180px), (max-height: 699px) {
+  .pop-command-grid .queue-list {
+    max-height: 520px;
+  }
+}
+
+/* Zero-Click Hover Telemetry Strip inside Matrix Card */
+.matrix-hover-card {
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+}
+
+.mh-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.mh-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.mh-name {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.mh-headline {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1.32;
+}
+
+/* Actionable Priority Patient Queue */
+.queue-card {
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 365px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.queue-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8.5px 10px;
+  border-radius: 11px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--neo-raised-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-instrument);
+}
+
+.queue-row:hover,
+.queue-row.is-hovered {
+  border-color: var(--sig-info-glow);
+  transform: translateX(2px);
+}
+
+.queue-row.has-drilldown {
+  border-left: 3px solid var(--sig-critical);
+}
+
+.leverage-dial {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--bg-well);
+  box-shadow: var(--neo-inset);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-subtle);
+}
+
+.leverage-dial .lv-num {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.leverage-dial .lv-lbl {
+  font-size: 7.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.queue-main {
+  min-width: 0;
+}
+
+.queue-top-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.queue-pt-name {
+  font-size: 12.5px;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.queue-headline {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1.32;
+}
+
+.queue-next {
+  font-size: 10.3px;
+  color: var(--sig-info);
+  margin-top: 3px;
+}
+
+.queue-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* RIGHT: PANEL DUAL-RING COVERAGE + BATCH PROTOCOL DELEGATION */
+.pop-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cov-card,
+.batch-card {
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cov-stage {
+  display: grid;
+  grid-template-columns: 176px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.cov-svg-wrap {
+  width: 176px;
+  height: 176px;
+}
+
+.cov-svg-wrap svg {
+  width: 100%;
+  height: 100%;
+}
+
+.cov-sector-chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.cov-chip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4.5px 7px;
+  border-radius: 8px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  font-size: 10.2px;
+  cursor: pointer;
+  transition: all var(--dur-fast) ease;
+}
+
+.cov-chip-row:hover,
+.cov-chip-row.is-lens-active {
+  border-color: var(--sig-info-glow);
+  background: var(--bg-surface-elevated);
+}
+
+/* Responsive Population Grid */
+@media (max-width: 1460px) {
+  .pop-header {
+    grid-template-columns: 1fr;
+  }
+  .harm-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pop-main-grid {
+    grid-template-columns: 310px 1fr;
+  }
+  .pop-right-col {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 1020px) {
+  .pop-kpi-strip,
+  .harm-strip,
+  .pop-main-grid,
+  .pop-right-col {
+    grid-template-columns: 1fr;
+  }
+}

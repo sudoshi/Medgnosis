@@ -69,3 +69,12 @@ data/cms-bundles/
 # Playwright run artifacts
 apps/web/playwright-report/
 apps/web/test-results/
+
+# Python / Aetheris clinical engine artifacts
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+aetheris/aegis-clinical-engine/models/*.gguf
+aetheris/aegis-clinical-engine/models/*.bin
+

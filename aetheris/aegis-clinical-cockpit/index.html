@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHERIS // Clinical Population Command &amp; Patient De-Obfuscation</title>
+  <link rel="stylesheet" href="./styles/tokens.css?v=20261220b" />
+  <link rel="stylesheet" href="./styles/neomorphic.css?v=20261220b" />
+  <link rel="stylesheet" href="./styles/layout.css?v=20261220b" />
+  <link rel="stylesheet" href="./styles/population.css?v=20261220b" />
+  <link rel="stylesheet" href="./styles/nav-rail.css?v=20261220b" />
+</head>
+<body>
+  <div class="cockpit-shell" id="app-root">
+    <!-- ===== PERSISTENT TOP TWO-TIER NAVIGATION BAR ===== -->
+    <nav class="neo-surface tier-nav-bar" aria-label="AETHERIS Two-Tier Navigation">
+      <div class="tier-nav-left">
+        <div class="aetheris-emblem" style="width:32px; height:32px; border-radius:10px;" title="AETHERIS Clinical Decision De-Obfuscation Surface">
+          <svg viewBox="0 0 32 32" fill="none" style="width:20px; height:20px;" aria-hidden="true">
+            <circle cx="16" cy="16" r="13" stroke="var(--sig-info)" stroke-width="1.5" stroke-dasharray="3 2.5" opacity="0.75" />
+            <circle cx="16" cy="16" r="7.5" stroke="var(--sig-optimal)" stroke-width="1.6" />
+            <path d="M16 4V9M16 23V28M4 16H9M23 16H28" stroke="var(--sig-info)" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="16" cy="16" r="2.6" fill="var(--sig-info)" />
+          </svg>
+        </div>
+
+        <div class="tier-switcher" role="tablist" aria-label="Clinical Hierarchy Level">
+          <button class="tier-tab is-active" id="tab-tier-population" type="button" role="tab" aria-selected="true" title="Rolled-up 1,648-patient Primary Care Panel (Shortcut: P)">
+            <span class="beacon info"></span>
+            <span>Panel Command · 1,648</span>
+            <kbd>P</kbd>
+          </button>
+          <button class="tier-tab" id="tab-tier-patient" type="button" role="tab" aria-selected="false" title="Single-patient organ-synthesis drill-down (Shortcut: P)">
+            <span class="beacon optimal"></span>
+            <span id="tab-patient-label">Patient · Marcus Vance (62M)</span>
+          </button>
+        </div>
+
+        <div class="archetype-pills" id="archetype-pills" aria-label="Quick Patient Archetype Drill-Down"></div>
+      </div>
+
+      <div class="tier-nav-right">
+        <span class="fhir-silent-pill" id="engine-status-pill" title="Connected seamlessly to Host EHR via SMART on FHIR R4">
+          <span class="beacon optimal"></span>
+          <span>EHR Sync · FHIR R4</span>
+        </span>
+        <button class="neo-btn" id="btn-theme-toggle" type="button" title="Switch Dark Obsidian / Daylight Ceramic Alabaster (Shortcut: L)">
+          <span id="theme-icon">☀</span>
+          <span id="theme-label">Ceramic Light</span>
+          <kbd>L</kbd>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ===== MAIN WORKSPACE FRAME: ULTRA-NARROW LEFT RAIL (184px / 52px) + SPACIOUS STAGE ===== -->
+    <div class="workspace-frame" id="workspace-frame">
+      <!-- PRIORITY-ORDERED LEFT CLINICAL NAVIGATION RAIL (Critical Top -> Nice-to-Know Bottom) -->
+      <aside class="neo-surface left-nav-rail" id="left-nav-rail" aria-label="Clinical Priority Navigation"></aside>
+
+      <!-- FOCUSED WORKSPACE STAGE -->
+      <div class="workspace-stage">
+        <!-- =========================================================================
+             TIER 1: ROLLED-UP POPULATION COMMAND SURFACE (1,648 EMPANELED ADULTS)
+             ========================================================================= -->
+        <div class="view-tier" id="tier-population">
+          <!-- Persistent Panel Executive Header & KPI Strip -->
+          <header class="neo-surface pop-header" aria-label="Population Panel Overview and Executive KPIs">
+            <div>
+              <div class="patient-eyebrow">
+                <span class="beacon info pulse"></span>
+                <span>PRIMARY CARE PANEL · VALUE-BASED ACO</span>
+              </div>
+              <div class="patient-name-row">
+                <h1 class="patient-name">Dr. Elena Rostova, MD</h1>
+                <span class="patient-demographics mono">1,648 Active Adults</span>
+              </div>
+              <div class="patient-subflags">
+                <span class="sig-chip info">Today: 18 Visits (7 Urgent)</span>
+                <span class="sig-chip caution">Async: 142 Deteriorators</span>
+              </div>
+            </div>
+
+            <div class="pop-kpi-strip" id="pop-kpi-strip"></div>
+          </header>
+
+          <!-- Dynamic Focused Section Canvas for Tier 1 (Rendered cleanly by selected Left Rail view) -->
+          <main id="pop-section-stage" class="focus-view" aria-label="Population Active Section"></main>
+        </div>
+
+        <!-- =========================================================================
+             TIER 2: SINGLE-PATIENT ORGAN-SYNTHESIS DRILL-DOWN COCKPIT
+             ========================================================================= -->
+        <div class="view-tier is-hidden" id="tier-patient">
+          <!-- Persistent Patient Telemetry Strip -->
+          <header class="neo-surface top-strip" aria-label="Patient Telemetry Command Bar">
+            <div class="brand-patient-block">
+              <button class="neo-btn" id="btn-back-to-panel" type="button" style="flex-shrink:0; padding:6px 10px;" title="Return to 1,648-patient Panel Command (Shortcut: P)">
+                ← Panel
+              </button>
+              <div class="patient-meta">
+                <div class="patient-eyebrow">
+                  <span class="beacon optimal pulse"></span>
+                  <span id="pt-visit-slot">TODAY · 09:30 AM</span>
+                  <span class="sig-chip critical mono" id="pt-leverage-badge" style="font-size:9px; padding:1px 6px;">LEV 96</span>
+                </div>
+                <div class="patient-name-row">
+                  <h1 class="patient-name" id="patient-name">Marcus Vance</h1>
+                  <span class="patient-demographics mono" id="patient-demographics">62M · DOB 1964-08-14 · MRN SYN-62M-88412</span>
+                </div>
+                <div class="patient-subflags" id="patient-subflags"></div>
+              </div>
+            </div>
+
+            <div class="neo-well vitals-strip" id="vitals-strip" aria-label="Patient Vitals Telemetry"></div>
+            <div class="neo-well meds-strip" id="meds-strip" aria-label="Active Medications and Toxicity Signals"></div>
+          </header>
+
+          <!-- Dynamic Focused Section Canvas for Tier 2 (Rendered cleanly by selected Left Rail view) -->
+          <main id="pt-section-stage" class="focus-view" aria-label="Patient Active Section"></main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TIER 1: CLINICIAN-FIRST POPULATION TO-DO & DELEGATION DRAWER (ZERO JSON CLUTTER) ===== -->
+  <section class="staging-drawer" id="pop-staging-drawer" aria-label="Care-Team To-Do and Delegation Inspector">
+    <div class="panel-hdr" style="margin-bottom:0;">
+      <div class="panel-title-group">
+        <span class="beacon optimal pulse"></span>
+        <div>
+          <div class="panel-eyebrow">Care-Team Delegation Queue · Automated Host EHR Sync</div>
+          <h2 class="panel-title">Population Action To-Do &amp; Morning Huddle Brief</h2>
+        </div>
+      </div>
+      <div class="ergo-row">
+        <span class="fhir-silent-pill"><span class="beacon optimal"></span>Host EHR Ready (FHIR R4)</span>
+        <button class="neo-btn" id="btn-pop-copy-brief" type="button">Copy Huddle Brief</button>
+        <button class="neo-btn" id="btn-pop-close-drawer" type="button">Close <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="drawer-grid">
+      <div class="neo-well drawer-pane">
+        <div class="condition-section-label">
+          <span>Delegated Care-Team To-Do List</span>
+          <span class="mono" id="pop-drawer-count">0 PROTOCOLS</span>
+        </div>
+        <div id="pop-drawer-items" style="display:flex; flex-direction:column; gap:5px; overflow-y:auto; max-height:310px;"></div>
+      </div>
+      <div class="neo-well drawer-pane">
+        <div class="condition-section-label">
+          <span>Morning Huddle Clinical Action Brief</span>
+          <span class="mono" style="color:var(--sig-info);">READY FOR HUDDLE</span>
+        </div>
+        <div class="clinical-doc-card" id="pop-drawer-brief"></div>
+      </div>
+      <div class="neo-well drawer-pane">
+        <div class="condition-section-label">
+          <span>Team Workload, Guardrails &amp; Expected Yield</span>
+          <span class="mono" style="color:var(--sig-optimal);">SAFETY VERIFIED</span>
+        </div>
+        <div id="pop-drawer-impact" style="display:flex; flex-direction:column; gap:7px; overflow-y:auto; max-height:310px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="staging-dock" id="pop-staging-dock" aria-label="Population Care-Team Delegation Dock">
+    <div class="dock-left">
+      <div class="dock-badge">
+        <span class="beacon optimal"></span>
+        <span>PANEL TO-DO · EHR DELEGATION</span>
+      </div>
+      <div class="dock-counters" id="pop-dock-counters"></div>
+    </div>
+    <div class="dock-actions">
+      <button class="neo-btn" id="btn-pop-toggle-drawer" type="button" title="Open Care-Team To-Do & Huddle Brief (Shortcut: S)">
+        <span>Review To-Do &amp; Huddle</span>
+        <kbd>S</kbd>
+      </button>
+      <button class="neo-btn neo-btn-optimal" id="btn-pop-commit" type="button">
+        <span>Stage All High-Impact Protocols →</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ===== TIER 2: CLINICIAN-FIRST PATIENT TO-DO & EHR COMMIT DRAWER (ZERO JSON CLUTTER) ===== -->
+  <section class="staging-drawer" id="staging-drawer" aria-label="Patient Clinical To-Do and EHR Commit">
+    <div class="panel-hdr" style="margin-bottom:0;">
+      <div class="panel-title-group">
+        <span class="beacon optimal pulse"></span>
+        <div>
+          <div class="panel-eyebrow">One-Gesture Encounter Execution · Automated Host EHR Sync</div>
+          <h2 class="panel-title">Clinical To-Do List, Encounter Note &amp; Safety Verification</h2>
+        </div>
+      </div>
+      <div class="ergo-row">
+        <span class="fhir-silent-pill"><span class="beacon optimal"></span>Host EHR Ready (FHIR R4)</span>
+        <button class="neo-btn" id="btn-copy-ap" type="button">Copy Encounter A&amp;P</button>
+        <button class="neo-btn" id="btn-close-drawer" type="button">Close <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="drawer-grid">
+      <div class="neo-well drawer-pane">
+        <div class="condition-section-label">
+          <span>Staged Clinical To-Do Checklist</span>
+          <span class="mono" id="drawer-total-count">0 ITEMS</span>
+        </div>
+        <div id="drawer-staged-items" style="display:flex; flex-direction:column; gap:4px; overflow-y:auto; max-height:310px;"></div>
+      </div>
+      <div class="neo-well drawer-pane">
+        <div class="condition-section-label">
+          <span>Ready-to-Sign Assessment &amp; Plan</span>
+          <span class="mono" style="color:var(--sig-info);">CHART SYNTHESIS</span>
+        </div>
+        <div class="clinical-doc-card" id="drawer-ap-preview"></div>
+      </div>
+      <div class="neo-well drawer-pane">
+        <div class="condition-section-label">
+          <span>Pre-Commit Safety Checks &amp; Patient Takeaway</span>
+          <span class="mono" style="color:var(--sig-optimal);">AVS + GUARDRAILS</span>
+        </div>
+        <div id="drawer-safety-avs" style="display:flex; flex-direction:column; gap:7px; overflow-y:auto; max-height:310px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="staging-dock is-hidden" id="patient-staging-dock" aria-label="Patient EHR Action Staging Dock">
+    <div class="dock-left">
+      <div class="dock-badge">
+        <span class="beacon optimal"></span>
+        <span>CLINICAL TO-DO · HOST EHR</span>
+      </div>
+      <div class="dock-counters" id="dock-counters"></div>
+    </div>
+    <div class="dock-actions">
+      <button class="neo-btn" id="btn-toggle-drawer" type="button" title="Review Clinical To-Do, A&P Note & Safety Checks (Shortcut: S)">
+        <span>Review To-Do &amp; A&amp;P</span>
+        <kbd>S</kbd>
+      </button>
+      <button class="neo-btn neo-btn-optimal" id="btn-commit-ehr" type="button">
+        <span>Commit To-Do to Host EHR →</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Non-Interruptive Clinical Confirmation Toast -->
+  <div class="clinical-toast" id="clinical-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js?v=20261220b"></script>
+</body>
+</html>
