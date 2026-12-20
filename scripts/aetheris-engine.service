@@ -1,0 +1,15 @@
+[Unit]
+Description=Medgnosis x Aetheris 4-Layer Neuro-Symbolic Clinical Sidecar
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/smudoshi/Github/Medgnosis/aetheris/aegis-clinical-engine
+EnvironmentFile=-/home/smudoshi/Github/Medgnosis/aetheris/aegis-clinical-engine/.env
+ExecStart=/home/smudoshi/Github/Medgnosis/aetheris/aegis-clinical-engine/.venv/bin/uvicorn services.api.app_fastapi:app --host 127.0.0.1 --port 8010
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
