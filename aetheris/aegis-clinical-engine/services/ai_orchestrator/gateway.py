@@ -61,6 +61,9 @@ class MedGemmaGateway:
             "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "1800")),
             "response_format": {"type": "json_object"},
         }
+        if os.getenv("LLM_DISABLE_THINKING", "true").lower() in ("1", "true", "yes"):
+            payload["think"] = False
+            payload["reasoning_effort"] = "none"
         if tools:
             payload["tools"] = tools
 

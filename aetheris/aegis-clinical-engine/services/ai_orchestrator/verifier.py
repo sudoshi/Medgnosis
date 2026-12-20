@@ -117,8 +117,22 @@ def verify_clinical_synthesis(
 
     # 3. Hard Pharmacologic Safety & Allergy Veto
     for rx in candidate_output.get("proposed_therapies", []):
-        ingredient = str(rx.get("ingredient", ""))
-        dose_mg = float(rx.get("daily_dose_mg", 0) or 0)
+        if isinstance(rx, str):
+            ingredient = rx.strip()
+            dose_mg = 0.0
+        elif isinstance(rx, dict):
+            ingredient = str(
+                rx.get("ingredient")
+                or rx.get("drug")
+                or rx.get("name")
+                or rx.get("medication")
+                or ""
+            ).strip()
+            dose_mg = float(rx.get("daily_dose_mg", 0) or 0)
+        else:
+            continue
+        if not ingredient:
+            continue
         rx_violations = check_proposed_drug_safety(state, ingredient, dose_mg)
         if rx_violations:
             vetoes.extend(rx_violations)
