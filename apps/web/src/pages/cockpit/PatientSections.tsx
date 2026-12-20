@@ -9,7 +9,7 @@
 //   7. pt-context    — Longitudinal Vitals, Extracted Progress Notes, Docs & Encounters
 // =============================================================================
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -25,7 +25,8 @@ import {
   Pin,
   PinOff,
   Quote,
-  ShieldAlert,
+  RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   XCircle,
@@ -47,10 +48,12 @@ import {
   formatAnalyteValue,
 } from '../../components/cockpit/viz/PatientViz.js';
 import {
+  CDS_OVERRIDE_REASONS,
+  EvidenceCompactDrawer,
   EvidenceDossierModal,
-  EvidenceDossierPanel,
   EvidencePeekTrigger,
   getSubjectId,
+  synthesizeEvidencePacket,
   type EvidenceDossierActions,
   type EvidenceSubject,
 } from '../../components/cockpit/EvidenceDossier.js';
@@ -612,14 +615,22 @@ export function PatientOverviewSection({
 }
 
 // =============================================================================
-// 2. Unlisted Ghost Conditions & Active Safety Hazards (pt-deob)
-//    Option #1 (Live Right-Side Evidence Dossier + Click-to-Pin)
-//    + Option #2 (Expandable Full-Transparency Provenance Modal)
+// 2. Unlisted & Safety — Unified Clinical Decision Ledger + Left→Right Proof Drawer
+//    Grounded in Phansalkar (JAMIA 2010), Bates' Ten Commandments, NISTIR 7804,
+//    and 2024-2025 Clinical XAI Calibrated-Trust Progressive Disclosure:
+//      L1: Full-width 3-second tabular Decision Ledger (Action Required | Documented | Resolved)
+//      L2: Left-to-Right 3-part Clinical Rationale Drawer (Criteria · Mini-Table · Impact)
+//      L3: Full Source Audit Modal (6-point timestamps, LOINCs, verbatim char offsets)
 // =============================================================================
+
+interface LedgerResolution {
+  status: 'staged' | 'snoozed' | 'dismissed';
+  reason: string;
+  decidedAt: string;
+}
 
 export function PatientDeobSection({
   cockpit,
-  trace,
   onSetTrace,
   onClearTrace,
 }: PatientSectionCommonProps) {
@@ -628,27 +639,17 @@ export function PatientDeobSection({
     patientMemory,
     togglePatientCondition,
     togglePatientIntervention,
+    stagePatientBundle,
     setPatientSection,
   } = useCockpitStore();
   const toast = useToast();
-  const [dispositions, setDispositions] = useState<
-    Record<string, 'pending' | 'accepted' | 'does_not_have' | 'snoozed'>
-  >({});
 
-  // Default initial subject: first Safety Hazard -> first Unlisted Condition -> first Silent Drift
-  const defaultSubject = useMemo<EvidenceSubject | null>(() => {
-    if (cockpit.safetyHazards[0]) return { kind: 'hazard', item: cockpit.safetyHazards[0] };
-    if (cockpit.unlistedConditions[0]) return { kind: 'unlisted', item: cockpit.unlistedConditions[0] };
-    if (cockpit.silentDrifts[0]) return { kind: 'drift', item: cockpit.silentDrifts[0] };
-    return null;
-  }, [cockpit.safetyHazards, cockpit.unlistedConditions, cockpit.silentDrifts]);
-
-  const [hoveredSubject, setHoveredSubject] = useState<EvidenceSubject | null>(null);
-  const [pinnedSubject, setPinnedSubject] = useState<EvidenceSubject | null>(null);
+  const [activeTab, setActiveTab] = useState<'action' | 'documented' | 'resolved'>('action');
+  const [tierFilter, setTierFilter] = useState<'all' | 'SAFETY' | 'UNLISTED' | 'DRIFT'>('all');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dismissPickerId, setDismissPickerId] = useState<string | null>(null);
   const [modalSubject, setModalSubject] = useState<EvidenceSubject | null>(null);
-
-  const activeSubject = pinnedSubject ?? hoveredSubject ?? defaultSubject;
-  const activeSubjectId = activeSubject ? getSubjectId(activeSubject) : null;
+  const [resolutions, setResolutions] = useState<Record<string, LedgerResolution>>({});
 
   const mem = patientMemory[patientId] ?? {
     activeInterventions: [],
@@ -656,380 +657,800 @@ export function PatientDeobSection({
     stagedPrevention: [],
   };
 
-  const handleDisposition = (
+  // Assemble unified urgency-ranked opportunity list: SAFETY -> UNLISTED DX -> DRIFT
+  const allEntries = useMemo(() => {
+    const subjects: EvidenceSubject[] = [
+      ...cockpit.safetyHazards.map((item): EvidenceSubject => ({ kind: 'hazard', item })),
+      ...cockpit.unlistedConditions.map((item): EvidenceSubject => ({ kind: 'unlisted', item })),
+      ...cockpit.silentDrifts.map((item): EvidenceSubject => ({ kind: 'drift', item })),
+    ];
+    return subjects.map((subject) => ({
+      id: getSubjectId(subject),
+      subject,
+      packet: synthesizeEvidencePacket(subject, cockpit),
+    }));
+  }, [cockpit]);
+
+  // Determine effective resolution state for each entry (syncing with staged memory)
+  const getResolution = (entry: (typeof allEntries)[number]): LedgerResolution | null => {
+    const manual = resolutions[entry.id];
+    if (manual) return manual;
+    if (
+      entry.subject.kind === 'unlisted' &&
+      mem.stagedConditions.includes(entry.subject.item.conditionId)
+    ) {
+      return { status: 'staged', reason: 'Staged to Problem List', decidedAt: 'Now' };
+    }
+    if (
+      entry.subject.kind === 'hazard' &&
+      entry.packet.matchingInterventions[0] &&
+      mem.activeInterventions.includes(entry.packet.matchingInterventions[0].id)
+    ) {
+      return {
+        status: 'staged',
+        reason: `Order staged: ${entry.packet.matchingInterventions[0].title}`,
+        decidedAt: 'Now',
+      };
+    }
+    return null;
+  };
+
+  const pendingEntries = allEntries.filter((e) => !getResolution(e));
+  const resolvedEntries = allEntries.filter((e) => Boolean(getResolution(e)));
+
+  const visiblePending = pendingEntries.filter((e) =>
+    tierFilter === 'all' ? true : e.packet.shortTier === tierFilter,
+  );
+
+  const safetyPendingCount = pendingEntries.filter((e) => e.packet.shortTier === 'SAFETY').length;
+  const unlistedPendingCount = pendingEntries.filter((e) => e.packet.shortTier === 'UNLISTED').length;
+  const driftPendingCount = pendingEntries.filter((e) => e.packet.shortTier === 'DRIFT').length;
+
+  const highConfPending = pendingEntries.filter(
+    (e) =>
+      e.subject.kind === 'hazard' ||
+      (e.subject.kind === 'unlisted' && e.subject.item.confidence >= 90),
+  );
+
+  // Active list for keyboard & drawer prev/next stepping
+  const navList = activeTab === 'resolved' ? resolvedEntries : visiblePending;
+  const selectedIdx = selectedId ? navList.findIndex((e) => e.id === selectedId) : -1;
+  const selectedEntry = selectedIdx >= 0 ? navList[selectedIdx] : null;
+
+  // Keyboard triage: ↑/↓ step rows when Proof Drawer is open, Escape closes drawer
+  useEffect(() => {
+    if (!selectedId || modalSubject) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSelectedId(null);
+      } else if (e.key === 'ArrowDown' && navList.length > 0) {
+        e.preventDefault();
+        const nextIdx = selectedIdx < navList.length - 1 ? selectedIdx + 1 : 0;
+        setSelectedId(navList[nextIdx].id);
+      } else if (e.key === 'ArrowUp' && navList.length > 0) {
+        e.preventDefault();
+        const prevIdx = selectedIdx > 0 ? selectedIdx - 1 : navList.length - 1;
+        setSelectedId(navList[prevIdx].id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedId, selectedIdx, navList, modalSubject]);
+
+  const nowStamp = () =>
+    new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+  const handleConditionDisposition = (
     conditionId: string,
     name: string,
     next: 'accepted' | 'does_not_have' | 'snoozed',
+    reasonLabel?: string,
   ) => {
-    setDispositions((prev) => ({ ...prev, [conditionId]: next }));
-    if (next === 'accepted' && !mem.stagedConditions.includes(conditionId)) {
-      togglePatientCondition(patientId, conditionId);
+    const id = `unlisted:${conditionId}`;
+    setDismissPickerId(null);
+    if (next === 'accepted') {
+      if (!mem.stagedConditions.includes(conditionId)) {
+        togglePatientCondition(patientId, conditionId);
+      }
+      setResolutions((prev) => ({
+        ...prev,
+        [id]: { status: 'staged', reason: 'Accepted & staged to Problem List', decidedAt: nowStamp() },
+      }));
       toast.success(`Accepted & staged ${name} to Problem List`);
-    } else if (next === 'does_not_have') {
+    } else if (next === 'snoozed') {
+      setResolutions((prev) => ({
+        ...prev,
+        [id]: { status: 'snoozed', reason: 'Snoozed 90d for re-evaluation', decidedAt: nowStamp() },
+      }));
+      toast.info(`Snoozed "${name}" for 90 days`);
+    } else {
       if (mem.stagedConditions.includes(conditionId)) {
         togglePatientCondition(patientId, conditionId);
       }
-      toast.info(`Marked "${name}" as Does Not Have for this review`);
-    } else if (next === 'snoozed') {
-      toast.info(`Snoozed "${name}" for 90-day re-evaluation`);
+      setResolutions((prev) => ({
+        ...prev,
+        [id]: {
+          status: 'dismissed',
+          reason: `Does Not Have · ${reasonLabel ?? 'Clinical judgment'}`,
+          decidedAt: nowStamp(),
+        },
+      }));
+      toast.info(`Dismissed "${name}" (${reasonLabel ?? 'Clinical judgment'})`);
     }
+    if (selectedId === id) setSelectedId(null);
+  };
+
+  const handleDismissSubject = (subject: EvidenceSubject, reasonLabel: string) => {
+    const id = getSubjectId(subject);
+    setDismissPickerId(null);
+    setResolutions((prev) => ({
+      ...prev,
+      [id]: {
+        status: reasonLabel.includes('Snooze') ? 'snoozed' : 'dismissed',
+        reason: reasonLabel,
+        decidedAt: nowStamp(),
+      },
+    }));
+    const label =
+      subject.kind === 'hazard'
+        ? subject.item.title
+        : subject.kind === 'unlisted'
+          ? subject.item.name
+          : subject.item.code.replace(/_/g, ' ');
+    toast.info(`Recorded override for "${label}" — ${reasonLabel}`);
+    if (selectedId === id) setSelectedId(null);
+  };
+
+  const handleToggleHazardOrder = (entry: (typeof allEntries)[number]) => {
+    const inv = entry.packet.matchingInterventions[0];
+    if (!inv) return;
+    const wasActive = mem.activeInterventions.includes(inv.id);
+    togglePatientIntervention(patientId, inv.id);
+    if (!wasActive) {
+      setResolutions((prev) => ({
+        ...prev,
+        [entry.id]: { status: 'staged', reason: `Order staged: ${inv.title}`, decidedAt: nowStamp() },
+      }));
+      toast.success(`Staged safety order: ${inv.title}`);
+    } else {
+      setResolutions((prev) => {
+        const next = { ...prev };
+        delete next[entry.id];
+        return next;
+      });
+      toast.info(`Removed order: ${inv.title}`);
+    }
+  };
+
+  const handleReopen = (entry: (typeof allEntries)[number]) => {
+    if (
+      entry.subject.kind === 'unlisted' &&
+      mem.stagedConditions.includes(entry.subject.item.conditionId)
+    ) {
+      togglePatientCondition(patientId, entry.subject.item.conditionId);
+    }
+    if (
+      entry.subject.kind === 'hazard' &&
+      entry.packet.matchingInterventions[0] &&
+      mem.activeInterventions.includes(entry.packet.matchingInterventions[0].id)
+    ) {
+      togglePatientIntervention(patientId, entry.packet.matchingInterventions[0].id);
+    }
+    setResolutions((prev) => {
+      const next = { ...prev };
+      delete next[entry.id];
+      return next;
+    });
+    toast.info(`Reopened "${entry.packet.title}" to Action Required`);
+  };
+
+  const handleStageHighConf = () => {
+    const condIds = highConfPending
+      .filter((e): e is (typeof allEntries)[number] & { subject: { kind: 'unlisted' } } => e.subject.kind === 'unlisted')
+      .map((e) => e.subject.item.conditionId);
+    const invIds = highConfPending
+      .filter((e) => e.subject.kind === 'hazard')
+      .map((e) => e.packet.matchingInterventions[0]?.id)
+      .filter((v): v is string => Boolean(v));
+
+    stagePatientBundle(patientId, {
+      conditions: [...new Set([...mem.stagedConditions, ...condIds])],
+      interventions: [...new Set([...mem.activeInterventions, ...invIds])],
+    });
+    const stamp = nowStamp();
+    setResolutions((prev) => {
+      const next = { ...prev };
+      for (const e of highConfPending) {
+        if (e.subject.kind === 'unlisted') {
+          next[e.id] = { status: 'staged', reason: 'Accepted & staged to Problem List', decidedAt: stamp };
+        } else if (e.subject.kind === 'hazard' && e.packet.matchingInterventions[0]) {
+          next[e.id] = {
+            status: 'staged',
+            reason: `Order staged: ${e.packet.matchingInterventions[0].title}`,
+            decidedAt: stamp,
+          };
+        }
+      }
+      return next;
+    });
+    toast.success(`Staged ${condIds.length + invIds.length} high-confidence clinical decisions`);
   };
 
   const dossierActions: EvidenceDossierActions = {
     isConditionStaged: (id) => mem.stagedConditions.includes(id),
-    getConditionDisposition: (id) => dispositions[id] ?? 'pending',
-    onConditionDisposition: handleDisposition,
+    getConditionDisposition: (id) => {
+      const res = resolutions[`unlisted:${id}`];
+      if (!res) return 'pending';
+      if (res.status === 'staged') return 'accepted';
+      if (res.status === 'snoozed') return 'snoozed';
+      return 'does_not_have';
+    },
+    onConditionDisposition: handleConditionDisposition,
     isInterventionStaged: (id) => mem.activeInterventions.includes(id),
     onToggleIntervention: (id, title) => {
       const wasActive = mem.activeInterventions.includes(id);
       togglePatientIntervention(patientId, id);
       toast.success(wasActive ? `Removed ${title}` : `Staged order: ${title}`);
     },
+    onDismissSubject: handleDismissSubject,
     onJumpToFlowsheet: () => {
       setModalSubject(null);
       setPatientSection('pt-labs');
     },
   };
 
-  const handleHoverSubject = (
-    subject: EvidenceSubject,
-    analytes: string[],
-    meds: string[] = [],
-  ) => {
-    setHoveredSubject(subject);
-    onSetTrace(analytes, meds, 'critical');
-  };
-
-  const handlePinToggle = (subject: EvidenceSubject) => {
-    const id = getSubjectId(subject);
-    setPinnedSubject((cur) => (cur && getSubjectId(cur) === id ? null : subject));
-  };
+  const drawerOpen = Boolean(selectedEntry);
 
   return (
-    <div className="space-y-3.5">
-      {/* Split-Pane Clinical Review: Left (Signal Lists) | Right (Sticky Live Evidence Dossier #1) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-        {/* Left 7 Cols: Safety Hazards, Unlisted Conditions, Silent Drifts & Listed Problems */}
-        <div className="lg:col-span-7 space-y-3.5">
-          {/* Active Drug-Organ Safety Hazards */}
-          <section className="neo-surface p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ShieldAlert size={14} className="text-crimson" aria-hidden="true" />
-                <div>
-                  <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-crimson">
-                    Pharmacovigilance &amp; Organ Safety
-                  </div>
-                  <h2 className="text-sm font-bold text-bright leading-tight">
-                    Active Drug-Organ Safety Hazards
-                  </h2>
-                </div>
-              </div>
-              <span className={`sig-chip ${cockpit.safetyHazards.length > 0 ? 'critical' : 'optimal'}`}>
-                {cockpit.safetyHazards.length} ACTIVE
-              </span>
-            </div>
+    <div className="space-y-2.5">
+      {/* ── Top Executive Triage Bar ──────────────────────────────────────── */}
+      <div className="neo-surface px-3 py-2 flex items-center justify-between gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Segmented Triage Tabs (Action Required | Documented | Resolved) */}
+          <div className="tier-switcher" role="tablist" aria-label="Clinical reconciliation views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'action'}
+              onClick={() => {
+                setActiveTab('action');
+                setSelectedId(null);
+              }}
+              className={`tier-tab text-[11px] py-1 px-2.5 ${activeTab === 'action' ? 'is-active' : ''}`}
+            >
+              <span>Action Required</span>
+              <span className="font-data text-[10px] ml-1 opacity-80">({pendingEntries.length})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'documented'}
+              onClick={() => {
+                setActiveTab('documented');
+                setSelectedId(null);
+              }}
+              className={`tier-tab text-[11px] py-1 px-2.5 ${activeTab === 'documented' ? 'is-active' : ''}`}
+            >
+              <span>Documented</span>
+              <span className="font-data text-[10px] ml-1 opacity-80">({cockpit.listedConditions.length})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'resolved'}
+              onClick={() => {
+                setActiveTab('resolved');
+                setSelectedId(null);
+              }}
+              className={`tier-tab text-[11px] py-1 px-2.5 ${activeTab === 'resolved' ? 'is-active' : ''}`}
+            >
+              <span>Resolved / Deferred</span>
+              <span className="font-data text-[10px] ml-1 opacity-80">({resolvedEntries.length})</span>
+            </button>
+          </div>
 
-            {cockpit.safetyHazards.length === 0 ? (
-              <div className="neo-well p-3 text-xs text-emerald">
-                No active hard iatrogenic drug-organ safety contradictions detected.
+          {/* Urgency Filter Pills (only on Action Required) */}
+          {activeTab === 'action' && (
+            <div className="flex items-center gap-1 flex-wrap">
+              {(
+                [
+                  { id: 'all', label: 'All', count: pendingEntries.length, tone: 'nominal' },
+                  { id: 'SAFETY', label: 'Safety', count: safetyPendingCount, tone: 'critical' },
+                  { id: 'UNLISTED', label: 'Unlisted Dx', count: unlistedPendingCount, tone: 'caution' },
+                  { id: 'DRIFT', label: 'Drifts', count: driftPendingCount, tone: 'info' },
+                ] as const
+              )
+                .filter((f) => f.id === 'all' || f.count > 0)
+                .map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setTierFilter(f.id)}
+                    className={`neo-btn py-0.5 px-2 text-[10.5px] ${
+                      tierFilter === f.id ? 'is-active' : ''
+                    }`}
+                  >
+                    {f.id !== 'all' && <span className={`beacon ${f.tone}`} aria-hidden="true" />}
+                    <span>
+                      {f.label} ({f.count})
+                    </span>
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Controls: Batch High-Conf Stage + Keyboard Hint */}
+        <div className="flex items-center gap-2">
+          {activeTab === 'action' && highConfPending.length > 0 && (
+            <button
+              type="button"
+              onClick={handleStageHighConf}
+              className="neo-btn neo-btn-optimal py-1 px-2.5 text-[11px]"
+              title="Stage all safety orders and ≥90% confidence unlisted diagnoses"
+            >
+              <Sparkles size={11} aria-hidden="true" />
+              <span>Stage High-Conf ({highConfPending.length})</span>
+            </button>
+          )}
+          {activeTab === 'action' && !drawerOpen && visiblePending.length > 0 && (
+            <span className="hidden xl:inline text-[10px] font-data text-ghost">
+              Click any row → Proof Drawer
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* ── TAB 1: ACTION REQUIRED (Full-Width Ledger → Left-to-Right Proof Drawer) ── */}
+      {activeTab === 'action' && (
+        <div
+          className={
+            drawerOpen
+              ? 'grid grid-cols-1 lg:grid-cols-12 gap-3 items-start'
+              : 'block'
+          }
+        >
+          {/* Unified Clinical Decision Ledger Table */}
+          <section
+            aria-label="Clinical Decision Support Triage Ledger"
+            className={[
+              'neo-surface p-0 overflow-hidden',
+              drawerOpen ? 'lg:col-span-7' : 'w-full',
+            ].join(' ')}
+          >
+            {visiblePending.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <ShieldCheck size={22} className="text-emerald mx-auto" aria-hidden="true" />
+                <p className="text-xs font-bold text-bright">All clinical opportunities triaged</p>
+                {resolvedEntries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('resolved')}
+                    className="neo-btn text-[11px]"
+                  >
+                    View {resolvedEntries.length} Resolved / Deferred →
+                  </button>
+                )}
               </div>
             ) : (
+              <div className="overflow-x-auto scrollbar-thin">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/30 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+                      <th className="py-2 pl-3 pr-2 w-[96px]">Signal</th>
+                      <th className="py-2 px-2">Clinical Opportunity</th>
+                      <th className="py-2 px-2">Key Proof</th>
+                      {!drawerOpen && <th className="py-2 px-2">Recommended Action</th>}
+                      <th className="py-2 pl-2 pr-3 text-right w-[210px]">Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visiblePending.map((entry) => {
+                      const { id, subject, packet } = entry;
+                      const isSelected = selectedId === id;
+                      const isPickerOpen = dismissPickerId === id;
+                      const matchedInv = packet.matchingInterventions[0];
+                      const tierChipTone =
+                        packet.shortTier === 'SAFETY'
+                          ? 'critical'
+                          : packet.shortTier === 'UNLISTED'
+                            ? 'caution'
+                            : 'info';
+
+                      return (
+                        <Fragment key={id}>
+                          <tr
+                            onClick={() => setSelectedId((cur) => (cur === id ? null : id))}
+                            onMouseEnter={() => {
+                              const analytes = packet.analytes.map((a) => a.key);
+                              const meds = packet.medications.map((m) => m.medId);
+                              onSetTrace(analytes, meds, packet.shortTier === 'SAFETY' ? 'critical' : 'true');
+                            }}
+                            onMouseLeave={onClearTrace}
+                            className={[
+                              'border-b border-edge/20 cursor-pointer transition-colors group',
+                              isSelected
+                                ? 'bg-[var(--sig-info-soft)]/55'
+                                : 'hover:bg-[var(--bg-surface-hover)]/75',
+                            ].join(' ')}
+                          >
+                            {/* Col 1: Semantic Signal Tier (Phansalkar Hazard Matching) */}
+                            <td className="py-2.5 pl-3 pr-2 align-middle whitespace-nowrap">
+                              <span className={`sig-chip ${tierChipTone} font-extrabold text-[9.5px]`}>
+                                <span className={`beacon ${tierChipTone}`} aria-hidden="true" />
+                                <span>{packet.shortTier}</span>
+                              </span>
+                            </td>
+
+                            {/* Col 2: Opportunity Name + Codes */}
+                            <td className="py-2.5 px-2 align-middle min-w-[200px]">
+                              <div className="text-xs font-bold text-bright leading-snug">
+                                {packet.title}
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5 font-data text-[10px]">
+                                {subject.kind === 'unlisted' && (
+                                  <>
+                                    <span className="text-info font-semibold">{subject.item.icd10}</span>
+                                    {subject.item.hcc && (
+                                      <span className="text-violet font-semibold">· {subject.item.hcc}</span>
+                                    )}
+                                    <span className="text-dim">· {subject.item.confidence}%</span>
+                                  </>
+                                )}
+                                {subject.kind === 'hazard' && (
+                                  <span className="text-crimson font-semibold">{subject.item.owner}</span>
+                                )}
+                                {subject.kind === 'drift' && (
+                                  <span className="text-amber font-semibold">
+                                    Δ {subject.item.delta > 0 ? `+${subject.item.delta}` : subject.item.delta}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Col 3: Key Proof At-a-Glance (Raw Tabular Numbers) */}
+                            <td className="py-2.5 px-2 align-middle max-w-[260px]">
+                              <span
+                                className="font-data text-[11px] text-bright/90 tabular-nums line-clamp-2"
+                                title={packet.compactProofLine}
+                              >
+                                {packet.compactProofLine}
+                              </span>
+                            </td>
+
+                            {/* Col 4: Recommended Action (Full-width only; moves to L→R drawer when split) */}
+                            {!drawerOpen && (
+                              <td className="py-2.5 px-2 align-middle max-w-[240px]">
+                                <span className="text-[11px] font-medium text-emerald line-clamp-2">
+                                  {packet.recommendedAction ??
+                                    packet.counterfactualImpact ??
+                                    matchedInv?.title ??
+                                    'Review evidence'}
+                                </span>
+                              </td>
+                            )}
+
+                            {/* Col 5: Unobstructed 1-Click Decision Controls + L→R Expand Chevron */}
+                            <td
+                              className="py-2.5 pl-2 pr-3 align-middle text-right whitespace-nowrap"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center gap-1">
+                                {subject.kind === 'unlisted' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleConditionDisposition(
+                                        subject.item.conditionId,
+                                        subject.item.name,
+                                        'accepted',
+                                      )
+                                    }
+                                    className="neo-btn neo-btn-optimal py-1 px-2 text-[10.5px]"
+                                  >
+                                    <Check size={10} aria-hidden="true" />
+                                    <span>Accept &amp; Stage</span>
+                                  </button>
+                                )}
+
+                                {subject.kind === 'hazard' && matchedInv && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleHazardOrder(entry)}
+                                    className="neo-btn neo-btn-optimal py-1 px-2 text-[10.5px]"
+                                    title={matchedInv.title}
+                                  >
+                                    <Sparkles size={10} aria-hidden="true" />
+                                    <span>+ Stage</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDismissPickerId((cur) => (cur === id ? null : id))
+                                  }
+                                  className={`neo-btn py-1 px-2 text-[10.5px] ${
+                                    isPickerOpen ? 'neo-btn-critical' : ''
+                                  }`}
+                                  title="Dismiss, snooze, or log CDS override reason"
+                                >
+                                  <XCircle size={10} aria-hidden="true" />
+                                  <span>{subject.kind === 'hazard' ? 'Override' : 'Dismiss'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSelectedId((cur) => (cur === id ? null : id))
+                                  }
+                                  className={`neo-btn p-1 ${isSelected ? 'is-active' : ''}`}
+                                  title="Inspect 3-part clinical rationale"
+                                  aria-label={`Inspect proof for ${packet.title}`}
+                                >
+                                  <ChevronRight
+                                    size={12}
+                                    className={`transition-transform ${isSelected ? 'rotate-180 text-info' : 'text-dim'}`}
+                                  />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* Inline 1-Click CDS Hooks Override / Dismissal Reason Strip */}
+                          {isPickerOpen && (
+                            <tr className="bg-[var(--bg-well)] border-b border-edge/30">
+                              <td colSpan={drawerOpen ? 4 : 5} className="px-3 py-2">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim mr-1">
+                                      Audit Reason:
+                                    </span>
+                                    {CDS_OVERRIDE_REASONS.map((r) => (
+                                      <button
+                                        key={r.id}
+                                        type="button"
+                                        onClick={() => {
+                                          if (subject.kind === 'unlisted') {
+                                            handleConditionDisposition(
+                                              subject.item.conditionId,
+                                              subject.item.name,
+                                              'does_not_have',
+                                              r.label,
+                                            );
+                                          } else {
+                                            handleDismissSubject(subject, r.label);
+                                          }
+                                        }}
+                                        className="neo-btn py-0.5 px-2 text-[10.5px] hover:border-crimson/60"
+                                      >
+                                        {r.label}
+                                      </button>
+                                    ))}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (subject.kind === 'unlisted') {
+                                          handleConditionDisposition(
+                                            subject.item.conditionId,
+                                            subject.item.name,
+                                            'snoozed',
+                                          );
+                                        } else {
+                                          handleDismissSubject(subject, 'Snoozed 90d');
+                                        }
+                                      }}
+                                      className="neo-btn py-0.5 px-2 text-[10.5px]"
+                                    >
+                                      <Clock size={10} aria-hidden="true" />
+                                      <span>Snooze 90d</span>
+                                    </button>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDismissPickerId(null)}
+                                    className="text-[10.5px] text-dim hover:text-bright"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* Left-to-Right Progressive Proof Drawer (42% Right Pane — Level 2) */}
+          {selectedEntry && (
+            <div className="lg:col-span-5 lg:sticky lg:top-2 self-start">
+              <EvidenceCompactDrawer
+                subject={selectedEntry.subject}
+                cockpit={cockpit}
+                onClose={() => setSelectedId(null)}
+                onExpandModal={() => setModalSubject(selectedEntry.subject)}
+                onStepPrev={
+                  selectedIdx > 0
+                    ? () => setSelectedId(navList[selectedIdx - 1].id)
+                    : undefined
+                }
+                onStepNext={
+                  selectedIdx >= 0 && selectedIdx < navList.length - 1
+                    ? () => setSelectedId(navList[selectedIdx + 1].id)
+                    : undefined
+                }
+                stepIndexLabel={`${selectedIdx + 1} / ${navList.length}`}
+                actions={dossierActions}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── TAB 2: DOCUMENTED EHR PROBLEM LIST & EXTRACTED NOTE SPANS ─────── */}
+      {activeTab === 'documented' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+          <section className="lg:col-span-8 neo-surface p-0 overflow-hidden">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
+                Active EHR Problem List
+              </span>
+              <span className="sig-chip nominal">{cockpit.listedConditions.length} DOCUMENTED</span>
+            </div>
+            {cockpit.listedConditions.length === 0 ? (
+              <div className="p-6 text-center text-xs text-dim">
+                No active EHR conditions documented.
+              </div>
+            ) : (
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-wider text-dim">
+                    <th className="py-1.5 pl-3 pr-2 w-[90px]">ICD-10</th>
+                    <th className="py-1.5 px-2">Condition</th>
+                    <th className="py-1.5 px-2">Clinical Status</th>
+                    <th className="py-1.5 pl-2 pr-3 text-right w-[110px]">Control</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cockpit.listedConditions.map((c) => (
+                    <tr key={c.conditionId} className="border-b border-edge/15 last:border-0">
+                      <td className="py-2 pl-3 pr-2 font-data text-[11px] font-semibold text-info">
+                        {c.icd10}
+                      </td>
+                      <td className="py-2 px-2 font-bold text-bright">{c.name}</td>
+                      <td className="py-2 px-2 text-[11px] text-dim">{c.summary}</td>
+                      <td className="py-2 pl-2 pr-3 text-right">
+                        <span
+                          className={`sig-chip ${
+                            c.controlStatus === 'controlled'
+                              ? 'optimal'
+                              : c.controlStatus === 'suboptimal'
+                                ? 'caution'
+                                : 'info'
+                          }`}
+                        >
+                          {c.controlStatus}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          <section className="lg:col-span-4 neo-surface p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info flex items-center gap-1">
+                <Quote size={11} aria-hidden="true" />
+                <span>Verified Note Spans</span>
+              </span>
+              <span className="sig-chip nominal">{cockpit.extractedFacts.length}</span>
+            </div>
+            {cockpit.extractedFacts.length === 0 ? (
+              <p className="text-xs text-dim py-2">No uncoded note spans extracted.</p>
+            ) : (
               <div className="space-y-2">
-                {cockpit.safetyHazards.map((h) => {
-                  const subject: EvidenceSubject = { kind: 'hazard', item: h };
-                  const isSelected = activeSubjectId === getSubjectId(subject);
-                  const isPinned = Boolean(pinnedSubject && getSubjectId(pinnedSubject) === getSubjectId(subject));
+                {cockpit.extractedFacts.map((f) => (
+                  <div key={f.factId} className="neo-well p-2.5 space-y-1">
+                    <div className="flex items-center justify-between text-[9.5px]">
+                      <span className="font-bold uppercase text-info">
+                        {f.category.replace(/_/g, ' ')}
+                      </span>
+                      <span className="font-data text-emerald">{Math.round(f.confidence * 100)}%</span>
+                    </div>
+                    <blockquote className="text-[11px] italic text-bright border-l-2 border-info pl-2">
+                      &ldquo;{f.quoteSpan}&rdquo;
+                    </blockquote>
+                    <div className="text-[9.5px] font-data text-ghost">
+                      {f.sourceDocumentRef} (chars {f.charStart}–{f.charEnd})
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* ── TAB 3: RESOLVED / DEFERRED AUDIT LEDGER ───────────────────────── */}
+      {activeTab === 'resolved' && (
+        <section className="neo-surface p-0 overflow-hidden" aria-label="Resolved and deferred opportunities">
+          {resolvedEntries.length === 0 ? (
+            <div className="p-8 text-center text-xs text-dim">
+              No clinical opportunities staged, snoozed, or overridden yet in this session.
+            </div>
+          ) : (
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-wider text-dim">
+                  <th className="py-2 pl-3 pr-2 w-[96px]">Status</th>
+                  <th className="py-2 px-2">Opportunity</th>
+                  <th className="py-2 px-2">Audit Reason / Disposition</th>
+                  <th className="py-2 px-2 w-[80px]">Time</th>
+                  <th className="py-2 pl-2 pr-3 text-right w-[130px]">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resolvedEntries.map((entry) => {
+                  const res = getResolution(entry)!;
                   return (
-                    <div
-                      key={h.hazardId}
-                      onMouseEnter={() => handleHoverSubject(subject, h.triggerAnalytes, h.triggerMeds)}
-                      onMouseLeave={onClearTrace}
-                      onClick={() => handlePinToggle(subject)}
-                      className={[
-                        'neo-well p-3 space-y-1.5 cursor-pointer transition-all',
-                        isSelected
-                          ? 'border-crimson/70 ring-1 ring-crimson/35'
-                          : 'border-crimson/30 hover:border-crimson/55',
-                      ].join(' ')}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className={`beacon ${h.severity}`} aria-hidden="true" />
-                          <span className="text-xs font-bold text-bright truncate">{h.title}</span>
-                          {isPinned && <span className="sig-chip info text-[8.5px]">PINNED</span>}
-                        </div>
-                        <div className="flex items-center gap-1 flex-shrink-0">
-                          <span className="sig-chip critical">{h.owner}</span>
+                    <tr key={entry.id} className="border-b border-edge/15 last:border-0">
+                      <td className="py-2 pl-3 pr-2">
+                        <span
+                          className={`sig-chip uppercase ${
+                            res.status === 'staged'
+                              ? 'optimal'
+                              : res.status === 'snoozed'
+                                ? 'caution'
+                                : 'nominal'
+                          }`}
+                        >
+                          {res.status}
+                        </span>
+                      </td>
+                      <td className="py-2 px-2 font-bold text-bright">{entry.packet.title}</td>
+                      <td className="py-2 px-2 text-[11px] text-dim">{res.reason}</td>
+                      <td className="py-2 px-2 font-data text-[10.5px] text-ghost">{res.decidedAt}</td>
+                      <td className="py-2 pl-2 pr-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setModalSubject(subject);
-                            }}
+                            onClick={() => setModalSubject(entry.subject)}
                             className="neo-btn p-1"
-                            title="Open full evidence dossier modal"
-                            aria-label={`Open full evidence modal for ${h.title}`}
+                            title="Inspect full source audit"
+                            aria-label={`Inspect audit for ${entry.packet.title}`}
                           >
                             <Maximize2 size={10} />
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => handleReopen(entry)}
+                            className="neo-btn py-0.5 px-2 text-[10.5px]"
+                          >
+                            <RotateCcw size={10} aria-hidden="true" />
+                            <span>Reopen</span>
+                          </button>
                         </div>
-                      </div>
-                      <p className="text-xs text-dim leading-relaxed">{h.detail}</p>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {h.triggerAnalytes.map((a) => (
-                          <span key={a} className="sig-chip nominal font-data">
-                            {a.toUpperCase()}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            )}
-          </section>
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
-          {/* Unlisted "Ghost" Conditions */}
-          <section className="neo-surface p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-crimson">
-                  Chart Truth · De-Obfuscation
-                </div>
-                <h2 className="text-sm font-bold text-bright leading-tight">
-                  Unlisted &ldquo;Ghost&rdquo; Conditions Detected
-                </h2>
-              </div>
-              <span className="sig-chip critical">{cockpit.unlistedConditions.length} DETECTED</span>
-            </div>
-
-            {cockpit.unlistedConditions.length === 0 ? (
-              <div className="neo-well p-3 text-xs text-emerald">
-                Problem list is reconciled with all observed longitudinal evidence.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {cockpit.unlistedConditions.map((c) => {
-                  const staged = mem.stagedConditions.includes(c.conditionId);
-                  const disp = dispositions[c.conditionId] ?? c.disposition;
-                  const isLit = c.linkedAnalytes.some((a) => trace.analytes.has(a));
-                  const subject: EvidenceSubject = { kind: 'unlisted', item: c };
-                  const isSelected = activeSubjectId === getSubjectId(subject);
-                  const isPinned = Boolean(pinnedSubject && getSubjectId(pinnedSubject) === getSubjectId(subject));
-                  return (
-                    <div
-                      key={c.conditionId}
-                      data-evidence-lit={litAttr(isLit, trace.tone)}
-                      onMouseEnter={() => handleHoverSubject(subject, c.linkedAnalytes, [])}
-                      onMouseLeave={onClearTrace}
-                      onClick={() => handlePinToggle(subject)}
-                      className={[
-                        'neo-well p-3 space-y-2 cursor-pointer transition-all',
-                        disp === 'does_not_have' ? 'opacity-50' : '',
-                        isSelected ? 'border-info/70 ring-1 ring-info/35' : 'hover:border-info/45',
-                      ].join(' ')}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`beacon ${c.severity}`} aria-hidden="true" />
-                            <span className="text-xs font-bold text-bright">{c.name}</span>
-                            <span className="sig-chip info font-data">{c.icd10}</span>
-                            <span className="sig-chip violet">{c.hcc}</span>
-                            <span className="sig-chip nominal">{c.confidence}% conf</span>
-                            {isPinned && <span className="sig-chip info text-[8.5px]">PINNED</span>}
-                          </div>
-                          <p className="text-xs text-dim mt-1 leading-relaxed">{c.summary}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setModalSubject(subject);
-                          }}
-                          className="neo-btn p-1 flex-shrink-0"
-                          title="Open full evidence dossier modal"
-                          aria-label={`Open full evidence modal for ${c.name}`}
-                        >
-                          <Maximize2 size={10} />
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {c.evidenceTags.map((tag) => (
-                          <span key={tag} className="sig-chip caution font-data">
-                            {tag}
-                          </span>
-                        ))}
-                        <span className="text-[10px] text-ghost ml-1">{c.guideline}</span>
-                      </div>
-
-                      <div
-                        className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-edge/25"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span className="text-[11px] font-medium text-emerald truncate max-w-[260px]">
-                          {c.recommendedAction}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleDisposition(c.conditionId, c.name, 'accepted')}
-                            className={`neo-btn py-1 px-2 text-[11px] ${staged ? 'neo-btn-optimal' : ''}`}
-                          >
-                            <Check size={11} aria-hidden="true" />
-                            <span>{staged ? 'Staged to Problem List' : 'Accept & Stage'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDisposition(c.conditionId, c.name, 'snoozed')}
-                            className={`neo-btn py-1 px-2 text-[11px] ${disp === 'snoozed' ? 'is-active' : ''}`}
-                            title="Snooze for 90 days"
-                          >
-                            <Clock size={11} aria-hidden="true" />
-                            <span>Snooze</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDisposition(c.conditionId, c.name, 'does_not_have')}
-                            className={`neo-btn py-1 px-2 text-[11px] ${disp === 'does_not_have' ? 'neo-btn-critical' : ''}`}
-                            title="Mark as Does Not Have"
-                          >
-                            <XCircle size={11} aria-hidden="true" />
-                            <span>Does Not Have</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* Silent Drifts + EHR Listed Problem List */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <section className="neo-surface p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <Zap size={13} className="text-amber" aria-hidden="true" />
-                  <h2 className="text-xs font-bold text-bright">Silent Drifts &amp; Note Spans</h2>
-                </div>
-                <span className="sig-chip caution">{cockpit.silentDrifts.length}</span>
-              </div>
-
-              {cockpit.silentDrifts.length === 0 && cockpit.extractedFacts.length === 0 ? (
-                <div className="neo-well p-3 text-xs text-dim">
-                  No occult lab velocities or uncoded note facts detected.
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {cockpit.silentDrifts.map((d) => {
-                    const subject: EvidenceSubject = { kind: 'drift', item: d };
-                    const isSelected = activeSubjectId === getSubjectId(subject);
-                    return (
-                      <div
-                        key={`${d.analyte}-${d.code}`}
-                        onMouseEnter={() => handleHoverSubject(subject, [d.analyte], [])}
-                        onMouseLeave={onClearTrace}
-                        onClick={() => handlePinToggle(subject)}
-                        className={[
-                          'neo-well p-2.5 flex items-start justify-between gap-2 cursor-pointer transition-all',
-                          isSelected ? 'border-amber/70 ring-1 ring-amber/35' : 'hover:border-amber/45',
-                        ].join(' ')}
-                      >
-                        <div>
-                          <span className="text-[10px] font-data font-bold text-amber uppercase">
-                            {d.code.replace(/_/g, ' ')}
-                          </span>
-                          <p className="text-[11px] text-bright mt-0.5">{d.detail}</p>
-                        </div>
-                        <span className="sig-chip caution font-data tabular-nums flex-shrink-0">
-                          {d.delta > 0 ? `+${d.delta}` : d.delta}
-                        </span>
-                      </div>
-                    );
-                  })}
-
-                  {cockpit.extractedFacts.map((f) => (
-                    <div key={f.factId} className="neo-well p-2.5 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-info flex items-center gap-1">
-                          <Quote size={10} aria-hidden="true" />
-                          {f.category.replace(/_/g, ' ')}
-                        </span>
-                        <span className="sig-chip optimal">{Math.round(f.confidence * 100)}%</span>
-                      </div>
-                      <blockquote className="text-[11px] italic text-bright border-l-2 border-info pl-2 my-0.5">
-                        &ldquo;{f.quoteSpan}&rdquo;
-                      </blockquote>
-                      <div className="text-[9.5px] font-data text-ghost">
-                        {f.sourceDocumentRef} (chars {f.charStart}–{f.charEnd})
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="neo-surface p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold text-bright">EHR Listed Problem List</h2>
-                <span className="sig-chip nominal">{cockpit.listedConditions.length}</span>
-              </div>
-              {cockpit.listedConditions.length === 0 ? (
-                <div className="neo-well p-3 text-xs text-dim">No active EHR conditions documented.</div>
-              ) : (
-                <div className="space-y-1.5">
-                  {cockpit.listedConditions.map((c) => (
-                    <div key={c.conditionId} className="neo-well p-2.5 flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-bold text-bright">{c.name}</span>
-                          <span className="font-data text-[10px] text-dim">{c.icd10}</span>
-                        </div>
-                        <p className="text-[10.5px] text-dim mt-0.5 line-clamp-2">{c.summary}</p>
-                      </div>
-                      <span
-                        className={`sig-chip flex-shrink-0 ${
-                          c.controlStatus === 'controlled'
-                            ? 'optimal'
-                            : c.controlStatus === 'suboptimal'
-                              ? 'caution'
-                              : 'info'
-                        }`}
-                      >
-                        {c.controlStatus}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        </div>
-
-        {/* Right 5 Cols (Sticky): Live 100% Transparent Evidence & Provenance Dossier (#1) */}
-        <aside className="lg:col-span-5 lg:sticky lg:top-2 self-start">
-          <EvidenceDossierPanel
-            subject={activeSubject}
-            cockpit={cockpit}
-            pinned={Boolean(pinnedSubject)}
-            onTogglePin={() => {
-              if (pinnedSubject) {
-                setPinnedSubject(null);
-              } else if (activeSubject) {
-                setPinnedSubject(activeSubject);
-              }
-            }}
-            onExpandModal={() => activeSubject && setModalSubject(activeSubject)}
-            actions={dossierActions}
-          />
-        </aside>
-      </div>
-
-      {/* Expandable Full-Transparency Provenance Modal (#2) */}
+      {/* Level 3: Full Source Audit & Provenance Modal */}
       <EvidenceDossierModal
         subject={modalSubject}
         cockpit={cockpit}

@@ -1,14 +1,13 @@
 // =============================================================================
-// Medgnosis × Aetheris — 100% Transparent Clinical Evidence Synthesis Dossier
-// Aggregates raw longitudinal lab series, implicated medications, verbatim note
-// spans, derived indices, and deterministic rule provenance for any Safety
-// Hazard, Unlisted Condition, or Silent Drift — zero tab-hopping required.
+// Medgnosis × Aetheris — 100% Transparent Clinical Evidence Synthesis Engine
+// Grounded in Phansalkar et al. (JAMIA 2010), Bates' Ten Commandments,
+// NISTIR 7804, and 2024-2025 Clinical XAI Calibrated-Trust principles:
 //
-// Exports:
-//   - synthesizeEvidencePacket()  Pure evidence aggregator from cockpit state
-//   - EvidenceDossierPanel        Sticky right-pane live dossier (#1)
-//   - EvidenceDossierModal        Centered full-transparency provenance modal (#2)
-//   - EvidencePeekWrapper         260ms intent-delayed hover peek + modal trigger (#2)
+//   Level 1: Glanceable 1-line numeric proof (compactProofLine) in Decision Ledger
+//   Level 2: Left-to-Right 3-Part Clinical Rationale Drawer (EvidenceCompactDrawer)
+//            1) Criteria Met Checklist  2) Flowsheet-style Proof Table  3) Counterfactual + Action
+//   Level 3: Full Source Audit Modal (EvidenceDossierModal) with 6-point raw
+//            timestamps, LOINCs, verbatim note char offsets, and Layer 4 stamp.
 // =============================================================================
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -16,17 +15,18 @@ import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ExternalLink,
   FileText,
-  Lock,
   Maximize2,
   Pill,
   Quote,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Unlock,
   X,
   XCircle,
   Zap,
@@ -49,9 +49,19 @@ export type EvidenceSubject =
   | { kind: 'unlisted'; item: CockpitUnlistedCondition }
   | { kind: 'drift'; item: CockpitSilentDrift };
 
+export const CDS_OVERRIDE_REASONS = [
+  { id: 'clinical_judgment', label: 'Clinical judgment (benefit > risk)' },
+  { id: 'already_addressed', label: 'Already addressed' },
+  { id: 'data_error', label: 'Chart / lab data error' },
+  { id: 'patient_declined', label: 'Patient declined' },
+] as const;
+
+export type CdsOverrideReasonId = (typeof CDS_OVERRIDE_REASONS)[number]['id'];
+
 export interface SynthesizedEvidencePacket {
   id: string;
   kindLabel: string;
+  shortTier: 'SAFETY' | 'UNLISTED' | 'DRIFT';
   tone: CockpitTone;
   title: string;
   summary: string;
@@ -60,6 +70,12 @@ export interface SynthesizedEvidencePacket {
   evidenceTags: string[];
   evidenceRefs: string[];
   recommendedAction: string | null;
+  /** Concise 1-line tabular numeric proof for 3-second Decision Ledger scan */
+  compactProofLine: string;
+  /** Deterministic criteria checklist ("Why we flagged this") */
+  criteriaChecklist: string[];
+  /** Counterfactual clinical impact ("What changes if you act?") */
+  counterfactualImpact: string | null;
   analytes: CockpitAnalyteSeries[];
   medications: CockpitMedication[];
   facts: CockpitExtractedFact[];
@@ -104,12 +120,14 @@ export function synthesizeEvidencePacket(
   let guideline: string | null = null;
   let recommendedAction: string | null = null;
   let kindLabel = '';
+  let shortTier: 'SAFETY' | 'UNLISTED' | 'DRIFT' = 'SAFETY';
   let tone: CockpitTone = 'critical';
   const codes: Array<{ label: string; tone: CockpitTone }> = [];
 
   if (subject.kind === 'hazard') {
     const h = subject.item;
     kindLabel = 'Drug-Organ Safety Hazard';
+    shortTier = 'SAFETY';
     tone = h.severity;
     title = h.title;
     summary = h.detail;
@@ -121,6 +139,7 @@ export function synthesizeEvidencePacket(
   } else if (subject.kind === 'unlisted') {
     const c = subject.item;
     kindLabel = 'Unlisted Condition · Chart Truth';
+    shortTier = 'UNLISTED';
     tone = c.severity;
     title = c.name;
     summary = c.summary;
@@ -135,6 +154,7 @@ export function synthesizeEvidencePacket(
   } else {
     const d = subject.item;
     kindLabel = 'Silent Longitudinal Drift';
+    shortTier = 'DRIFT';
     tone = 'caution';
     title = d.code.replace(/_/g, ' ');
     summary = d.detail;
@@ -156,7 +176,7 @@ export function synthesizeEvidencePacket(
   }
   const analytes = [...matchedAnalyteSet.values()];
 
-  // Match implicated medications (direct ID match OR text/toxicity correlation)
+  // Match implicated medications
   const medSet = new Map<string, CockpitMedication>();
   const medIdLower = new Set(medIds.map((m) => m.toLowerCase()));
   const searchBlob = `${title} ${summary} ${evidenceTags.join(' ')}`.toLowerCase();
@@ -240,15 +260,98 @@ export function synthesizeEvidencePacket(
     }
   }
 
-  // Match actionable What-If / safety interventions relevant to this subject
-  const matchingInterventions = cockpit.interventions.filter((inv) => {
-    if (subject.kind === 'hazard' && inv.category === 'safety') return true;
-    return inv.linkedAnalytes.some((a) => keySet.has(a.toLowerCase()));
-  }).slice(0, 2);
+  // Match actionable What-If / safety interventions relevant specifically to THIS subject
+  const matchingInterventions = cockpit.interventions
+    .filter((inv) => {
+      const analyteHit = inv.linkedAnalytes.some((a) => keySet.has(a.toLowerCase()));
+      if (analyteHit) return true;
+      if (subject.kind === 'hazard') {
+        const invText = `${inv.title} ${inv.description}`.toLowerCase();
+        const titleWords = title
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length >= 4 && !['active', 'alert', 'overdue', 'with', 'risk'].includes(w));
+        return titleWords.some((w) => invText.includes(w));
+      }
+      return false;
+    })
+    .sort((a, b) => {
+      // Prioritize safety category when analyte/keyword matched
+      const aSafety = a.category === 'safety' ? 1 : 0;
+      const bSafety = b.category === 'safety' ? 1 : 0;
+      return bSafety - aSafety;
+    })
+    .slice(0, 2);
+
+  // Build concise 1-line tabular numeric proof for the Decision Ledger (L1)
+  const proofParts: string[] = [];
+  if (medications.length > 0 && subject.kind === 'hazard') {
+    proofParts.push(medications.map((m) => m.ingredient || m.name.split(' ')[0]).slice(0, 3).join(' + '));
+  }
+  if (analytes.length > 0) {
+    for (const a of analytes.slice(0, medications.length > 0 && subject.kind === 'hazard' ? 2 : 3)) {
+      const flag = a.status.includes('high') ? '↑' : a.status.includes('low') ? '↓' : '';
+      proofParts.push(`${a.shortName} ${formatVal(a.latestValue)}${flag}`);
+    }
+  } else if (evidenceTags.length > 0) {
+    proofParts.push(...evidenceTags.slice(0, 3));
+  }
+  const compactProofLine = proofParts.join(' · ') || summary.slice(0, 72);
+
+  // Build structured 3-4 item Deterministic Criteria Checklist (L2 Part 1)
+  const criteriaChecklist: string[] = [];
+  if (subject.kind === 'hazard') {
+    if (medications.length > 0) {
+      criteriaChecklist.push(
+        `${medications.length} concurrent interacting agent${medications.length > 1 ? 's' : ''}: ${medications.map((m) => m.ingredient || m.name.split(' ')[0]).join(' + ')}`,
+      );
+    }
+    for (const a of analytes.slice(0, 2)) {
+      criteriaChecklist.push(
+        `${a.shortName} ${formatVal(a.latestValue)} ${a.unit} (Ref ${a.refLow}–${a.refHigh}, ${a.deltaText})`,
+      );
+    }
+    if (facts[0]) {
+      criteriaChecklist.push(`Corroborated by note span in ${facts[0].sourceDocumentRef}`);
+    }
+    if (criteriaChecklist.length === 0) criteriaChecklist.push(summary);
+  } else if (subject.kind === 'unlisted') {
+    if (evidenceTags.length > 0) {
+      criteriaChecklist.push(`Biomarker criteria met: ${evidenceTags.join(' · ')}`);
+    } else if (analytes.length > 0) {
+      criteriaChecklist.push(
+        `Sustained abnormality: ${analytes.slice(0, 2).map((a) => `${a.shortName} ${formatVal(a.latestValue)} ${a.unit}`).join(', ')}`,
+      );
+    }
+    criteriaChecklist.push(`Absent from active EHR Problem List (${subject.item.icd10}${subject.item.hcc ? ` · ${subject.item.hcc}` : ''})`);
+    criteriaChecklist.push(`Guideline rule: ${subject.item.guideline} (${subject.item.confidence}% deterministic confidence)`);
+  } else {
+    const a = analytes[0];
+    if (a) {
+      criteriaChecklist.push(`${a.name} trajectory: ${a.points.slice(-3).map((p) => formatVal(p.value)).join(' → ')} ${a.unit}`);
+      criteriaChecklist.push(`Net shift ${a.deltaText} vs baseline (Ref ${a.refLow}–${a.refHigh})`);
+    } else {
+      criteriaChecklist.push(summary);
+    }
+  }
+
+  // Counterfactual clinical impact ("What changes if I act?" — JMIR/JAMIA 2024 XAI)
+  let counterfactualImpact: string | null = null;
+  if (subject.kind === 'hazard' && searchBlob.includes('colonoscopy')) {
+    counterfactualImpact =
+      'Fast-track Diagnostic Colonoscopy + Iron/Ferritin/TIBC workup; stop OTC NSAID to halt occult GI bleeding.';
+  } else if (matchingInterventions[0]) {
+    counterfactualImpact = `${matchingInterventions[0].title}: ${matchingInterventions[0].impactSummary}`;
+  } else if (recommendedAction) {
+    counterfactualImpact = recommendedAction;
+  } else if (subject.kind === 'hazard') {
+    counterfactualImpact = `Resolving this hazard removes an active Layer 4 ${subject.item.owner} safety flag.`;
+  }
 
   return {
     id: getSubjectId(subject),
     kindLabel,
+    shortTier,
     tone,
     title,
     summary,
@@ -257,17 +360,20 @@ export function synthesizeEvidencePacket(
     evidenceTags,
     evidenceRefs,
     recommendedAction,
+    compactProofLine,
+    criteriaChecklist,
+    counterfactualImpact,
     analytes,
     medications,
     facts,
     derivedChips,
     matchingInterventions,
-    verificationSummary: `Layer 4 Deterministic Gate · ${cockpit.verification.checksRun} checks passed · ${cockpit.verification.fdaPosture}`,
+    verificationSummary: `Layer 4 Gate · ${cockpit.verification.checksRun} checks passed · ${cockpit.verification.fdaPosture}`,
   };
 }
 
 // =============================================================================
-// Shared Dossier Body (used in both Sticky Right Pane #1 and Full Modal #2)
+// Shared Actions Interface
 // =============================================================================
 
 export interface EvidenceDossierActions {
@@ -277,18 +383,413 @@ export interface EvidenceDossierActions {
     conditionId: string,
     name: string,
     next: 'accepted' | 'does_not_have' | 'snoozed',
+    reasonLabel?: string,
   ) => void;
   isInterventionStaged?: (interventionId: string) => boolean;
   onToggleIntervention?: (interventionId: string, title: string) => void;
+  onDismissSubject?: (subject: EvidenceSubject, reasonLabel: string) => void;
   onJumpToFlowsheet?: () => void;
 }
+
+// =============================================================================
+// Level 2: Left-to-Right 3-Part Clinical Proof Drawer (Zero Clipping)
+// =============================================================================
+
+interface EvidenceCompactDrawerProps {
+  subject: EvidenceSubject;
+  cockpit: CockpitPatientResponse;
+  onClose: () => void;
+  onExpandModal: () => void;
+  onStepPrev?: () => void;
+  onStepNext?: () => void;
+  stepIndexLabel?: string;
+  actions?: EvidenceDossierActions;
+}
+
+export function EvidenceCompactDrawer({
+  subject,
+  cockpit,
+  onClose,
+  onExpandModal,
+  onStepPrev,
+  onStepNext,
+  stepIndexLabel,
+  actions,
+}: EvidenceCompactDrawerProps) {
+  const [showOverridePicker, setShowOverridePicker] = useState(false);
+
+  const packet = useMemo(
+    () => synthesizeEvidencePacket(subject, cockpit),
+    [subject, cockpit],
+  );
+
+  useEffect(() => {
+    setShowOverridePicker(false);
+  }, [packet.id]);
+
+  const condId = subject.kind === 'unlisted' ? subject.item.conditionId : null;
+  const condStaged = condId ? Boolean(actions?.isConditionStaged?.(condId)) : false;
+  const condDisp =
+    subject.kind === 'unlisted'
+      ? (actions?.getConditionDisposition?.(subject.item.conditionId) ?? subject.item.disposition)
+      : 'pending';
+
+  return (
+    <aside
+      aria-label="Clinical Rationale and Proof Drawer"
+      className="neo-surface p-3.5 border-info/40 flex flex-col max-h-[calc(100vh-200px)] min-h-[380px]"
+    >
+      {/* Top Bar: Stepper + Full Audit + Close */}
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-edge/25 flex-shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className={`sig-chip font-extrabold ${
+              packet.shortTier === 'SAFETY'
+                ? 'critical'
+                : packet.shortTier === 'UNLISTED'
+                  ? 'caution'
+                  : 'info'
+            }`}
+          >
+            {packet.shortTier}
+          </span>
+          {stepIndexLabel && (
+            <span className="font-data text-[10px] text-ghost tabular-nums">{stepIndexLabel}</span>
+          )}
+          {(onStepPrev || onStepNext) && (
+            <div className="inline-flex items-center gap-0.5 ml-1">
+              <button
+                type="button"
+                disabled={!onStepPrev}
+                onClick={onStepPrev}
+                className="neo-btn p-1 disabled:opacity-35"
+                title="Previous opportunity (↑)"
+                aria-label="Previous opportunity"
+              >
+                <ChevronLeft size={11} />
+              </button>
+              <button
+                type="button"
+                disabled={!onStepNext}
+                onClick={onStepNext}
+                className="neo-btn p-1 disabled:opacity-35"
+                title="Next opportunity (↓)"
+                aria-label="Next opportunity"
+              >
+                <ChevronRight size={11} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <button
+            type="button"
+            onClick={onExpandModal}
+            className="neo-btn py-0.5 px-2 text-[10px]"
+            title="Open Full Source Audit Modal"
+            aria-label="Expand full evidence dossier modal"
+          >
+            <Maximize2 size={10} aria-hidden="true" />
+            <span>Full Audit</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="neo-btn p-1"
+            title="Close proof pane (Esc)"
+            aria-label="Close proof pane"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Body: Title + Part 1 (Criteria) + Part 2 (Evidence Table/Meds/Quotes) */}
+      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-thin space-y-2.5 py-2.5 pr-0.5">
+      {/* Title + Codes */}
+      <div>
+        <h3 className="text-sm font-bold text-bright leading-snug">{packet.title}</h3>
+        <div className="flex items-center gap-1.5 flex-wrap mt-1">
+          {packet.codes.map((c) => (
+            <span key={c.label} className={`sig-chip ${c.tone} font-data`}>
+              {c.label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* PART 1: Criteria Met Checklist ("Why we flagged this") */}
+      <div className="neo-well p-2.5 space-y-1">
+        <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-info">
+          1 · Why Flagged (Criteria Met)
+        </div>
+        <ul className="space-y-1 text-[11.5px] text-bright/95">
+          {packet.criteriaChecklist.map((line, idx) => (
+            <li key={idx} className="flex items-start gap-1.5 leading-snug">
+              <CheckCircle2 size={12} className="text-emerald flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* PART 2: Compact Flowsheet-Style Biomarker & Regimen Proof Table */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-info">
+            2 · Synthesized Source Evidence
+          </span>
+          {actions?.onJumpToFlowsheet && (
+            <button
+              type="button"
+              onClick={actions.onJumpToFlowsheet}
+              className="text-[10px] text-info hover:underline inline-flex items-center gap-1"
+            >
+              <span>Flowsheet</span>
+              <ExternalLink size={9} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {/* Compact Biomarker Mini-Table (1 crisp row per analyte — fits cleanly above the fold!) */}
+        {packet.analytes.length > 0 && (
+          <div className="neo-well p-0 overflow-hidden">
+            <table className="w-full text-[11px] border-collapse">
+              <thead>
+                <tr className="border-b border-edge/25 bg-[var(--bg-surface-elevated)] text-[9px] uppercase tracking-wider text-dim">
+                  <th className="text-left px-2 py-1 font-extrabold">Analyte</th>
+                  <th className="text-left px-1.5 py-1 font-extrabold">Recent Trend</th>
+                  <th className="text-right px-1.5 py-1 font-extrabold">Latest</th>
+                  <th className="text-right px-1.5 py-1 font-extrabold">Ref</th>
+                  <th className="text-center px-1.5 py-1 font-extrabold">Spark</th>
+                </tr>
+              </thead>
+              <tbody>
+                {packet.analytes.map((a) => {
+                  const isAbn = a.status !== 'normal';
+                  const isCrit = a.status.includes('critical');
+                  const recent = a.points.slice(-3);
+                  return (
+                    <tr
+                      key={a.key}
+                      className="border-b border-edge/15 last:border-0"
+                      title={`${a.name} (LOINC ${a.loinc}) · ${a.deltaText}`}
+                    >
+                      <td className="px-2 py-1 font-semibold text-bright whitespace-nowrap">
+                        {a.shortName}
+                      </td>
+                      <td className="px-1.5 py-1 font-data text-[10px] text-dim tabular-nums whitespace-nowrap">
+                        {recent.map((p) => formatVal(p.value)).join(' → ')}
+                      </td>
+                      <td
+                        className={`px-1.5 py-1 text-right font-data font-bold tabular-nums whitespace-nowrap ${
+                          isCrit ? 'text-crimson' : isAbn ? 'text-amber' : 'text-bright'
+                        }`}
+                      >
+                        {formatVal(a.latestValue)}
+                        {a.status.includes('high') ? ' H' : a.status.includes('low') ? ' L' : ''}
+                      </td>
+                      <td className="px-1.5 py-1 text-right font-data text-[9.5px] text-ghost tabular-nums whitespace-nowrap">
+                        {a.refLow}–{a.refHigh}
+                      </td>
+                      <td className="px-1.5 py-0.5 text-center">
+                        <div className="inline-block scale-90 origin-center">
+                          <MicroSparklineSVG analyte={a} projectedValue={null} hasSim={false} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Derived Indices Pills */}
+        {packet.derivedChips.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {packet.derivedChips.map((d) => (
+              <span key={d.label} className={`sig-chip ${d.tone} font-data`}>
+                {d.label}: {d.value}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Compact Implicated Regimen Rows */}
+        {packet.medications.length > 0 && (
+          <div className="neo-well p-2 space-y-1">
+            <div className="text-[9px] font-extrabold uppercase tracking-[0.08em] text-crimson flex items-center gap-1">
+              <Pill size={9} aria-hidden="true" />
+              <span>Implicated Meds ({packet.medications.length})</span>
+            </div>
+            {packet.medications.map((m) => (
+              <div key={m.medId} className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-medium text-bright truncate" title={`${m.name} — ${m.doseText}`}>
+                  {m.name}
+                  {m.source === 'medgemma_extracted' && (
+                    <span className="text-violet text-[9.5px] ml-1">(Note OTC)</span>
+                  )}
+                </span>
+                {m.toxicityBadge && (
+                  <span className={`sig-chip ${m.toxicityBadge.tone} text-[8.5px] flex-shrink-0`}>
+                    {m.toxicityBadge.label}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* First Verbatim Quote Provenance */}
+        {packet.facts[0] && (
+          <div className="neo-well p-2 space-y-0.5">
+            <div className="flex items-center justify-between text-[9px] font-bold uppercase text-info">
+              <span className="inline-flex items-center gap-1">
+                <Quote size={9} aria-hidden="true" />
+                Note Quote · {packet.facts[0].sourceDocumentRef}
+              </span>
+              <span className="font-data text-emerald">
+                chars {packet.facts[0].charStart}–{packet.facts[0].charEnd}
+              </span>
+            </div>
+            <p className="text-[11px] italic text-bright/95 leading-snug">
+              &ldquo;{packet.facts[0].quoteSpan}&rdquo;
+            </p>
+          </div>
+        )}
+      </div>
+
+      </div>
+
+      {/* PART 3 (Pinned Footer): Counterfactual Impact + Decision Controls */}
+      <div className="pt-2.5 border-t border-edge/25 space-y-2 flex-shrink-0">
+        {packet.counterfactualImpact && (
+          <div className="neo-well px-2.5 py-2 border-emerald/35 space-y-0.5">
+            <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-emerald">
+              3 · Expected Clinical Impact
+            </div>
+            <p className="text-[11.5px] text-bright leading-snug">{packet.counterfactualImpact}</p>
+          </div>
+        )}
+
+        {/* Primary Action Buttons */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {subject.kind === 'unlisted' && condId && actions?.onConditionDisposition && (
+            <>
+              <button
+                type="button"
+                onClick={() => actions.onConditionDisposition?.(condId, subject.item.name, 'accepted')}
+                className="neo-btn neo-btn-optimal py-1 px-2.5 text-[11px]"
+              >
+                <Check size={11} aria-hidden="true" />
+                <span>{condStaged ? '✓ Staged to Problem List' : 'Accept & Stage'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => actions.onConditionDisposition?.(condId, subject.item.name, 'snoozed')}
+                className={`neo-btn py-1 px-2 text-[11px] ${condDisp === 'snoozed' ? 'is-active' : ''}`}
+              >
+                <Clock size={11} aria-hidden="true" />
+                <span>Snooze 90d</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOverridePicker((v) => !v)}
+                className={`neo-btn py-1 px-2 text-[11px] ${
+                  condDisp === 'does_not_have' || showOverridePicker ? 'neo-btn-critical' : ''
+                }`}
+              >
+                <XCircle size={11} aria-hidden="true" />
+                <span>Does Not Have ▾</span>
+              </button>
+            </>
+          )}
+
+          {subject.kind === 'hazard' && actions?.onToggleIntervention && (
+            <>
+              {packet.matchingInterventions.slice(0, 1).map((inv) => {
+                const active = Boolean(actions.isInterventionStaged?.(inv.id));
+                return (
+                  <button
+                    key={inv.id}
+                    type="button"
+                    onClick={() => actions.onToggleIntervention?.(inv.id, inv.title)}
+                    className={`neo-btn py-1 px-2.5 text-[11px] ${active ? 'neo-btn-optimal' : 'neo-btn-optimal'}`}
+                  >
+                    <Sparkles size={11} aria-hidden="true" />
+                    <span>{active ? '✓ Order Staged' : `+ Stage: ${inv.title}`}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setShowOverridePicker((v) => !v)}
+                className={`neo-btn py-1 px-2 text-[11px] ${showOverridePicker ? 'neo-btn-critical' : ''}`}
+              >
+                <XCircle size={11} aria-hidden="true" />
+                <span>Override ▾</span>
+              </button>
+            </>
+          )}
+
+          {subject.kind === 'drift' && (
+            <button
+              type="button"
+              onClick={() => setShowOverridePicker((v) => !v)}
+              className="neo-btn py-1 px-2 text-[11px]"
+            >
+              <Check size={11} aria-hidden="true" />
+              <span>Acknowledge / Defer ▾</span>
+            </button>
+          )}
+        </div>
+
+        {/* 1-Click Inline Override / Dismissal Reason Chips (CDS Hooks /feedback governance) */}
+        {showOverridePicker && (
+          <div className="neo-well p-2 space-y-1.5 border-crimson/35">
+            <div className="text-[9px] font-extrabold uppercase tracking-[0.08em] text-dim">
+              Select reason (logged to CDS audit trail):
+            </div>
+            <div className="flex items-center gap-1 flex-wrap">
+              {CDS_OVERRIDE_REASONS.map((reason) => (
+                <button
+                  key={reason.id}
+                  type="button"
+                  onClick={() => {
+                    setShowOverridePicker(false);
+                    if (subject.kind === 'unlisted' && condId) {
+                      actions?.onConditionDisposition?.(condId, subject.item.name, 'does_not_have', reason.label);
+                    } else {
+                      actions?.onDismissSubject?.(subject, reason.label);
+                    }
+                  }}
+                  className="neo-btn py-0.5 px-2 text-[10px] hover:border-crimson/60"
+                >
+                  {reason.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 text-[9.5px] font-data text-emerald">
+          <ShieldCheck size={10} aria-hidden="true" />
+          <span className="truncate">{packet.verificationSummary}</span>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// =============================================================================
+// Full Source Audit Body (Level 3 Modal — 6-Point Raw Timestamps & Offsets)
+// =============================================================================
 
 interface EvidenceDossierPanelProps {
   subject: EvidenceSubject | null;
   cockpit: CockpitPatientResponse;
-  pinned?: boolean;
-  onTogglePin?: () => void;
-  onExpandModal?: () => void;
   actions?: EvidenceDossierActions;
   expanded?: boolean;
 }
@@ -296,9 +797,6 @@ interface EvidenceDossierPanelProps {
 export function EvidenceDossierPanel({
   subject,
   cockpit,
-  pinned = false,
-  onTogglePin,
-  onExpandModal,
   actions,
   expanded = false,
 }: EvidenceDossierPanelProps) {
@@ -307,17 +805,7 @@ export function EvidenceDossierPanel({
     [subject, cockpit],
   );
 
-  if (!subject || !packet) {
-    return (
-      <div className="neo-surface p-5 text-center space-y-2">
-        <ShieldCheck size={20} className="text-emerald mx-auto" aria-hidden="true" />
-        <p className="text-xs font-semibold text-bright">No Active Signals Selected</p>
-        <p className="text-[11px] text-dim">
-          Hover or select any safety hazard, drift, or unlisted condition to inspect synthesized source evidence.
-        </p>
-      </div>
-    );
-  }
+  if (!subject || !packet) return null;
 
   const condId = subject.kind === 'unlisted' ? subject.item.conditionId : null;
   const condStaged = condId ? Boolean(actions?.isConditionStaged?.(condId)) : false;
@@ -328,76 +816,54 @@ export function EvidenceDossierPanel({
 
   return (
     <div
-      className={[
-        'space-y-3',
-        expanded ? '' : 'neo-surface p-3.5 border-info/35',
-      ].join(' ')}
+      className={['space-y-3', expanded ? '' : 'neo-surface p-3.5 border-info/35'].join(' ')}
       aria-label="Synthesized Evidence Provenance Dossier"
     >
-      {/* Header: Category Eyebrow + Pin/Expand Controls */}
-      <div className="flex items-start justify-between gap-2 pb-2 border-b border-edge/25">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className={`beacon ${packet.tone}`} aria-hidden="true" />
-            <span
-              className={`text-[9.5px] font-extrabold uppercase tracking-[0.09em] ${
-                packet.tone === 'critical'
-                  ? 'text-crimson'
-                  : packet.tone === 'caution'
-                    ? 'text-amber'
-                    : 'text-info'
-              }`}
-            >
-              {packet.kindLabel}
-            </span>
-          </div>
-          <h3 className="text-sm font-bold text-bright mt-0.5 leading-snug">{packet.title}</h3>
-          <div className="flex items-center gap-1.5 flex-wrap mt-1">
-            {packet.codes.map((c) => (
-              <span key={c.label} className={`sig-chip ${c.tone} font-data`}>
-                {c.label}
-              </span>
-            ))}
-          </div>
+      {/* Header */}
+      <div className="pb-2 border-b border-edge/25">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className={`beacon ${packet.tone}`} aria-hidden="true" />
+          <span
+            className={`text-[9.5px] font-extrabold uppercase tracking-[0.09em] ${
+              packet.tone === 'critical'
+                ? 'text-crimson'
+                : packet.tone === 'caution'
+                  ? 'text-amber'
+                  : 'text-info'
+            }`}
+          >
+            {packet.kindLabel}
+          </span>
         </div>
-
-        {!expanded && (
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {onTogglePin && (
-              <button
-                type="button"
-                onClick={onTogglePin}
-                className={`neo-btn px-2 py-1 text-[10px] ${pinned ? 'is-active' : ''}`}
-                title={pinned ? 'Unpin dossier (resume hover preview)' : 'Pin dossier'}
-              >
-                {pinned ? <Lock size={10} /> : <Unlock size={10} />}
-                <span>{pinned ? 'Pinned' : 'Live'}</span>
-              </button>
-            )}
-            {onExpandModal && (
-              <button
-                type="button"
-                onClick={onExpandModal}
-                className="neo-btn px-2 py-1 text-[10px]"
-                title="Open full evidence dossier modal"
-                aria-label="Expand full evidence dossier modal"
-              >
-                <Maximize2 size={10} />
-              </button>
-            )}
-          </div>
-        )}
+        <h3 className="text-sm font-bold text-bright mt-0.5 leading-snug">{packet.title}</h3>
+        <div className="flex items-center gap-1.5 flex-wrap mt-1">
+          {packet.codes.map((c) => (
+            <span key={c.label} className={`sig-chip ${c.tone} font-data`}>
+              {c.label}
+            </span>
+          ))}
+        </div>
       </div>
 
-      {/* Clinical Synthesis Summary */}
-      <p className="text-xs text-bright/90 leading-relaxed">{packet.summary}</p>
+      {/* Criteria Checklist + Summary */}
+      <div className="neo-well p-2.5 space-y-1.5">
+        <p className="text-xs text-bright/95 leading-relaxed">{packet.summary}</p>
+        <ul className="space-y-1 text-[11px] text-dim pt-1 border-t border-edge/20">
+          {packet.criteriaChecklist.map((line, i) => (
+            <li key={i} className="flex items-start gap-1.5">
+              <CheckCircle2 size={11} className="text-emerald flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      {/* 1. Longitudinal Biomarker Proof */}
+      {/* 1. Complete 6-Point Raw Longitudinal Biomarker Audit */}
       {packet.analytes.length > 0 && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-info">
-              Longitudinal Biomarker Proof ({packet.analytes.length})
+              Raw Longitudinal Biomarker Audit ({packet.analytes.length})
             </span>
             {actions?.onJumpToFlowsheet && (
               <button
@@ -405,15 +871,15 @@ export function EvidenceDossierPanel({
                 onClick={actions.onJumpToFlowsheet}
                 className="text-[10px] text-info hover:underline inline-flex items-center gap-1"
               >
-                <span>Open Flowsheet</span>
+                <span>Open Epic Flowsheet</span>
                 <ExternalLink size={9} aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <div className={expanded ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'space-y-1.5'}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {packet.analytes.map((a) => {
-              const pts = a.points.slice(expanded ? -6 : -4);
+              const pts = a.points.slice(-6);
               const isAbn = a.status !== 'normal';
               return (
                 <div key={a.key} className="neo-well p-2.5 space-y-1.5">
@@ -444,7 +910,6 @@ export function EvidenceDossierPanel({
                     <MicroSparklineSVG analyte={a} projectedValue={null} hasSim={false} />
                   </div>
 
-                  {/* Exact Raw Chronological Readings (100% Transparent Source Trail) */}
                   {pts.length > 0 && (
                     <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-edge/20 font-data text-[10px] tabular-nums">
                       {pts.map((pt, i) => (
@@ -468,7 +933,6 @@ export function EvidenceDossierPanel({
         </div>
       )}
 
-      {/* Derived Clinical Indices */}
       {packet.derivedChips.length > 0 && (
         <div className="flex items-center gap-1.5 flex-wrap">
           {packet.derivedChips.map((d) => (
@@ -488,10 +952,7 @@ export function EvidenceDossierPanel({
           </div>
           <div className="space-y-1">
             {packet.medications.map((m) => (
-              <div
-                key={m.medId}
-                className="neo-well px-2.5 py-1.5 flex items-start justify-between gap-2"
-              >
+              <div key={m.medId} className="neo-well px-2.5 py-1.5 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[11.5px] font-semibold text-bright">{m.name}</div>
                   <div className="text-[10px] text-dim font-data">
@@ -526,9 +987,7 @@ export function EvidenceDossierPanel({
             {packet.facts.map((f) => (
               <div key={f.factId} className="neo-well p-2 space-y-1">
                 <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span className="font-bold uppercase text-info">
-                    {f.category.replace(/_/g, ' ')}
-                  </span>
+                  <span className="font-bold uppercase text-info">{f.category.replace(/_/g, ' ')}</span>
                   <span className="font-data text-emerald">{Math.round(f.confidence * 100)}% verified</span>
                 </div>
                 <blockquote className="text-[11px] italic text-bright border-l-2 border-info pl-2">
@@ -546,17 +1005,8 @@ export function EvidenceDossierPanel({
         </div>
       )}
 
-      {/* 4. Criteria Tags & Deterministic Provenance Stamp */}
-      <div className="neo-well p-2.5 space-y-1.5">
-        {packet.evidenceTags.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {packet.evidenceTags.map((tag) => (
-              <span key={tag} className="sig-chip caution font-data">
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
+      {/* 4. Deterministic Provenance Stamp */}
+      <div className="neo-well p-2.5 space-y-1">
         {packet.guideline && (
           <div className="text-[10.5px] text-dim">
             <span className="font-semibold text-bright">Rule / Guideline: </span>
@@ -569,19 +1019,17 @@ export function EvidenceDossierPanel({
         </div>
       </div>
 
-      {/* 5. Point-of-Decision Actions */}
+      {/* 5. Point-of-Decision Controls */}
       {subject.kind === 'unlisted' && condId && actions?.onConditionDisposition && (
-        <div className="pt-2 border-t border-edge/25 space-y-2">
+        <div className="pt-2 border-t border-edge/25 flex items-center justify-between gap-2 flex-wrap">
           {packet.recommendedAction && (
-            <div className="text-[11px] font-medium text-emerald">
-              Recommended: {packet.recommendedAction}
-            </div>
+            <span className="text-[11px] font-medium text-emerald">{packet.recommendedAction}</span>
           )}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => actions.onConditionDisposition?.(condId, subject.item.name, 'accepted')}
-              className={`neo-btn ${condStaged ? 'neo-btn-optimal' : 'neo-btn-optimal'}`}
+              className="neo-btn neo-btn-optimal"
             >
               <Check size={11} aria-hidden="true" />
               <span>{condStaged ? 'Staged to Problem List' : 'Accept & Stage'}</span>
@@ -596,7 +1044,9 @@ export function EvidenceDossierPanel({
             </button>
             <button
               type="button"
-              onClick={() => actions.onConditionDisposition?.(condId, subject.item.name, 'does_not_have')}
+              onClick={() =>
+                actions.onConditionDisposition?.(condId, subject.item.name, 'does_not_have', 'Clinical judgment')
+              }
               className={`neo-btn ${condDisp === 'does_not_have' ? 'neo-btn-critical' : ''}`}
             >
               <XCircle size={11} aria-hidden="true" />
@@ -609,31 +1059,21 @@ export function EvidenceDossierPanel({
       {subject.kind === 'hazard' &&
         packet.matchingInterventions.length > 0 &&
         actions?.onToggleIntervention && (
-          <div className="pt-2 border-t border-edge/25 space-y-1.5">
-            <span className="text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-emerald">
-              Immediate Remediation Orders
-            </span>
-            <div className="flex flex-col gap-1.5">
-              {packet.matchingInterventions.map((inv) => {
-                const active = Boolean(actions.isInterventionStaged?.(inv.id));
-                return (
-                  <button
-                    key={inv.id}
-                    type="button"
-                    onClick={() => actions.onToggleIntervention?.(inv.id, inv.title)}
-                    className={`neo-btn justify-between text-left ${active ? 'neo-btn-optimal' : ''}`}
-                  >
-                    <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <Sparkles size={11} className="text-emerald flex-shrink-0" aria-hidden="true" />
-                      <span className="truncate">{inv.title}</span>
-                    </span>
-                    <span className="font-data text-[10px] flex-shrink-0">
-                      {active ? '✓ Staged' : '+ Stage'}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="pt-2 border-t border-edge/25 flex items-center gap-2 flex-wrap">
+            {packet.matchingInterventions.map((inv) => {
+              const active = Boolean(actions.isInterventionStaged?.(inv.id));
+              return (
+                <button
+                  key={inv.id}
+                  type="button"
+                  onClick={() => actions.onToggleIntervention?.(inv.id, inv.title)}
+                  className="neo-btn neo-btn-optimal"
+                >
+                  <Sparkles size={11} aria-hidden="true" />
+                  <span>{active ? `✓ Staged: ${inv.title}` : `+ Stage: ${inv.title}`}</span>
+                </button>
+              );
+            })}
           </div>
         )}
     </div>
@@ -641,7 +1081,7 @@ export function EvidenceDossierPanel({
 }
 
 // =============================================================================
-// Centered Full-Transparency Evidence Dossier Modal (#2)
+// Level 3: Portalized Full-Transparency Source Audit Modal
 // =============================================================================
 
 interface EvidenceDossierModalProps {
@@ -694,7 +1134,7 @@ export function EvidenceDossierModal({
               <AlertTriangle size={14} className="text-info" aria-hidden="true" />
             )}
             <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
-              Full Evidence &amp; Source Provenance Dossier
+              Full Source Audit &amp; Provenance Dossier
             </span>
           </div>
           <button
@@ -720,7 +1160,7 @@ export function EvidenceDossierModal({
 }
 
 // =============================================================================
-// Intent-Delayed Hover Evidence Peek Popover (#2 — used on Synthesis cards)
+// Intent-Delayed Hover Evidence Peek Popover (used on Synthesis cards)
 // =============================================================================
 
 interface EvidencePeekTriggerProps {
@@ -799,11 +1239,10 @@ export function EvidencePeekTrigger({
                 className="neo-btn px-2 py-0.5 text-[10px] flex-shrink-0"
               >
                 <Maximize2 size={9} aria-hidden="true" />
-                <span>Full Dossier</span>
+                <span>Full Audit</span>
               </button>
             </div>
 
-            {/* Compact Biomarker Proof Rows */}
             {packet.analytes.length > 0 && (
               <div className="space-y-1">
                 {packet.analytes.slice(0, 3).map((a) => (
@@ -826,7 +1265,6 @@ export function EvidencePeekTrigger({
               </div>
             )}
 
-            {/* Compact Implicated Meds */}
             {packet.medications.length > 0 && (
               <div className="flex items-center gap-1 flex-wrap">
                 <span className="text-[9.5px] font-bold uppercase text-crimson">Meds:</span>
@@ -838,7 +1276,6 @@ export function EvidencePeekTrigger({
               </div>
             )}
 
-            {/* First Verbatim Quote if present */}
             {packet.facts[0] && (
               <div className="text-[10px] italic text-bright/90 border-l-2 border-info pl-2 line-clamp-2">
                 &ldquo;{packet.facts[0].quoteSpan}&rdquo;
@@ -850,7 +1287,7 @@ export function EvidencePeekTrigger({
 
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/25 text-[9.5px] font-data text-emerald">
               <span className="truncate">{packet.guideline ?? packet.verificationSummary}</span>
-              <span className="text-ghost flex-shrink-0">Click Dossier →</span>
+              <span className="text-ghost flex-shrink-0">Click Audit →</span>
             </div>
           </div>
         </div>
