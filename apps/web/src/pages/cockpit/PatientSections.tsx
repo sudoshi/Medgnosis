@@ -1,0 +1,1648 @@
+// =============================================================================
+// Medgnosis × Aetheris — Tier 2 Single-Patient Priority Sections (7 Views)
+//   1. pt-overview   — Unified 360° Organ & Risk Synthesis
+//   2. pt-deob       — Unlisted Ghost Conditions & Active Safety Hazards
+//   3. pt-labs       — Zero-Click Hover-Morph 2×2 Organ Workbench + Flowsheet Toggle
+//   4. pt-simulator  — Live What-If Therapy Simulator (PREVENT, KDIGO, +6m Labs)
+//   5. pt-prevention — Dual-Ring Prevention Radar + 45 Disease Care-Gap Bundles
+//   6. pt-meds       — Active Meds, OTC Extracted Spans, Toxicity Matrix & Allergies
+//   7. pt-context    — Longitudinal Vitals, Extracted Progress Notes, Docs & Encounters
+// =============================================================================
+
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  FileSearch,
+  FlaskConical,
+  Grid3x3,
+  HeartPulse,
+  Layers,
+  Pin,
+  PinOff,
+  Quote,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
+  XCircle,
+  Zap,
+} from 'lucide-react';
+import type {
+  CockpitOrganPanel,
+  CockpitPatientResponse,
+  CockpitSimulationResult,
+  CockpitTone,
+} from '@medgnosis/shared';
+import {
+  AggregatedOrganChartSVG,
+  KdigoMatrixSVG,
+  LongitudinalVitalsChartSVG,
+  MicroSparklineSVG,
+  PreventGaugeSVG,
+  PreventionRadarSVG,
+  formatAnalyteValue,
+} from '../../components/cockpit/viz/PatientViz.js';
+import { useCockpitStore } from '../../stores/cockpit.js';
+import { useToast } from '../../stores/ui.js';
+import { LabsVitalsTab } from '../../components/patient/LabsVitalsTab.js';
+import { CareGapsTab } from '../../components/patient/CareGapsTab.js';
+import { AllergiesTab } from '../../components/patient/AllergiesTab.js';
+import { DocumentsReportsTab } from '../../components/patient/DocumentsReportsTab.js';
+import { EncountersTab } from '../../components/patient/EncountersTab.js';
+
+export interface CausalTraceState {
+  analytes: Set<string>;
+  meds: Set<string>;
+  tone: 'true' | 'critical' | 'optimal';
+}
+
+export interface PatientSectionCommonProps {
+  cockpit: CockpitPatientResponse;
+  simulation: CockpitSimulationResult | null;
+  simLoading: boolean;
+  trace: CausalTraceState;
+  onSetTrace: (analytes: string[], meds?: string[], tone?: 'true' | 'critical' | 'optimal') => void;
+  onClearTrace: () => void;
+}
+
+function toneTextClass(tone: CockpitTone): string {
+  switch (tone) {
+    case 'critical':
+      return 'text-crimson';
+    case 'caution':
+      return 'text-amber';
+    case 'optimal':
+      return 'text-emerald';
+    case 'info':
+      return 'text-info';
+    case 'violet':
+      return 'text-violet';
+    default:
+      return 'text-dim';
+  }
+}
+
+function litAttr(active: boolean, tone: 'true' | 'critical' | 'optimal'): string | undefined {
+  return active ? tone : undefined;
+}
+
+// =============================================================================
+// 1. Unified 360° Clinical Synthesis Overview (pt-overview)
+// =============================================================================
+
+export function PatientOverviewSection({
+  cockpit,
+  simulation,
+  trace,
+  onSetTrace,
+  onClearTrace,
+}: PatientSectionCommonProps) {
+  const patientId = cockpit.patient.id;
+  const {
+    setPatientSection,
+    patientMemory,
+    togglePatientCondition,
+    stagePatientBundle,
+    setDrawerOpen,
+  } = useCockpitStore();
+  const toast = useToast();
+
+  const mem = patientMemory[patientId] ?? {
+    activeInterventions: [],
+    stagedConditions: [],
+    stagedPrevention: [],
+  };
+  const hasSim = Boolean(simulation && mem.activeInterventions.length > 0);
+  const openPrevCount = cockpit.preventionItems.filter((p) => p.status !== 'up_to_date').length;
+
+  const handleStageOptimal = () => {
+    stagePatientBundle(patientId, {
+      conditions: cockpit.unlistedConditions.map((c) => c.conditionId),
+      interventions: cockpit.interventions.map((i) => i.id),
+      prevention: cockpit.preventionItems
+        .filter((p) => p.status !== 'up_to_date')
+        .map((p) => p.id),
+    });
+    setDrawerOpen(true);
+    toast.success('Optimal evidence-based clinical bundle staged');
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Immediate Safety Hazards Ribbon */}
+      {cockpit.safetyHazards.length > 0 && (
+        <section className="neo-surface p-3.5 border-crimson/40 space-y-2.5" aria-label="Active Safety Hazards">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <span className="beacon critical pulse" aria-hidden="true" />
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-crimson">
+                Immediate Iatrogenic &amp; Clinical Safety Signals ({cockpit.safetyHazards.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPatientSection('pt-deob')}
+              className="neo-btn neo-btn-critical"
+            >
+              Inspect Safety &amp; Unlisted Conditions →
+            </button>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            {cockpit.safetyHazards.map((h) => (
+              <div
+                key={h.hazardId}
+                onMouseEnter={() => onSetTrace(h.triggerAnalytes, h.triggerMeds, 'critical')}
+                onMouseLeave={onClearTrace}
+                className="neo-well p-2.5 flex items-start justify-between gap-3 cursor-default hover:border-crimson/50"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <AlertTriangle size={13} className="text-crimson flex-shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-bold text-bright">{h.title}</span>
+                  </div>
+                  <p className="text-[11px] text-dim mt-1 leading-snug">{h.detail}</p>
+                </div>
+                <span className="sig-chip critical flex-shrink-0">{h.owner}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Main 360° Two-Column Synthesis */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        {/* Left 8 cols: Compact 2×2 Organ System Cards */}
+        <div className="xl:col-span-8 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 className="text-sm font-bold text-bright">Organ-System Trajectory Matrix</h2>
+              <p className="text-[11px] text-dim">
+                Hover any panel or condition to trace causal biomarkers · Click any organ card to open full hover-morphing workbench
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPatientSection('pt-labs')}
+              className="neo-btn"
+            >
+              <FlaskConical size={12} aria-hidden="true" />
+              <span>Open 2×2 Organ Workbench</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {cockpit.organPanels.map((panel) => {
+              const anyLit = panel.analytes.some((a) => trace.analytes.has(a.key));
+              const abnCount = panel.analytes.filter((a) => a.status !== 'normal').length;
+              return (
+                <div
+                  key={panel.key}
+                  data-evidence-lit={litAttr(anyLit, trace.tone)}
+                  onClick={() => setPatientSection('pt-labs')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPatientSection('pt-labs');
+                    }
+                  }}
+                  className="neo-surface p-3 space-y-2.5 cursor-pointer hover:border-info/50 text-left"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`beacon ${panel.severity}`} aria-hidden="true" />
+                        <h3 className="text-xs font-bold text-bright truncate">{panel.title}</h3>
+                      </div>
+                      <p className="text-[10.5px] text-dim truncate mt-0.5">{panel.headline}</p>
+                    </div>
+                    <span className={`sig-chip ${abnCount > 0 ? panel.severity : 'optimal'}`}>
+                      {abnCount > 0 ? `${abnCount} ABN` : 'STABLE'}
+                    </span>
+                  </div>
+
+                  {/* Top 3 Analytes with Micro-Sparklines */}
+                  <div className="space-y-1">
+                    {panel.analytes.slice(0, 3).map((a) => {
+                      const isLit = trace.analytes.has(a.key);
+                      const proj = hasSim ? simulation?.projectedAnalytes[a.key] ?? null : null;
+                      return (
+                        <div
+                          key={a.key}
+                          data-evidence-lit={litAttr(isLit, trace.tone)}
+                          className="neo-well px-2 py-1 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0 flex items-center gap-1.5">
+                            <span className="text-[11px] font-semibold text-bright">{a.shortName}</span>
+                            <span
+                              className={`font-data text-[11px] font-bold tabular-nums ${
+                                a.status.includes('critical')
+                                  ? 'text-crimson'
+                                  : a.status !== 'normal'
+                                    ? 'text-amber'
+                                    : 'text-bright'
+                              }`}
+                            >
+                              {formatAnalyteValue(a.key, a.latestValue)}
+                            </span>
+                            <span className="text-[9.5px] text-ghost">{a.unit}</span>
+                          </div>
+                          <MicroSparklineSVG analyte={a} projectedValue={proj} hasSim={hasSim} />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Derived Clinical Indices */}
+                  {panel.derivedBadges.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {panel.derivedBadges.slice(0, 3).map((b) => (
+                        <span key={b.label} className={`sig-chip ${b.tone}`}>
+                          {b.label}: {b.value}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right 4 cols: PREVENT Gauge + KDIGO Matrix + Ghost Conditions Summary */}
+        <div className="xl:col-span-4 space-y-3">
+          {/* Prognosis Card */}
+          <div className="neo-surface p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
+                  CKM Prognosis &amp; Risk Horizon
+                </div>
+                <h3 className="text-xs font-bold text-bright">AHA PREVENT™ &amp; KDIGO 2024</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPatientSection('pt-simulator')}
+                className="neo-btn neo-btn-optimal"
+              >
+                <SlidersHorizontal size={11} aria-hidden="true" />
+                <span>What-If</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <PreventGaugeSVG
+                base={cockpit.derived.prevent}
+                projected={simulation?.projectedDerived.prevent}
+                hasSim={hasSim}
+              />
+              <KdigoMatrixSVG
+                base={cockpit.derived.kdigo}
+                projected={simulation?.projectedKdigo}
+                hasSim={hasSim}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-edge/30">
+              <button
+                type="button"
+                onClick={handleStageOptimal}
+                className="neo-btn neo-btn-optimal flex-1 justify-center"
+              >
+                <Sparkles size={12} aria-hidden="true" />
+                <span>Stage Optimal Bundle</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPatientSection('pt-prevention')}
+                className="neo-btn"
+              >
+                <span>Gaps ({openPrevCount})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Unlisted Ghost Conditions Quick Action Card */}
+          <div className="neo-surface p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-crimson">
+                  Chart Truth vs. Clinical Reality
+                </div>
+                <h3 className="text-xs font-bold text-bright">
+                  Unlisted Conditions ({cockpit.unlistedConditions.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPatientSection('pt-deob')}
+                className="text-[11px] text-info hover:underline font-medium"
+              >
+                Full Review →
+              </button>
+            </div>
+
+            {cockpit.unlistedConditions.length === 0 ? (
+              <p className="text-xs text-emerald py-2">
+                No unlisted chronic conditions detected from longitudinal lab/note evidence.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {cockpit.unlistedConditions.map((c) => {
+                  const staged = mem.stagedConditions.includes(c.conditionId);
+                  return (
+                    <div
+                      key={c.conditionId}
+                      onMouseEnter={() => onSetTrace(c.linkedAnalytes, [], 'critical')}
+                      onMouseLeave={onClearTrace}
+                      className="neo-well p-2.5 flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`beacon ${c.severity}`} aria-hidden="true" />
+                          <span className="text-xs font-semibold text-bright">{c.name}</span>
+                          <span className="font-data text-[10px] text-info">{c.icd10}</span>
+                        </div>
+                        <p className="text-[10.5px] text-dim mt-0.5 line-clamp-2">{c.summary}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => togglePatientCondition(patientId, c.conditionId)}
+                        className={`neo-btn flex-shrink-0 ${staged ? 'neo-btn-optimal' : ''}`}
+                      >
+                        {staged ? '✓ Staged' : '+ Stage'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// 2. Unlisted Ghost Conditions & Active Safety Hazards (pt-deob)
+// =============================================================================
+
+export function PatientDeobSection({
+  cockpit,
+  trace,
+  onSetTrace,
+  onClearTrace,
+}: PatientSectionCommonProps) {
+  const patientId = cockpit.patient.id;
+  const { patientMemory, togglePatientCondition } = useCockpitStore();
+  const toast = useToast();
+  const [dispositions, setDispositions] = useState<
+    Record<string, 'pending' | 'accepted' | 'does_not_have' | 'snoozed'>
+  >({});
+
+  const mem = patientMemory[patientId] ?? {
+    activeInterventions: [],
+    stagedConditions: [],
+    stagedPrevention: [],
+  };
+
+  const handleDisposition = (
+    conditionId: string,
+    name: string,
+    next: 'accepted' | 'does_not_have' | 'snoozed',
+  ) => {
+    setDispositions((prev) => ({ ...prev, [conditionId]: next }));
+    if (next === 'accepted' && !mem.stagedConditions.includes(conditionId)) {
+      togglePatientCondition(patientId, conditionId);
+      toast.success(`Accepted & staged ${name} to Problem List`);
+    } else if (next === 'does_not_have') {
+      if (mem.stagedConditions.includes(conditionId)) {
+        togglePatientCondition(patientId, conditionId);
+      }
+      toast.info(`Marked "${name}" as Does Not Have for this review`);
+    } else if (next === 'snoozed') {
+      toast.info(`Snoozed "${name}" for 90-day re-evaluation`);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Safety Hazards & Silent Laboratory Drifts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="neo-surface p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ShieldAlert size={15} className="text-crimson" aria-hidden="true" />
+              <h2 className="text-sm font-bold text-bright">Active Drug-Organ Safety Hazards</h2>
+            </div>
+            <span className={`sig-chip ${cockpit.safetyHazards.length > 0 ? 'critical' : 'optimal'}`}>
+              {cockpit.safetyHazards.length} ACTIVE
+            </span>
+          </div>
+
+          {cockpit.safetyHazards.length === 0 ? (
+            <div className="neo-well p-4 text-xs text-emerald">
+              No active hard iatrogenic drug-organ safety contradictions detected.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {cockpit.safetyHazards.map((h) => (
+                <div
+                  key={h.hazardId}
+                  onMouseEnter={() => onSetTrace(h.triggerAnalytes, h.triggerMeds, 'critical')}
+                  onMouseLeave={onClearTrace}
+                  className="neo-well p-3 border-crimson/35 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-bright">{h.title}</span>
+                    <span className="sig-chip critical">{h.owner}</span>
+                  </div>
+                  <p className="text-xs text-dim leading-relaxed">{h.detail}</p>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {h.triggerAnalytes.map((a) => (
+                      <span key={a} className="sig-chip nominal">
+                        Biomarker: {a.toUpperCase()}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="neo-surface p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Zap size={15} className="text-amber" aria-hidden="true" />
+              <h2 className="text-sm font-bold text-bright">Silent Longitudinal Drift &amp; Note Provenance</h2>
+            </div>
+            <span className="sig-chip caution">{cockpit.silentDrifts.length} DRIFTS</span>
+          </div>
+
+          {cockpit.silentDrifts.length === 0 && cockpit.extractedFacts.length === 0 ? (
+            <div className="neo-well p-4 text-xs text-dim">
+              No occult lab velocities or uncoded note facts detected.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {cockpit.silentDrifts.map((d) => (
+                <div
+                  key={`${d.analyte}-${d.code}`}
+                  onMouseEnter={() => onSetTrace([d.analyte], [], 'critical')}
+                  onMouseLeave={onClearTrace}
+                  className="neo-well p-2.5 flex items-start justify-between gap-2"
+                >
+                  <div>
+                    <span className="text-[10px] font-data font-bold text-amber uppercase">
+                      {d.code.replace(/_/g, ' ')}
+                    </span>
+                    <p className="text-xs text-bright mt-0.5">{d.detail}</p>
+                  </div>
+                  <span className="sig-chip caution font-data tabular-nums">
+                    {d.delta > 0 ? `+${d.delta}` : d.delta}
+                  </span>
+                </div>
+              ))}
+
+              {cockpit.extractedFacts.map((f) => (
+                <div key={f.factId} className="neo-well p-2.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-info flex items-center gap-1">
+                      <Quote size={10} aria-hidden="true" />
+                      {f.category.replace(/_/g, ' ')} · Verified Span
+                    </span>
+                    <span className="sig-chip optimal">
+                      {Math.round(f.confidence * 100)}% CONF
+                    </span>
+                  </div>
+                  <blockquote className="text-xs italic text-bright border-l-2 border-info pl-2 my-1">
+                    &ldquo;{f.quoteSpan}&rdquo;
+                  </blockquote>
+                  <div className="text-[10px] font-data text-ghost">
+                    Source: {f.sourceDocumentRef} (chars {f.charStart}–{f.charEnd})
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* EHR Listed Problem List vs. Unlisted Ghost Conditions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <section className="lg:col-span-5 neo-surface p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-bright">EHR Listed Problem List</h2>
+            <span className="sig-chip nominal">{cockpit.listedConditions.length} DOCUMENTED</span>
+          </div>
+          {cockpit.listedConditions.length === 0 ? (
+            <div className="neo-well p-4 text-xs text-dim">No active EHR conditions documented.</div>
+          ) : (
+            <div className="space-y-2">
+              {cockpit.listedConditions.map((c) => (
+                <div key={c.conditionId} className="neo-well p-3 flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-bright">{c.name}</span>
+                      <span className="font-data text-[10px] text-dim">{c.icd10}</span>
+                    </div>
+                    <p className="text-[11px] text-dim mt-0.5">{c.summary}</p>
+                  </div>
+                  <span
+                    className={`sig-chip ${
+                      c.controlStatus === 'controlled'
+                        ? 'optimal'
+                        : c.controlStatus === 'suboptimal'
+                          ? 'caution'
+                          : 'info'
+                    }`}
+                  >
+                    {c.controlStatus}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="lg:col-span-7 neo-surface p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-bright">
+                Unlisted &ldquo;Ghost&rdquo; Conditions Detected from Longitudinal Evidence
+              </h2>
+              <p className="text-[11px] text-dim">
+                Review deterministic biomarker criteria and reconcile directly into the EHR Problem List
+              </p>
+            </div>
+            <span className="sig-chip critical">{cockpit.unlistedConditions.length} DETECTED</span>
+          </div>
+
+          {cockpit.unlistedConditions.length === 0 ? (
+            <div className="neo-well p-4 text-xs text-emerald">
+              Problem list is reconciled with all observed longitudinal evidence.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {cockpit.unlistedConditions.map((c) => {
+                const staged = mem.stagedConditions.includes(c.conditionId);
+                const disp = dispositions[c.conditionId] ?? c.disposition;
+                const isLit = c.linkedAnalytes.some((a) => trace.analytes.has(a));
+                return (
+                  <div
+                    key={c.conditionId}
+                    data-evidence-lit={litAttr(isLit, trace.tone)}
+                    onMouseEnter={() => onSetTrace(c.linkedAnalytes, [], 'critical')}
+                    onMouseLeave={onClearTrace}
+                    className={[
+                      'neo-well p-3 space-y-2 transition-opacity',
+                      disp === 'does_not_have' ? 'opacity-50' : '',
+                    ].join(' ')}
+                  >
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`beacon ${c.severity}`} aria-hidden="true" />
+                          <span className="text-xs font-bold text-bright">{c.name}</span>
+                          <span className="sig-chip info font-data">{c.icd10}</span>
+                          <span className="sig-chip violet">{c.hcc}</span>
+                          <span className="sig-chip nominal">{c.confidence}% conf</span>
+                        </div>
+                        <p className="text-xs text-dim mt-1 leading-relaxed">{c.summary}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {c.evidenceTags.map((tag) => (
+                        <span key={tag} className="sig-chip caution">
+                          {tag}
+                        </span>
+                      ))}
+                      <span className="text-[10.5px] text-ghost ml-1">{c.guideline}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-edge/25">
+                      <span className="text-[11px] font-medium text-emerald">
+                        Recommended: {c.recommendedAction}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDisposition(c.conditionId, c.name, 'accepted')}
+                          className={`neo-btn ${staged ? 'neo-btn-optimal' : ''}`}
+                        >
+                          <Check size={11} aria-hidden="true" />
+                          <span>{staged ? 'Staged to Problem List' : 'Accept & Stage'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDisposition(c.conditionId, c.name, 'snoozed')}
+                          className={`neo-btn ${disp === 'snoozed' ? 'is-active' : ''}`}
+                          title="Snooze for 90 days"
+                        >
+                          <Clock size={11} aria-hidden="true" />
+                          <span>Snooze</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDisposition(c.conditionId, c.name, 'does_not_have')}
+                          className={`neo-btn ${disp === 'does_not_have' ? 'neo-btn-critical' : ''}`}
+                          title="Mark as Does Not Have"
+                        >
+                          <XCircle size={11} aria-hidden="true" />
+                          <span>Does Not Have</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// 3. Zero-Click Hover-Morphing 2×2 Organ Lab Workbench + Flowsheet (pt-labs)
+// =============================================================================
+
+export function PatientLabsSection({
+  cockpit,
+  simulation,
+  trace,
+  onSetTrace,
+  onClearTrace,
+}: PatientSectionCommonProps) {
+  const patientId = cockpit.patient.id;
+  const {
+    autoHoverMorph,
+    toggleAutoHoverMorph,
+    compareAllLocked,
+    toggleCompareAllLocked,
+    patientMemory,
+  } = useCockpitStore();
+
+  const [viewMode, setViewMode] = useState<'workbench' | 'flowsheet'>('workbench');
+  const [hoveredPanel, setHoveredPanel] = useState<string | null>(null);
+  const [pinnedPanels, setPinnedPanels] = useState<Record<string, boolean>>({});
+
+  const mem = patientMemory[patientId];
+  const hasSim = Boolean(simulation && mem && mem.activeInterventions.length > 0);
+
+  const togglePin = (key: string) => {
+    setPinnedPanels((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Workbench Control Bar */}
+      <div className="neo-surface p-3 flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="text-sm font-bold text-bright">
+            Organ-System Longitudinal Lab Workbench
+          </h2>
+          <p className="text-[11px] text-dim">
+            Hover any organ cluster to morph sparklines into normalized Z-score multi-analyte telemetry, or switch to the full Flowsheet grid
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="tier-switcher" role="tablist" aria-label="Lab view mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'workbench'}
+              onClick={() => setViewMode('workbench')}
+              className={`tier-tab ${viewMode === 'workbench' ? 'is-active' : ''}`}
+            >
+              <FlaskConical size={12} aria-hidden="true" />
+              <span>2×2 Organ Workbench</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'flowsheet'}
+              onClick={() => setViewMode('flowsheet')}
+              className={`tier-tab ${viewMode === 'flowsheet' ? 'is-active' : ''}`}
+            >
+              <Grid3x3 size={12} aria-hidden="true" />
+              <span>Flowsheet Table View</span>
+            </button>
+          </div>
+
+          {viewMode === 'workbench' && (
+            <>
+              <button
+                type="button"
+                onClick={toggleAutoHoverMorph}
+                className={`neo-btn ${autoHoverMorph ? 'is-active' : ''}`}
+              >
+                <Zap size={11} aria-hidden="true" />
+                <span>Hover-Agg: {autoHoverMorph ? 'ON' : 'OFF'}</span>
+                <span className="neo-kbd">A</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleCompareAllLocked}
+                className={`neo-btn ${compareAllLocked ? 'is-active' : ''}`}
+              >
+                <Layers size={11} aria-hidden="true" />
+                <span>Compare All</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Legacy Flowsheet & Trend Chart View (100% Preserved) */}
+      {viewMode === 'flowsheet' ? (
+        <LabsVitalsTab patientId={patientId} />
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+          {cockpit.organPanels.map((panel: CockpitOrganPanel) => {
+            const isPinned = Boolean(pinnedPanels[panel.key]);
+            const isMorphed =
+              compareAllLocked ||
+              isPinned ||
+              (autoHoverMorph && hoveredPanel === panel.key);
+            const panelLit = panel.analytes.some((a) => trace.analytes.has(a.key));
+
+            return (
+              <article
+                key={panel.key}
+                data-organ-panel={panel.key}
+                data-morphed={String(isMorphed)}
+                data-evidence-lit={litAttr(panelLit, trace.tone)}
+                onMouseEnter={() => setHoveredPanel(panel.key)}
+                onMouseLeave={() => setHoveredPanel((cur) => (cur === panel.key ? null : cur))}
+                className="neo-surface p-3.5 flex flex-col gap-3"
+              >
+                {/* Organ Header */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`beacon ${panel.severity}`} aria-hidden="true" />
+                      <h3 className="text-xs font-bold text-bright">{panel.title}</h3>
+                      <span className={`sig-chip ${isMorphed ? 'info' : 'nominal'}`}>
+                        {isMorphed ? 'Z-SCORE OVERLAY' : 'SPARKLINES'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-dim mt-0.5">{panel.headline}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => togglePin(panel.key)}
+                    className={`neo-btn flex-shrink-0 ${isPinned ? 'is-active' : ''}`}
+                    title={isPinned ? 'Unpin aggregated overlay' : 'Pin aggregated overlay'}
+                    aria-label={`${isPinned ? 'Unpin' : 'Pin'} ${panel.title} chart`}
+                  >
+                    {isPinned ? <PinOff size={11} /> : <Pin size={11} />}
+                    <span>{isPinned ? 'Pinned' : 'Pin'}</span>
+                  </button>
+                </div>
+
+                {/* Derived Index Badges */}
+                {panel.derivedBadges.length > 0 && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {panel.derivedBadges.map((b) => (
+                      <span key={b.label} className={`sig-chip ${b.tone}`}>
+                        {b.label}: {b.value}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Hover-Morphing Viewport: Aggregated Normalized Z_ref Chart OR Micro-Sparkline Rows */}
+                {isMorphed ? (
+                  <div className="neo-well-deep p-2.5 space-y-2">
+                    <AggregatedOrganChartSVG
+                      panel={panel}
+                      projectedAnalytes={simulation?.projectedAnalytes}
+                      hasSim={hasSim}
+                    />
+                    <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-edge/20">
+                      {panel.analytes.map((a) => (
+                        <span
+                          key={a.key}
+                          className={`sig-chip ${
+                            a.status.includes('critical')
+                              ? 'critical'
+                              : a.status !== 'normal'
+                                ? 'caution'
+                                : 'nominal'
+                          }`}
+                        >
+                          {a.shortName}: {formatAnalyteValue(a.key, a.latestValue)} {a.unit}
+                          {a.deltaText ? ` (${a.deltaText})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {panel.analytes.map((a) => {
+                      const isLit = trace.analytes.has(a.key);
+                      const projVal = hasSim ? simulation?.projectedAnalytes[a.key] ?? null : null;
+                      return (
+                        <div
+                          key={a.key}
+                          data-evidence-lit={litAttr(isLit, trace.tone)}
+                          className="neo-well px-2.5 py-1.5 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-semibold text-bright truncate">
+                                {a.shortName}
+                              </span>
+                              <span className="text-[10px] text-ghost hidden sm:inline">
+                                Ref {a.refLow}–{a.refHigh} {a.unit}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2.5 flex-shrink-0">
+                            <MicroSparklineSVG
+                              analyte={a}
+                              projectedValue={projVal}
+                              hasSim={hasSim}
+                            />
+                            <div className="text-right min-w-[68px]">
+                              <div
+                                className={`font-data text-xs font-bold tabular-nums ${
+                                  a.status.includes('critical')
+                                    ? 'text-crimson'
+                                    : a.status !== 'normal'
+                                      ? 'text-amber'
+                                      : 'text-bright'
+                                }`}
+                              >
+                                {formatAnalyteValue(a.key, a.latestValue)}
+                                {hasSim && projVal != null && Math.abs(projVal - a.latestValue) > 0.05 && (
+                                  <span className="text-emerald">
+                                    {' '}→ {formatAnalyteValue(a.key, projVal)}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[9.5px] font-data text-ghost">
+                                {a.deltaText || a.unit}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Ranked Differentials with Causal Analyte Tracing */}
+                {panel.differentials.length > 0 && (
+                  <div className="pt-2 border-t border-edge/25 space-y-1.5">
+                    <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-dim">
+                      Ranked Differential Synthesis
+                    </div>
+                    {panel.differentials.map((ddx) => (
+                      <div
+                        key={ddx.id}
+                        onMouseEnter={() => onSetTrace(ddx.linkedAnalytes, [], 'true')}
+                        onMouseLeave={onClearTrace}
+                        className="neo-well px-2.5 py-2 space-y-1 cursor-default hover:border-info/40"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-bright">
+                            #{ddx.rank} {ddx.diagnosis}{' '}
+                            <span className="font-data text-[10px] text-info">({ddx.icd10})</span>
+                          </span>
+                          <span className={`sig-chip ${ddx.tone}`}>
+                            {ddx.confidencePct}%
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-dim leading-snug">{ddx.rationale}</p>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {ddx.evidenceTags.map((t) => (
+                            <span key={t} className="sig-chip nominal">
+                              {t}
+                            </span>
+                          ))}
+                          <span className="text-[10px] text-ghost ml-1">{ddx.guideline}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// 4. Live What-If Therapy Simulator (pt-simulator)
+// =============================================================================
+
+export function PatientSimulatorSection({
+  cockpit,
+  simulation,
+  simLoading,
+  onSetTrace,
+  onClearTrace,
+}: PatientSectionCommonProps) {
+  const patientId = cockpit.patient.id;
+  const {
+    patientMemory,
+    togglePatientIntervention,
+    stagePatientBundle,
+    clearPatientStaging,
+    setDrawerOpen,
+  } = useCockpitStore();
+
+  const mem = patientMemory[patientId] ?? {
+    activeInterventions: [],
+    stagedConditions: [],
+    stagedPrevention: [],
+  };
+  const hasSim = Boolean(simulation && mem.activeInterventions.length > 0);
+
+  const allAnalytes = cockpit.organPanels.flatMap((p) => p.analytes);
+  const changedAnalytes = hasSim && simulation
+    ? allAnalytes.filter((a) => {
+        const pv = simulation.projectedAnalytes[a.key];
+        return pv != null && Math.abs(pv - a.latestValue) > 0.05;
+      })
+    : [];
+
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+      {/* Left 7 cols: Interactive Evidence-Based Intervention Toggles */}
+      <section className="xl:col-span-7 neo-surface p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 className="text-sm font-bold text-bright">
+              Interactive What-If Therapy &amp; Deprescribing Simulator
+            </h2>
+            <p className="text-[11px] text-dim">
+              Toggle guideline interventions to model deterministic +6m labs, KDIGO risk migration, and AHA PREVENT™ ARR
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                stagePatientBundle(patientId, {
+                  interventions: cockpit.interventions.map((i) => i.id),
+                })
+              }
+              className="neo-btn neo-btn-optimal"
+            >
+              <Sparkles size={11} aria-hidden="true" />
+              <span>Select All</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => clearPatientStaging(patientId)}
+              className="neo-btn"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {cockpit.interventions.map((opt) => {
+            const active = mem.activeInterventions.includes(opt.id);
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => togglePatientIntervention(patientId, opt.id)}
+                onMouseEnter={() => onSetTrace(opt.linkedAnalytes, [], 'optimal')}
+                onMouseLeave={onClearTrace}
+                className={[
+                  'w-full text-left neo-well p-3 flex items-start justify-between gap-3 transition-all',
+                  active ? 'border-emerald/60 bg-emerald/5' : 'hover:border-info/40',
+                ].join(' ')}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] font-bold ${
+                        active
+                          ? 'bg-emerald/20 border-emerald text-emerald'
+                          : 'border-edge text-ghost'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {active ? '✓' : ''}
+                    </span>
+                    <span className="text-xs font-bold text-bright">{opt.title}</span>
+                    <span className="sig-chip info">{opt.guideline}</span>
+                  </div>
+                  <p className="text-[11px] text-dim leading-snug">{opt.description}</p>
+                  <div className="flex items-center gap-2 flex-wrap text-[10.5px]">
+                    <span className="text-emerald font-semibold">{opt.impactSummary}</span>
+                    {opt.safetyGuardrail && (
+                      <span className="text-amber">· Guardrail: {opt.safetyGuardrail}</span>
+                    )}
+                  </div>
+                </div>
+                <span className={`sig-chip flex-shrink-0 ${active ? 'optimal' : 'nominal'}`}>
+                  {active ? 'ACTIVE' : 'TOGGLE'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Right 5 cols: Live Projected Outcomes Canvas */}
+      <section className="xl:col-span-5 space-y-3">
+        <div className="neo-surface p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald">
+                Deterministic +6 Month Trajectory
+              </div>
+              <h3 className="text-sm font-bold text-bright">
+                {simLoading ? 'Recalculating Risk Models...' : 'Projected Cardiometabolic & Renal Shift'}
+              </h3>
+            </div>
+            {hasSim && simulation && (
+              <span className="sig-chip optimal">
+                ARR −{simulation.eventsArrPct}%
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 items-center">
+            <PreventGaugeSVG
+              base={cockpit.derived.prevent}
+              projected={simulation?.projectedDerived.prevent}
+              hasSim={hasSim}
+            />
+            <KdigoMatrixSVG
+              base={cockpit.derived.kdigo}
+              projected={simulation?.projectedKdigo}
+              hasSim={hasSim}
+            />
+          </div>
+
+          {/* Projected Vitals */}
+          {hasSim && simulation && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="neo-well p-2 text-center">
+                <div className="text-[9.5px] text-dim uppercase font-bold">BP Target</div>
+                <div className="font-data text-xs font-bold text-emerald mt-0.5 tabular-nums">
+                  {Math.round(simulation.projectedVitals.sbp)}/{Math.round(simulation.projectedVitals.dbp)}
+                </div>
+                <div className="text-[9.5px] text-ghost">
+                  from {cockpit.vitals.sbp ?? '—'}/{cockpit.vitals.dbp ?? '—'}
+                </div>
+              </div>
+              <div className="neo-well p-2 text-center">
+                <div className="text-[9.5px] text-dim uppercase font-bold">Weight</div>
+                <div className="font-data text-xs font-bold text-emerald mt-0.5 tabular-nums">
+                  {simulation.projectedVitals.weightKg.toFixed(1)} kg
+                </div>
+                <div className="text-[9.5px] text-ghost">
+                  from {cockpit.vitals.weightKg?.toFixed(1) ?? '—'} kg
+                </div>
+              </div>
+              <div className="neo-well p-2 text-center">
+                <div className="text-[9.5px] text-dim uppercase font-bold">BMI</div>
+                <div className="font-data text-xs font-bold text-emerald mt-0.5 tabular-nums">
+                  {simulation.projectedVitals.bmi.toFixed(1)}
+                </div>
+                <div className="text-[9.5px] text-ghost">
+                  from {cockpit.vitals.bmi?.toFixed(1) ?? '—'}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Projected Lab Shifts */}
+          {changedAnalytes.length > 0 && simulation && (
+            <div className="space-y-1.5">
+              <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-dim">
+                Projected Biomarker Migration (+6m)
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {changedAnalytes.map((a) => (
+                  <div key={a.key} className="neo-well px-2.5 py-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-bright">{a.shortName}</span>
+                    <span className="font-data tabular-nums">
+                      <span className="text-dim">{formatAnalyteValue(a.key, a.latestValue)}</span>
+                      <span className="text-emerald font-bold">
+                        {' '}→ {formatAnalyteValue(a.key, simulation.projectedAnalytes[a.key])}
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Safety Guardrails */}
+          {hasSim && simulation && simulation.safetyGuardrails.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-edge/25">
+              <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-amber">
+                Layer 4 Monitoring Guardrails
+              </div>
+              {simulation.safetyGuardrails.map((g, idx) => (
+                <div key={idx} className="neo-well px-2.5 py-1.5 text-[11px] flex items-start gap-2">
+                  <span className={`beacon mt-1 ${g.tone}`} aria-hidden="true" />
+                  <div>
+                    <span className="font-semibold text-bright">{g.label}: </span>
+                    <span className="text-dim">{g.detail}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="neo-btn neo-btn-optimal w-full justify-center"
+          >
+            Review &amp; Commit Simulated Plan in To-Do Drawer →
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// =============================================================================
+// 5. Dual-Ring Prevention Radar + 45 Disease Bundles (pt-prevention)
+// =============================================================================
+
+export function PatientPreventionSection({ cockpit }: PatientSectionCommonProps) {
+  const patientId = cockpit.patient.id;
+  const { patientMemory, togglePatientPrevention } = useCockpitStore();
+  const [hoveredPrev, setHoveredPrev] = useState<string | null>(null);
+  const [showLegacyBundles, setShowLegacyBundles] = useState(false);
+
+  const mem = patientMemory[patientId] ?? {
+    activeInterventions: [],
+    stagedConditions: [],
+    stagedPrevention: [],
+  };
+  const stagedSet = new Set(mem.stagedPrevention);
+  const general = cockpit.preventionItems.filter((p) => p.category === 'general');
+  const specific = cockpit.preventionItems.filter((p) => p.category === 'specific');
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        {/* Left 4 cols: Interactive Dual-Ring Radar */}
+        <section className="xl:col-span-4 neo-surface p-4 flex flex-col items-center justify-between gap-3">
+          <div className="w-full">
+            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
+              Dual-Ring Horizon Radar
+            </div>
+            <h2 className="text-sm font-bold text-bright">
+              General Prevention &amp; Disease-Modifying Pillars
+            </h2>
+            <p className="text-[11px] text-dim mt-0.5">
+              Outer ring: USPSTF/ACIP general screening · Inner ring: KDIGO/ADA/AHA disease-specific care · Click any sector to stage
+            </p>
+          </div>
+
+          <PreventionRadarSVG
+            items={cockpit.preventionItems}
+            stagedIds={stagedSet}
+            hoveredId={hoveredPrev}
+            onHover={setHoveredPrev}
+            onToggleStage={(id) => togglePatientPrevention(patientId, id)}
+          />
+
+          <div className="w-full flex items-center justify-center gap-3 text-[10.5px] text-dim">
+            <span className="flex items-center gap-1"><span className="beacon critical" /> Overdue</span>
+            <span className="flex items-center gap-1"><span className="beacon caution" /> Due Soon</span>
+            <span className="flex items-center gap-1"><span className="beacon optimal" /> Staged / Closed</span>
+          </div>
+        </section>
+
+        {/* Right 8 cols: General & Specific Prevention Lists */}
+        <div className="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {[
+            { title: 'General USPSTF / ACIP Screening', items: general },
+            { title: 'Disease-Specific Modifiers (KDIGO / ADA / AHA)', items: specific },
+          ].map((col) => (
+            <section key={col.title} className="neo-surface p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-bright flex items-center gap-1.5">
+                  <HeartPulse size={13} className="text-info" aria-hidden="true" />
+                  <span>{col.title}</span>
+                </h3>
+                <span className="sig-chip nominal">{col.items.length}</span>
+              </div>
+
+              <div className="space-y-2">
+                {col.items.map((item) => {
+                  const staged = stagedSet.has(item.id);
+                  const isHov = hoveredPrev === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      onMouseEnter={() => setHoveredPrev(item.id)}
+                      onMouseLeave={() => setHoveredPrev(null)}
+                      data-evidence-lit={isHov ? 'true' : undefined}
+                      className="neo-well p-2.5 space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`beacon ${staged ? 'optimal' : item.tone}`} aria-hidden="true" />
+                            <span className="text-xs font-semibold text-bright">{item.title}</span>
+                          </div>
+                          <p className="text-[10.5px] text-dim mt-0.5">{item.detail}</p>
+                        </div>
+                        <span className={`sig-chip flex-shrink-0 ${staged ? 'optimal' : item.tone}`}>
+                          {staged ? 'STAGED' : item.status.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/20">
+                        <span className="text-[10px] font-data text-ghost">
+                          {item.authority} · Grade {item.grade}
+                        </span>
+                        {item.status !== 'up_to_date' && (
+                          <button
+                            type="button"
+                            onClick={() => togglePatientPrevention(patientId, item.id)}
+                            className={`neo-btn ${staged ? 'neo-btn-optimal' : ''}`}
+                          >
+                            {staged ? '✓ Order Staged' : `+ ${item.recommendedOrder}`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+
+      {/* Preserved Medgnosis 45-Disease Care-Gap Bundles Accordion */}
+      <section className="neo-surface p-3.5 space-y-3">
+        <button
+          type="button"
+          onClick={() => setShowLegacyBundles((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-left"
+          aria-expanded={showLegacyBundles}
+        >
+          <div className="flex items-center gap-2">
+            {showLegacyBundles ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            <span className="text-xs font-bold text-bright">
+              Medgnosis Clinical Care-Gap Bundles (45 Disease Protocols &amp; Order Resolution)
+            </span>
+          </div>
+          <span className="sig-chip info">
+            {showLegacyBundles ? 'Expanded' : 'Expand Full Registry'}
+          </span>
+        </button>
+
+        {showLegacyBundles && (
+          <div className="pt-2 border-t border-edge/25">
+            <CareGapsTab patientId={patientId} />
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// =============================================================================
+// 6. Active Meds, OTC Extracted Spans, Toxicity Matrix & Allergies (pt-meds)
+// =============================================================================
+
+export function PatientMedsSection({
+  cockpit,
+  trace,
+  onSetTrace,
+  onClearTrace,
+}: PatientSectionCommonProps) {
+  const [showFullAllergies, setShowFullAllergies] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        {/* Medications & Real-Time Toxicity */}
+        <section className="xl:col-span-8 neo-surface p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 className="text-sm font-bold text-bright">
+                Active Regimen, PBM Dispenses &amp; Unstructured OTC Extraction
+              </h2>
+              <p className="text-[11px] text-dim">
+                Cross-checked against CKD-EPI eGFR ({cockpit.derived.ckdEpiEgfr ?? '—'}), Cockcroft-Gault CrCl ({cockpit.derived.cockcroftGault ?? '—'} mL/min), and drug-organ hazard rules
+              </p>
+            </div>
+            <span className="sig-chip info">{cockpit.medications.length} AGENTS</span>
+          </div>
+
+          {cockpit.medications.length === 0 ? (
+            <div className="neo-well p-4 text-xs text-dim">No active medications recorded.</div>
+          ) : (
+            <div className="space-y-2">
+              {cockpit.medications.map((m) => {
+                const isLit = trace.meds.has(m.medId);
+                return (
+                  <div
+                    key={m.medId}
+                    data-evidence-lit={litAttr(isLit, trace.tone)}
+                    onMouseEnter={() => onSetTrace([], [m.medId], m.toxicityBadge ? 'critical' : 'true')}
+                    onMouseLeave={onClearTrace}
+                    className="neo-well p-3 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-bright">{m.name}</span>
+                          <span className="sig-chip nominal">{m.drugClass}</span>
+                          <span
+                            className={`sig-chip ${
+                              m.source === 'medgemma_extracted' ? 'violet' : 'nominal'
+                            }`}
+                          >
+                            {m.source === 'medgemma_extracted'
+                              ? 'Extracted from Note'
+                              : m.source === 'pbm_dispense'
+                                ? 'PBM Dispense'
+                                : 'EHR Structured'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-dim mt-0.5">{m.doseText}</p>
+                      </div>
+                      {m.toxicityBadge && (
+                        <span className={`sig-chip ${m.toxicityBadge.tone}`}>
+                          ⚠ {m.toxicityBadge.label}
+                        </span>
+                      )}
+                    </div>
+                    {m.quoteSpan && (
+                      <blockquote className="text-[11px] italic text-bright border-l-2 border-violet pl-2">
+                        &ldquo;{m.quoteSpan}&rdquo;
+                        {m.sourceRef && (
+                          <span className="not-italic text-ghost ml-2 font-data text-[10px]">
+                            ({m.sourceRef})
+                          </span>
+                        )}
+                      </blockquote>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Right 4 cols: Renal Dosing Parameters & Severity-Bordered Allergies */}
+        <div className="xl:col-span-4 space-y-3.5">
+          <section className="neo-surface p-4 space-y-2.5">
+            <h3 className="text-xs font-bold text-bright uppercase tracking-wider">
+              Pharmacokinetic Guardrails
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="neo-well p-2.5">
+                <div className="text-[9.5px] text-dim uppercase font-bold">CKD-EPI 2021</div>
+                <div className="font-data text-sm font-bold text-bright tabular-nums mt-0.5">
+                  {cockpit.derived.ckdEpiEgfr ?? '—'}{' '}
+                  <span className="text-[10px] font-normal text-ghost">mL/min</span>
+                </div>
+              </div>
+              <div className="neo-well p-2.5">
+                <div className="text-[9.5px] text-dim uppercase font-bold">Cockcroft-Gault</div>
+                <div className="font-data text-sm font-bold text-bright tabular-nums mt-0.5">
+                  {cockpit.derived.cockcroftGault ?? '—'}{' '}
+                  <span className="text-[10px] font-normal text-ghost">mL/min</span>
+                </div>
+              </div>
+              <div className="neo-well p-2.5">
+                <div className="text-[9.5px] text-dim uppercase font-bold">FIB-4 Hepatic</div>
+                <div className="font-data text-sm font-bold text-bright tabular-nums mt-0.5">
+                  {cockpit.derived.fib4 ?? '—'}
+                </div>
+              </div>
+              <div className="neo-well p-2.5">
+                <div className="text-[9.5px] text-dim uppercase font-bold">CHA₂DS₂-VASc</div>
+                <div className="font-data text-sm font-bold text-bright tabular-nums mt-0.5">
+                  {cockpit.derived.cha2ds2Vasc ?? 'N/A'}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="neo-surface p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-bright uppercase tracking-wider">
+                Allergies &amp; Intolerances
+              </h3>
+              <span className={`sig-chip ${cockpit.allergies.length > 0 ? 'caution' : 'optimal'}`}>
+                {cockpit.allergies.length > 0 ? `${cockpit.allergies.length} RECORDED` : 'NKDA'}
+              </span>
+            </div>
+
+            {cockpit.allergies.length === 0 ? (
+              <div className="neo-well p-3 text-xs text-emerald">
+                No Known Drug Allergies (NKDA) documented.
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {cockpit.allergies.map((a) => {
+                  const isHigh = /severe|anaphyl|life/i.test(a.severity);
+                  return (
+                    <div
+                      key={a.id}
+                      className={`neo-well p-2.5 border-l-4 ${
+                        isHigh ? 'border-l-crimson' : 'border-l-amber'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-bright">{a.substance}</span>
+                        <span className={`sig-chip ${isHigh ? 'critical' : 'caution'}`}>
+                          {a.severity}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-dim mt-0.5">
+                        Reaction: {a.reaction} · Class: {a.drugClass}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowFullAllergies((v) => !v)}
+              className="neo-btn w-full justify-center"
+            >
+              {showFullAllergies ? 'Hide Full EHR Allergies Registry' : 'Open Full EHR Allergies Registry'}
+            </button>
+          </section>
+        </div>
+      </div>
+
+      {showFullAllergies && (
+        <div className="neo-surface p-3.5">
+          <AllergiesTab patientId={cockpit.patient.id} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =============================================================================
+// 7. Longitudinal Vitals, Progress Notes, Outside Reports & Encounters (pt-context)
+// =============================================================================
+
+export function PatientContextSection({
+  cockpit,
+  simulation,
+}: PatientSectionCommonProps) {
+  const patientId = cockpit.patient.id;
+  const { patientMemory } = useCockpitStore();
+  const [subTab, setSubTab] = useState<'summary' | 'documents' | 'encounters'>('summary');
+  const mem = patientMemory[patientId];
+  const hasSim = Boolean(simulation && mem && mem.activeInterventions.length > 0);
+
+  return (
+    <div className="space-y-4">
+      {/* Sub-Navigation Switcher preserving legacy Documents & Encounters */}
+      <div className="neo-surface p-3 flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <FileSearch size={15} className="text-info" aria-hidden="true" />
+          <h2 className="text-sm font-bold text-bright">
+            Longitudinal Context, Progress Notes &amp; Historical Record
+          </h2>
+        </div>
+        <div className="tier-switcher" role="tablist" aria-label="Context sub-views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'summary'}
+            onClick={() => setSubTab('summary')}
+            className={`tier-tab ${subTab === 'summary' ? 'is-active' : ''}`}
+          >
+            Vitals &amp; Progress Notes
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'documents'}
+            onClick={() => setSubTab('documents')}
+            className={`tier-tab ${subTab === 'documents' ? 'is-active' : ''}`}
+          >
+            Documents &amp; Reports
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'encounters'}
+            onClick={() => setSubTab('encounters')}
+            className={`tier-tab ${subTab === 'encounters' ? 'is-active' : ''}`}
+          >
+            Encounter History
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'documents' && <DocumentsReportsTab patientId={patientId} />}
+      {subTab === 'encounters' && <EncountersTab patientId={patientId} />}
+
+      {subTab === 'summary' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <section className="xl:col-span-6 neo-surface p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
+                  Longitudinal Hemodynamics &amp; Anthropometrics
+                </div>
+                <h3 className="text-sm font-bold text-bright">
+                  BP, Weight &amp; BMI Trajectory (Full 4-Digit Years)
+                </h3>
+              </div>
+              {cockpit.vitals.homeSbp && (
+                <span className="sig-chip caution font-data">
+                  Home BP {cockpit.vitals.homeSbp}/{cockpit.vitals.homeDbp}
+                </span>
+              )}
+            </div>
+            <LongitudinalVitalsChartSVG
+              history={cockpit.vitals.history}
+              projectedVitals={simulation?.projectedVitals}
+              hasSim={hasSim}
+            />
+          </section>
+
+          <section className="xl:col-span-6 neo-surface p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-violet">
+                  Provenance-Grounded Prose Synthesis
+                </div>
+                <h3 className="text-sm font-bold text-bright">
+                  Recent Clinical &amp; Intake Notes ({cockpit.progressNotes.length})
+                </h3>
+              </div>
+              <span className="sig-chip optimal">
+                {cockpit.extractedFacts.length} VERIFIED SPANS
+              </span>
+            </div>
+
+            {cockpit.progressNotes.length === 0 ? (
+              <div className="neo-well p-4 text-xs text-dim">
+                No unstructured clinical notes indexed yet. Switch to Documents &amp; Reports for outside records.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {cockpit.progressNotes.map((n) => (
+                  <article key={n.id} className="neo-well p-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-bright">{n.title}</span>
+                      <span className="text-[10px] font-data text-ghost">
+                        {n.date} · {n.author}
+                      </span>
+                    </div>
+                    <p className="text-xs text-dim leading-relaxed">{n.excerpt}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {cockpit.extractedFacts.length > 0 && (
+              <div className="pt-2 border-t border-edge/25 space-y-1.5">
+                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
+                  Extracted Evidence Spans Highlighted for Clinician Verification
+                </div>
+                {cockpit.extractedFacts.map((f) => (
+                  <div key={f.factId} className="neo-surface-sm px-2.5 py-2 text-xs">
+                    <span className={`font-semibold ${toneTextClass('info')}`}>
+                      [{f.category.replace(/_/g, ' ')}]{' '}
+                    </span>
+                    <span className="italic text-bright">&ldquo;{f.quoteSpan}&rdquo;</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

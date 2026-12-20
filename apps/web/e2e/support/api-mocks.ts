@@ -564,6 +564,12 @@ export async function mockAuthenticatedShellApis(page: Page): Promise<void> {
     await fulfillJson(route, successBody(sampleCockpitPanelData));
   });
 
+  await page.route('**/api/v1/cockpit/archetypes', async (route) => {
+    await fulfillJson(route, successBody([
+      { patientId: '123', slug: 'marcus-vance', mrn: 'SYN-AETH-62M-88412', name: 'Launch, Ehr', sex: 'M', dob: '1964-08-14' },
+    ]));
+  });
+
   await page.route('**/api/v1/cockpit/panel/delegate', async (route) => {
     await fulfillJson(route, successBody({
       delegated: true,

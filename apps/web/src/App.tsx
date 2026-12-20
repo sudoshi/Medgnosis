@@ -19,6 +19,7 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.js').then
 const OidcCallbackPage = lazy(() => import('./pages/OidcCallbackPage.js').then((m) => ({ default: m.OidcCallbackPage })));
 const SmartLaunchCompletePage = lazy(() => import('./pages/SmartLaunchCompletePage.js').then((m) => ({ default: m.SmartLaunchCompletePage })));
 const PanelCommandPage = lazy(() => import('./pages/cockpit/PanelCommandPage.js').then((m) => ({ default: m.PanelCommandPage })));
+const PatientCockpitPage = lazy(() => import('./pages/cockpit/PatientCockpitPage.js').then((m) => ({ default: m.PatientCockpitPage })));
 const PatientsPage = lazy(() => import('./pages/PatientsPage.js').then((m) => ({ default: m.PatientsPage })));
 const PatientDetailPage = lazy(() => import('./pages/PatientDetailPage.js').then((m) => ({ default: m.PatientDetailPage })));
 const EncounterNotePage = lazy(() => import('./pages/EncounterNotePage.js').then((m) => ({ default: m.EncounterNotePage })));
@@ -75,7 +76,8 @@ export function App() {
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<PanelCommandPage />} />
               <Route path="/patients" element={<PatientsPage />} />
-              <Route path="/patients/:patientId" element={<PatientDetailPage />} />
+              <Route path="/patients/:patientId" element={<PatientCockpitPage />} />
+              <Route path="/patients/:patientId/classic" element={<PatientDetailPage />} />
               <Route path="/patients/:patientId/encounter-note" element={<EncounterNotePage />} />
               <Route path="/patients/:patientId/supernote" element={<SuperNotePage />} />
               <Route path="/measures" element={<MeasuresPage />} />
