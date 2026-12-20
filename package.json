@@ -46,7 +46,9 @@
     "typescript": "^5.7.2"
   },
   "overrides": {
-    "fast-jwt": "^6.2.4"
+    "fast-jwt": "^6.3.8",
+    "cross-spawn": "^7.1.2",
+    "vite": "^8.1.7"
   },
   "engines": {
     "node": ">=20.0.0",
