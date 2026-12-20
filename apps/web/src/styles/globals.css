@@ -126,10 +126,9 @@
   .surface {
     border-radius: var(--neo-radius-md);
     background-color: var(--bg-surface);
-    background-image: var(--gradient-panel);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--neo-border);
     box-shadow: var(--neo-raised);
-    padding: var(--padding-panel);
+    padding: 0.875rem;
     position: relative;
     overflow: hidden;
     transition: box-shadow var(--duration-std) var(--ease-std),
@@ -137,24 +136,12 @@
                 background-color var(--duration-std) var(--ease-std);
   }
 
-  /* Top-edge shimmer — simulates light catching the panel rim */
-  .surface::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; height: 1px;
-    background: linear-gradient(90deg,
-      transparent 0%, rgba(255,255,255,0.09) 30%,
-      rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.09) 70%,
-      transparent 100%);
-    pointer-events: none;
-  }
-
   .surface-raised {
     border-radius: var(--neo-radius-md);
     background-color: var(--bg-surface-elevated);
-    border: 1px solid var(--border-medium);
+    border: 1px solid var(--neo-border-strong);
     box-shadow: var(--neo-raised);
-    padding: var(--padding-panel);
+    padding: 0.875rem;
   }
 
   .surface-hover {

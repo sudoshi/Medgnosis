@@ -1,6 +1,7 @@
 // =============================================================================
-// Medgnosis Web — Patients  (Clinical Obsidian v2)
-// Population patient browser with avatar table and numbered pagination
+// Medgnosis Web — Patient Management (Quiet-Precision Tabular Roster)
+// Population directory with inline risk-tier filtering and 1-click drill-down
+// straight into Tier 2 Patient Cockpit (/patients/:id).
 // =============================================================================
 
 import { useEffect, useState } from 'react';
@@ -13,7 +14,6 @@ import {
   ArrowUpDown,
   X,
 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -27,8 +27,7 @@ import { formatDate, calcAge } from '../utils/time.js';
 import { PatientAvatar, getInitialsFromParts } from '../components/PatientAvatar.js';
 import { Pagination } from '../components/Pagination.js';
 import { QueryError } from '../components/QueryError.js';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 
 interface PatientRow {
   id: number;
@@ -39,8 +38,6 @@ interface PatientRow {
   gender: string;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function formatGender(g: string): string {
   if (!g) return '—';
   if (g.toUpperCase().startsWith('M')) return 'Male';
@@ -50,6 +47,14 @@ function formatGender(g: string): string {
 
 type RiskFilter = 'low' | 'moderate' | 'high' | 'critical';
 type CohortFilter = 'eligible' | 'compliant' | 'noncompliant';
+
+const RISK_OPTIONS: Array<{ id: RiskFilter | 'all'; label: string; tone?: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'critical', label: 'Critical', tone: 'critical' },
+  { id: 'high', label: 'High', tone: 'caution' },
+  { id: 'moderate', label: 'Moderate', tone: 'info' },
+  { id: 'low', label: 'Low', tone: 'optimal' },
+];
 
 function normalizeRiskParam(value: string | null): RiskFilter | undefined {
   const normalized = value?.toLowerCase();
@@ -64,22 +69,16 @@ function normalizeCohortParam(value: string | null): CohortFilter | undefined {
   return undefined;
 }
 
-function formatRiskFilter(risk: RiskFilter): string {
-  return `${risk.charAt(0).toUpperCase()}${risk.slice(1)} risk`;
-}
-
 function formatCohortFilter(cohort: CohortFilter): string {
   if (cohort === 'noncompliant') return 'Non-compliant';
   return `${cohort.charAt(0).toUpperCase()}${cohort.slice(1)}`;
 }
 
-// ─── PatientsPage ─────────────────────────────────────────────────────────────
-
 export function PatientsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [page, setPage]     = useState(1);
+  const [page, setPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const riskLevel = normalizeRiskParam(searchParams.get('risk_level') ?? searchParams.get('risk'));
   const measure = searchParams.get('measure')?.trim() || undefined;
@@ -94,6 +93,18 @@ export function PatientsPage() {
   useEffect(() => {
     setPage(1);
   }, [riskLevel, measure, cohort]);
+
+  const setRiskParam = (nextRisk: RiskFilter | 'all') => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('risk');
+    if (nextRisk === 'all') {
+      next.delete('risk_level');
+    } else {
+      next.set('risk_level', nextRisk);
+    }
+    setSearchParams(next);
+    setPage(1);
+  };
 
   const clearUrlFilter = (filter: 'risk' | 'measure') => {
     const next = new URLSearchParams(searchParams);
@@ -122,224 +133,189 @@ export function PatientsPage() {
     staleTime: 60_000,
   });
 
-  const patients   = data?.data ?? [];
-  const meta       = data?.meta;
+  const patients = data?.data ?? [];
+  const meta = data?.meta;
   const totalPages = meta?.total_pages ?? 1;
-  const from       = meta ? (meta.page - 1) * meta.per_page + 1 : 1;
-  const to         = meta ? Math.min(meta.page * meta.per_page, meta.total) : patients.length;
+  const from = meta ? (meta.page - 1) * meta.per_page + 1 : 1;
+  const to = meta ? Math.min(meta.page * meta.per_page, meta.total) : patients.length;
 
   return (
-    <div className="space-y-5">
-
-      {/* ── Page header ─────────────────────────────────────────────────── */}
-      <div>
-        <h1 className="text-2xl font-semibold text-bright">Patient Management</h1>
-        <p className="text-sm text-dim mt-0.5">
-          Browse and search the full patient population
-        </p>
-      </div>
-
-      {/* ── Stats strip ─────────────────────────────────────────────────── */}
-      <div className="surface animate-fade-up stagger-1 p-0 overflow-hidden">
-        <div className="flex items-stretch divide-x divide-edge/25">
-
-          {/* Total patients */}
-          <div className="flex items-center gap-3 px-4 py-2 flex-1 min-w-0">
-            <div className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-card bg-teal/10">
-              <Users size={15} className="text-teal" strokeWidth={1.5} />
+    <div className="space-y-3">
+      {/* Compact 44px Suite Header with Inline Population KPIs */}
+      <SuitePageHeader
+        eyebrow="Population Registry"
+        title="Patient Management"
+        icon={<Users size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <>
+            <span className="sig-chip info font-data tabular-nums">
+              {isLoading ? '…' : `${(meta?.total ?? 0).toLocaleString()} Patients`}
+            </span>
+            {!isLoading && meta && meta.total > 0 && (
+              <span className="sig-chip nominal font-data tabular-nums hidden md:inline-flex">
+                {from.toLocaleString()}–{to.toLocaleString()} · Pg {meta.page}/{totalPages.toLocaleString()}
+              </span>
+            )}
+          </>
+        }
+        actions={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {/* Compact Search Well */}
+            <div className="neo-well flex items-center gap-1.5 h-7 px-2.5 w-52">
+              <Search size={12} className="text-ghost flex-shrink-0" aria-hidden="true" />
+              <input
+                type="text"
+                placeholder="Search name or MRN…"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Search patients"
+                className="w-full bg-transparent text-[11.5px] text-bright placeholder:text-ghost focus:outline-none"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                  className="text-ghost hover:text-bright"
+                  aria-label="Clear search"
+                >
+                  <X size={11} />
+                </button>
+              )}
             </div>
-            <div>
-              <p className="font-data text-data-lg text-bright tabular-nums leading-none">
-                {isLoading ? <span className="skeleton h-5 w-24 rounded inline-block" /> : (meta?.total ?? 0).toLocaleString()}
-              </p>
-              <p className="data-label mt-0.5">Total Patients</p>
+
+            {/* 1-Click Risk Band Filter Pills */}
+            <div className="tier-switcher" role="group" aria-label="Filter by risk level">
+              {RISK_OPTIONS.map((opt) => {
+                const active = opt.id === 'all' ? !riskLevel : riskLevel === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setRiskParam(opt.id)}
+                    className={`tier-tab text-[10.5px] py-0.5 px-2 ${active ? 'is-active' : ''}`}
+                  >
+                    {opt.tone && <span className={`beacon ${opt.tone}`} aria-hidden="true" />}
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
+
+            {measure && (
+              <button
+                type="button"
+                onClick={() => clearUrlFilter('measure')}
+                className="neo-btn py-0.5 px-2 text-[10.5px] is-active"
+                aria-label="Clear measure filter"
+              >
+                <span className="max-w-[180px] truncate">
+                  {measure}
+                  {cohort ? ` · ${formatCohortFilter(cohort)}` : ''}
+                </span>
+                <X size={11} aria-hidden="true" />
+              </button>
+            )}
           </div>
+        }
+      />
 
-          {/* Showing range */}
-          <div className="flex items-center gap-3 px-4 py-2 flex-1 min-w-0">
-            <div>
-              <p className="font-data text-data-lg text-bright tabular-nums leading-none">
-                {isLoading
-                  ? <span className="skeleton h-5 w-20 rounded inline-block" />
-                  : `${from.toLocaleString()}–${to.toLocaleString()}`
-                }
-              </p>
-              <p className="data-label mt-0.5">Showing</p>
-            </div>
-          </div>
-
-          {/* Current page / total pages */}
-          <div className="flex items-center gap-3 px-4 py-2 flex-1 min-w-0">
-            <div>
-              <p className="font-data text-data-lg text-bright tabular-nums leading-none">
-                {isLoading
-                  ? <span className="skeleton h-5 w-16 rounded inline-block" />
-                  : `${meta?.page ?? 1} / ${(totalPages).toLocaleString()}`
-                }
-              </p>
-              <p className="data-label mt-0.5">Page</p>
-            </div>
-          </div>
-
-          {/* Per page */}
-          <div className="flex items-center gap-3 px-4 py-2 flex-1 min-w-0">
-            <div>
-              <p className="font-data text-data-lg text-bright tabular-nums leading-none">
-                {meta?.per_page ?? 20}
-              </p>
-              <p className="data-label mt-0.5">Per Page</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Search toolbar ───────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-3 animate-fade-up stagger-2">
-        <div className="relative flex-1 max-w-sm">
-          <Search
-            size={14}
-            strokeWidth={1.5}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-ghost pointer-events-none"
-            aria-hidden="true"
-          />
-          <Input
-            type="text"
-            placeholder="Search by name or MRN..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="pl-9"
-            autoComplete="off"
-            spellCheck={false}
-            aria-label="Search patients"
-          />
-        </div>
-        {riskLevel && (
-          <button
-            type="button"
-            onClick={() => clearUrlFilter('risk')}
-            className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-card border border-edge/50 bg-s1 px-3 text-xs font-medium text-bright hover:border-teal/50 hover:text-teal transition-colors"
-            aria-label="Clear risk filter"
-          >
-            <span className="truncate">{formatRiskFilter(riskLevel)}</span>
-            <X size={13} strokeWidth={1.7} aria-hidden="true" />
-          </button>
-        )}
-        {measure && (
-          <button
-            type="button"
-            onClick={() => clearUrlFilter('measure')}
-            className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-card border border-edge/50 bg-s1 px-3 text-xs font-medium text-bright hover:border-teal/50 hover:text-teal transition-colors"
-            aria-label="Clear measure filter"
-          >
-            <span className="max-w-[220px] truncate">{measure}{cohort ? ` · ${formatCohortFilter(cohort)}` : ''}</span>
-            <X size={13} strokeWidth={1.7} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {/* ── Patient table ────────────────────────────────────────────────── */}
-      {/* Real <table>: columns size to their content (no crushed/wrapping
-          cells), every column stays visible, and on a narrow viewport the
-          table scrolls horizontally rather than dropping columns. */}
-      <div className="surface p-0 overflow-hidden animate-fade-up stagger-3">
+      {/* High-Density Clinical Patient Roster */}
+      <div className="neo-surface p-0 overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="hover:bg-transparent border-edge/35">
-              <TableHead>
+            <TableRow className="hover:bg-transparent bg-[var(--bg-surface-elevated)] border-edge/30">
+              <TableHead className="text-[10px] font-extrabold uppercase tracking-[0.07em]">
                 <span className="inline-flex items-center gap-1.5">
                   Patient
                   <ArrowUpDown size={10} strokeWidth={2} className="text-ghost/50" aria-hidden="true" />
                 </span>
               </TableHead>
-              <TableHead>MRN</TableHead>
-              <TableHead>
+              <TableHead className="text-[10px] font-extrabold uppercase tracking-[0.07em]">MRN</TableHead>
+              <TableHead className="text-[10px] font-extrabold uppercase tracking-[0.07em]">
                 <span className="inline-flex items-center gap-1.5">
                   DOB
                   <ArrowUpDown size={10} strokeWidth={2} className="text-ghost/50" aria-hidden="true" />
                 </span>
               </TableHead>
-              <TableHead className="text-right">Age</TableHead>
-              <TableHead>Gender</TableHead>
+              <TableHead className="text-right text-[10px] font-extrabold uppercase tracking-[0.07em]">Age</TableHead>
+              <TableHead className="text-[10px] font-extrabold uppercase tracking-[0.07em]">Sex</TableHead>
               <TableHead className="w-8" aria-label="Open" />
             </TableRow>
           </TableHeader>
 
           <TableBody>
-            {/* ── Skeleton rows ───────────────────────────────────────── */}
             {isLoading &&
               Array.from({ length: 12 }).map((_, i) => (
                 <TableRow key={`sk-${i}`} className="hover:bg-transparent">
-                  <TableCell>
+                  <TableCell className="py-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="skeleton w-7 h-7 rounded-full flex-shrink-0" />
+                      <div className="skeleton w-6 h-6 rounded-full flex-shrink-0" />
                       <div className="skeleton h-3 w-40 rounded" />
                     </div>
                   </TableCell>
-                  <TableCell><div className="skeleton h-3 w-20 rounded" /></TableCell>
-                  <TableCell><div className="skeleton h-3 w-24 rounded" /></TableCell>
-                  <TableCell><div className="skeleton h-3 w-8 rounded ml-auto" /></TableCell>
-                  <TableCell><div className="skeleton h-3 w-12 rounded" /></TableCell>
-                  <TableCell />
+                  <TableCell className="py-2"><div className="skeleton h-3 w-20 rounded" /></TableCell>
+                  <TableCell className="py-2"><div className="skeleton h-3 w-24 rounded" /></TableCell>
+                  <TableCell className="py-2"><div className="skeleton h-3 w-8 rounded ml-auto" /></TableCell>
+                  <TableCell className="py-2"><div className="skeleton h-3 w-12 rounded" /></TableCell>
+                  <TableCell className="py-2" />
                 </TableRow>
               ))}
 
-            {/* ── Data rows ───────────────────────────────────────────── */}
-            {!isLoading && !isError &&
+            {!isLoading &&
+              !isError &&
               patients.map((p) => {
-                const age    = calcAge(p.date_of_birth);
-                const dob    = formatDate(p.date_of_birth);
+                const age = calcAge(p.date_of_birth);
+                const dob = formatDate(p.date_of_birth);
                 const gender = formatGender(p.gender);
 
                 return (
                   <TableRow
                     key={p.id}
                     onClick={() => navigate(`/patients/${p.id}`)}
-                    className="cursor-pointer border-l-2 border-l-transparent hover:border-l-teal group"
+                    className="cursor-pointer border-l-2 border-l-transparent hover:border-l-info group"
                   >
-                    {/* Patient — avatar + name */}
-                    <TableCell>
+                    <TableCell className="py-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <PatientAvatar
                           initials={getInitialsFromParts(p.first_name, p.last_name)}
                           seed={p.id}
                           size="xs"
                         />
-                        <span className="font-medium text-bright whitespace-nowrap group-hover:text-teal transition-colors duration-100">
+                        <span className="text-xs font-semibold text-bright whitespace-nowrap group-hover:text-info transition-colors">
                           {p.last_name}, {p.first_name}
                         </span>
                       </div>
                     </TableCell>
 
-                    {/* MRN */}
-                    <TableCell className="font-data text-xs text-dim tabular-nums whitespace-nowrap">
+                    <TableCell className="py-2 font-data text-[11px] text-dim tabular-nums whitespace-nowrap">
                       {p.mrn || '—'}
                     </TableCell>
 
-                    {/* DOB */}
-                    <TableCell className="font-data text-xs text-bright tabular-nums whitespace-nowrap">
+                    <TableCell className="py-2 font-data text-[11px] text-bright tabular-nums whitespace-nowrap">
                       {dob}
                     </TableCell>
 
-                    {/* Age */}
-                    <TableCell className="font-data text-xs text-dim tabular-nums text-right whitespace-nowrap">
+                    <TableCell className="py-2 font-data text-[11px] text-dim tabular-nums text-right whitespace-nowrap">
                       {age !== null ? `${age}` : '—'}
                     </TableCell>
 
-                    {/* Gender */}
-                    <TableCell className="text-xs text-dim whitespace-nowrap">
+                    <TableCell className="py-2 text-[11px] text-dim whitespace-nowrap">
                       {gender}
                     </TableCell>
 
-                    {/* Chevron */}
-                    <TableCell className="w-8">
+                    <TableCell className="py-2 w-8 text-right">
                       <ChevronRight
-                        size={15}
-                        strokeWidth={1.5}
-                        className="text-ghost group-hover:text-teal transition-colors duration-100"
+                        size={14}
+                        strokeWidth={1.6}
+                        className="text-ghost group-hover:text-info transition-colors"
                         aria-hidden="true"
                       />
                     </TableCell>
@@ -349,50 +325,37 @@ export function PatientsPage() {
           </TableBody>
         </Table>
 
-        {/* ── Error state ───────────────────────────────────────────── */}
-        {/* Must win over the empty state: a failed fetch must never read as
-            "No patients found" (silently empty population). */}
         {!isLoading && isError && (
           <div className="p-4">
             <QueryError what="the patient population" onRetry={() => void refetch()} />
           </div>
         )}
 
-        {/* ── Empty state ───────────────────────────────────────────── */}
         {!isLoading && !isError && patients.length === 0 && (
-          <div className="empty-state py-16">
+          <div className="empty-state py-14">
             <p className="empty-state-title">No patients found</p>
             {search ? (
               <p className="empty-state-desc">
-                No results for{' '}
-                <span className="text-bright font-medium">&quot;{search}&quot;</span>.
-                Try a different name or MRN.
+                No results for <span className="text-bright font-medium">&quot;{search}&quot;</span>.
               </p>
             ) : hasUrlFilters ? (
-              <p className="empty-state-desc">
-                No patients match the active filters.
-              </p>
+              <p className="empty-state-desc">No patients match the active filters.</p>
             ) : (
-              <p className="empty-state-desc">
-                No patients are available in the system.
-              </p>
+              <p className="empty-state-desc">No patients are available in the system.</p>
             )}
           </div>
         )}
       </div>
 
-      {/* ── Pagination ───────────────────────────────────────────────────── */}
       {meta && (
-        <div className="animate-fade-up stagger-4">
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            totalItems={meta.total}
-            perPage={meta.per_page}
-            itemLabel="patients"
-          />
-        </div>
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          totalItems={meta.total}
+          perPage={meta.per_page}
+          itemLabel="patients"
+        />
       )}
     </div>
   );

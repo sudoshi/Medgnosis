@@ -1,14 +1,22 @@
 // =============================================================================
-// Medgnosis Web — Close the Loop
-// "No abnormal result falls through." The open-loop worklist + the denominator
-// census, plus the CHA2DS2-VASc anticoagulation care-gap panel.
+// Medgnosis Web — Close the Loop (Abnormal Result Safety-Net Ledger)
+// Phansalkar tabular disposition worklist + CHA2DS2-VASc anticoagulation gap tab
 // =============================================================================
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, AlertTriangle, CheckCircle2, PhoneOff, FileCheck, Eye, HeartPulse } from 'lucide-react';
+import {
+  ShieldCheck,
+  CheckCircle2,
+  PhoneOff,
+  FileCheck,
+  Eye,
+  HeartPulse,
+  ExternalLink,
+} from 'lucide-react';
 import { useToast } from '../stores/ui.js';
 import { QueryError } from '../components/QueryError.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import {
   useOpenLoops,
   useLoopStats,
@@ -18,61 +26,17 @@ import {
   type ClosureType,
 } from '../hooks/useCloseTheLoop.js';
 
-const SEVERITY_BADGE: Record<string, string> = {
-  critical: 'badge badge-crimson',
-  high: 'badge badge-amber',
-  routine: 'badge badge-dim',
-};
-
-function StatStrip() {
-  const { data, isError, refetch } = useLoopStats();
-  if (isError) {
-    return (
-      <div className="card p-4">
-        <QueryError what="close-the-loop statistics" onRetry={() => void refetch()} />
-      </div>
-    );
-  }
-  const byStatus = data?.data?.by_status ?? [];
-  const byClosure = data?.data?.by_closure ?? [];
-  const open = byStatus.find((s) => s.loop_status === 'open')?.n ?? 0;
-  const closed = byStatus.find((s) => s.loop_status === 'closed')?.n ?? 0;
-  const total = open + closed;
-
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div className="card p-4">
-        <div className="text-2xl font-semibold text-bright tabular-nums">{total}</div>
-        <div className="text-xs text-dim mt-1">Abnormal results tracked</div>
-      </div>
-      <div className="card p-4">
-        <div className="text-2xl font-semibold text-amber tabular-nums">{open}</div>
-        <div className="text-xs text-dim mt-1">Open loops</div>
-      </div>
-      <div className="card p-4">
-        <div className="text-2xl font-semibold text-emerald tabular-nums">{closed}</div>
-        <div className="text-xs text-dim mt-1">Closed</div>
-      </div>
-      <div className="card p-4">
-        <div className="text-xs text-dim mb-1">Dispositions</div>
-        {byClosure.length === 0 ? (
-          <div className="text-xs text-ghost">—</div>
-        ) : (
-          byClosure.map((c) => (
-            <div key={c.closure_type} className="flex justify-between text-xs">
-              <span className="text-dim capitalize">{(c.closure_type ?? '').replace(/_/g, ' ')}</span>
-              <span className="text-bright tabular-nums">{c.n}</span>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
+function severityTone(sev: string): 'critical' | 'caution' | 'nominal' {
+  if (sev === 'critical') return 'critical';
+  if (sev === 'high') return 'caution';
+  return 'nominal';
 }
 
-function LoopRow({ loop }: { loop: OpenLoop }) {
+function LoopTableRow({ loop, showActions }: { loop: OpenLoop; showActions: boolean }) {
   const resolve = useResolveLoop();
   const toast = useToast();
+  const tone = severityTone(loop.severity);
+
   const act = (closure_type: ClosureType, msg: string): void => {
     resolve.mutate(
       { id: loop.loop_id, closure_type },
@@ -81,44 +45,98 @@ function LoopRow({ loop }: { loop: OpenLoop }) {
   };
 
   return (
-    <div className="card p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <Link to={`/patients/${loop.patient_id}`} className="font-medium text-bright hover:text-teal transition-colors truncate">
-            {loop.patient_name}
-          </Link>
-          <span className={SEVERITY_BADGE[loop.severity] ?? 'badge badge-dim'}>{loop.severity}</span>
-          {loop.days_overdue > 0 && (
-            <span className="text-xs text-crimson tabular-nums">{loop.days_overdue}d overdue</span>
+    <tr
+      className={`border-b border-edge/20 hover:bg-[var(--bg-surface-hover)]/75 transition-colors ${
+        loop.severity === 'critical' && showActions
+          ? 'border-l-2 border-l-crimson bg-[var(--sig-critical-soft)]/30'
+          : ''
+      }`}
+    >
+      <td className="py-2 pl-3 pr-2 whitespace-nowrap">
+        <span className={`sig-chip ${tone} uppercase font-extrabold text-[9.5px]`}>
+          <span className={`beacon ${tone}`} aria-hidden="true" />
+          <span>{loop.severity}</span>
+        </span>
+      </td>
+
+      <td className="py-2 px-2 whitespace-nowrap">
+        <Link
+          to={`/patients/${loop.patient_id}`}
+          className="inline-flex items-center gap-1 text-xs font-bold text-bright hover:text-info transition-colors"
+        >
+          <span>{loop.patient_name}</span>
+          <ExternalLink size={10} className="text-ghost" aria-hidden="true" />
+        </Link>
+      </td>
+
+      <td className="py-2 px-2 min-w-[200px]">
+        <div className="flex items-center gap-1.5 flex-wrap text-xs">
+          <span className="font-medium text-bright">{loop.order_name ?? 'Result'}</span>
+          {loop.result_value && (
+            <span className="font-data font-bold tabular-nums text-amber">{loop.result_value}</span>
+          )}
+          {loop.abnormal_flag && (
+            <span className="sig-chip caution font-data text-[9px]">{loop.abnormal_flag}</span>
           )}
         </div>
-        <div className="flex items-center gap-2 text-sm flex-wrap">
-          <span className="text-dim truncate">{loop.order_name ?? 'Result'}</span>
-          {loop.abnormal_flag && <span className="font-data text-amber">flag {loop.abnormal_flag}</span>}
-          {loop.result_value && <span className="font-data tabular-nums text-bright">{loop.result_value}</span>}
-        </div>
-        <div className="text-xs text-ghost">Obligation: {loop.obligation.replace(/_/g, ' ')} · due {loop.due_date}</div>
-      </div>
+      </td>
 
-      <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
-        <button onClick={() => act('appropriate_care', 'Documented: appropriate care')} disabled={resolve.isPending}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-emerald/40 text-emerald hover:bg-emerald/10 transition-colors disabled:opacity-50">
-          <FileCheck size={13} strokeWidth={2} aria-hidden="true" /> Appropriate care
-        </button>
-        <button onClick={() => act('reviewed', 'Reviewed / resolved')} disabled={resolve.isPending}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-bright hover:border-edge transition-colors disabled:opacity-50">
-          <Eye size={13} strokeWidth={2} aria-hidden="true" /> Reviewed
-        </button>
-        <button onClick={() => act('refused', 'Documented refusal')} disabled={resolve.isPending}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-amber hover:border-amber/40 transition-colors disabled:opacity-50">
-          <CheckCircle2 size={13} strokeWidth={2} aria-hidden="true" /> Refused
-        </button>
-        <button onClick={() => act('unable_to_reach', 'Documented: unable to reach')} disabled={resolve.isPending}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-crimson hover:border-crimson/40 transition-colors disabled:opacity-50">
-          <PhoneOff size={13} strokeWidth={2} aria-hidden="true" /> Unable to reach
-        </button>
-      </div>
-    </div>
+      <td className="py-2 px-2 text-[11px] text-dim whitespace-nowrap">
+        <span className="capitalize">{loop.obligation.replace(/_/g, ' ')}</span>
+        <span className="font-data text-ghost ml-1.5">· due {loop.due_date}</span>
+      </td>
+
+      <td className="py-2 px-2 text-right font-data text-[11px] tabular-nums whitespace-nowrap">
+        {loop.days_overdue > 0 ? (
+          <span className="text-crimson font-bold">{loop.days_overdue}d overdue</span>
+        ) : (
+          <span className="text-ghost">On time</span>
+        )}
+      </td>
+
+      {showActions && (
+        <td className="py-2 pl-2 pr-3 text-right whitespace-nowrap">
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => act('appropriate_care', 'Documented: appropriate care')}
+              disabled={resolve.isPending}
+              className="neo-btn neo-btn-optimal py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+            >
+              <FileCheck size={10} aria-hidden="true" />
+              <span>Appropriate</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => act('reviewed', 'Reviewed / resolved')}
+              disabled={resolve.isPending}
+              className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+            >
+              <Eye size={10} aria-hidden="true" />
+              <span>Reviewed</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => act('refused', 'Documented refusal')}
+              disabled={resolve.isPending}
+              className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+            >
+              <span>Refused</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => act('unable_to_reach', 'Documented: unable to reach')}
+              disabled={resolve.isPending}
+              className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+              title="Document unable to reach"
+            >
+              <PhoneOff size={10} aria-hidden="true" />
+              <span>UTR</span>
+            </button>
+          </div>
+        </td>
+      )}
+    </tr>
   );
 }
 
@@ -126,119 +144,226 @@ function RiskPanel() {
   const { data, isError, refetch } = useRiskScores('CHA2DS2_VASC', false);
   if (isError) {
     return (
-      <div className="card p-4">
+      <div className="neo-surface p-4">
         <QueryError what="CHA₂DS₂-VASc stroke risk scores" onRetry={() => void refetch()} />
       </div>
     );
   }
   const scores = (data?.data ?? []).slice().sort((a, b) => (b.score_numeric ?? 0) - (a.score_numeric ?? 0));
-  if (scores.length === 0) return null;
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <HeartPulse size={16} strokeWidth={1.5} className="text-teal" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-bright">CHA₂DS₂-VASc — stroke risk in atrial fibrillation</h2>
+    <div className="neo-surface p-0 overflow-hidden">
+      <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <HeartPulse size={13} className="text-info" aria-hidden="true" />
+          <span className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-info">
+            Atrial Fibrillation Stroke Prevention
+          </span>
+          <h2 className="text-xs font-bold text-bright">CHA₂DS₂-VASc Anticoagulation Gaps</h2>
+        </div>
+        <span className="sig-chip critical font-data tabular-nums">
+          {scores.filter((s) => s.care_gap).length} Gaps / {scores.length} Total
+        </span>
       </div>
-      <p className="text-xs text-dim">Run population-wide; flags anticoagulation gaps (elevated score, not anticoagulated).</p>
-      <div className="card divide-y divide-edge/20">
-        {scores.map((s) => (
-          <div key={s.patient_id} className="flex items-center justify-between p-3">
-            <Link to={`/patients/${s.patient_id}`} className="text-sm text-bright hover:text-teal transition-colors truncate">
-              {s.patient_name}
-            </Link>
-            <div className="flex items-center gap-3">
-              <span className="font-data tabular-nums text-bright">{s.score_numeric}</span>
-              <span className={`badge ${s.risk_category === 'high' ? 'badge-amber' : 'badge-dim'} capitalize`}>{s.risk_category}</span>
-              {s.care_gap ? (
-                <span className="badge badge-crimson">anticoag gap</span>
-              ) : (
-                <span className="text-xs text-emerald flex items-center gap-1"><CheckCircle2 size={12} strokeWidth={2} aria-hidden="true" /> managed</span>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+
+      {scores.length === 0 ? (
+        <div className="p-8 text-center text-xs text-dim">No AFib CHA₂DS₂-VASc scores available.</div>
+      ) : (
+        <table className="w-full border-collapse text-left">
+          <thead>
+            <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+              <th className="py-2 pl-3 pr-2">Patient</th>
+              <th className="py-2 px-2 w-[90px] text-right">Score</th>
+              <th className="py-2 px-2 w-[120px]">Risk Band</th>
+              <th className="py-2 pl-2 pr-3 w-[150px] text-right">Anticoagulation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scores.map((s) => (
+              <tr
+                key={s.patient_id}
+                className="border-b border-edge/15 last:border-0 hover:bg-[var(--bg-surface-hover)]/75 transition-colors"
+              >
+                <td className="py-2 pl-3 pr-2">
+                  <Link
+                    to={`/patients/${s.patient_id}`}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-bright hover:text-info transition-colors"
+                  >
+                    <span>{s.patient_name}</span>
+                    <ExternalLink size={10} className="text-ghost" aria-hidden="true" />
+                  </Link>
+                </td>
+                <td className="py-2 px-2 text-right font-data text-xs font-bold tabular-nums text-bright">
+                  {s.score_numeric}
+                </td>
+                <td className="py-2 px-2">
+                  <span
+                    className={`sig-chip capitalize ${
+                      s.risk_category === 'high' ? 'caution' : 'nominal'
+                    }`}
+                  >
+                    {s.risk_category}
+                  </span>
+                </td>
+                <td className="py-2 pl-2 pr-3 text-right">
+                  {s.care_gap ? (
+                    <span className="sig-chip critical">Anticoag Gap</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald">
+                      <CheckCircle2 size={11} aria-hidden="true" />
+                      <span>Managed</span>
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
 
 export function CloseTheLoopPage() {
-  const [status, setStatus] = useState<'open' | 'closed'>('open');
+  const [view, setView] = useState<'open' | 'closed' | 'afib'>('open');
   const [page, setPage] = useState(1);
   const perPage = 50;
-  const { data, isLoading, isError, refetch } = useOpenLoops(status, page, perPage);
+
+  const statsQuery = useLoopStats();
+  const byStatus = statsQuery.data?.data?.by_status ?? [];
+  const openCount = byStatus.find((s) => s.loop_status === 'open')?.n ?? 0;
+  const closedCount = byStatus.find((s) => s.loop_status === 'closed')?.n ?? 0;
+  const trackedTotal = openCount + closedCount;
+
+  const loopStatus = view === 'closed' ? 'closed' : 'open';
+  const { data, isLoading, isError, refetch } = useOpenLoops(loopStatus, page, perPage);
   const loops = data?.data ?? [];
   const total = (data?.meta as { total?: number } | undefined)?.total ?? loops.length;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <ShieldCheck size={22} strokeWidth={1.5} className="text-teal" aria-hidden="true" />
-        <h1 className="text-2xl font-semibold text-bright">Close the Loop</h1>
-      </div>
-      <p className="text-sm text-dim max-w-2xl">
-        Every abnormal result accounted for — driven to a documented disposition. The denominator
-        is the deliverable: silence stops being an option.
-      </p>
+    <div className="space-y-3">
+      <SuitePageHeader
+        eyebrow="Result Safety Net"
+        title="Close the Loop"
+        icon={<ShieldCheck size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          <>
+            <span className="sig-chip nominal font-data tabular-nums">{trackedTotal} Tracked</span>
+            <span className="sig-chip caution font-data tabular-nums">{openCount} Open</span>
+            <span className="sig-chip optimal font-data tabular-nums">{closedCount} Closed</span>
+          </>
+        }
+        actions={
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="tier-switcher" role="tablist" aria-label="Close the loop views">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'open'}
+                onClick={() => {
+                  setView('open');
+                  setPage(1);
+                }}
+                className={`tier-tab text-[10.5px] py-0.5 px-2.5 ${view === 'open' ? 'is-active' : ''}`}
+              >
+                Open Loops ({openCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'closed'}
+                onClick={() => {
+                  setView('closed');
+                  setPage(1);
+                }}
+                className={`tier-tab text-[10.5px] py-0.5 px-2.5 ${view === 'closed' ? 'is-active' : ''}`}
+              >
+                Closed ({closedCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'afib'}
+                onClick={() => setView('afib')}
+                className={`tier-tab text-[10.5px] py-0.5 px-2.5 ${view === 'afib' ? 'is-active' : ''}`}
+              >
+                CHA₂DS₂-VASc Gaps
+              </button>
+            </div>
 
-      <StatStrip />
-
-      <div className="flex items-center justify-between gap-2 border-b border-edge/30 flex-wrap">
-        <div className="flex items-center gap-1">
-          {(['open', 'closed'] as const).map((t) => (
-            <button key={t} onClick={() => { setStatus(t); setPage(1); }}
-              className={['px-3 py-2 text-sm font-ui border-b-2 -mb-px transition-colors capitalize',
-                status === t ? 'border-teal text-bright' : 'border-transparent text-dim hover:text-bright'].join(' ')}>
-              {t} loops
-            </button>
-          ))}
-        </div>
-        {total > perPage && (
-          <div className="flex items-center gap-2 pb-1.5 text-xs text-dim">
-            <span className="font-data tabular-nums">
-              Page {page} of {totalPages} ({total} total)
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              className="neo-btn disabled:opacity-40"
-            >
-              Prev
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="neo-btn disabled:opacity-40"
-            >
-              Next
-            </button>
+            {view !== 'afib' && total > perPage && (
+              <div className="flex items-center gap-1.5 text-[11px] text-dim font-data tabular-nums">
+                <span>
+                  Pg {page}/{totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                  className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        }
+      />
 
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12 text-dim">
-          <span className="inline-block w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-        </div>
-      ) : isError ? (
-        <QueryError what={`${status} loops`} onRetry={() => void refetch()} />
-      ) : loops.length === 0 ? (
-        <div className="card p-10 flex flex-col items-center gap-2 text-center">
-          <AlertTriangle size={26} strokeWidth={1.5} className="text-ghost" aria-hidden="true" />
-          <p className="text-bright font-medium">No {status} loops</p>
-          <p className="text-sm text-dim">The nightly scan tracks every abnormal result.</p>
-        </div>
+      {view === 'afib' ? (
+        <RiskPanel />
       ) : (
-        <div className="space-y-2">
-          {loops.map((loop) => <LoopRow key={loop.loop_id} loop={loop} />)}
+        <div className="neo-surface p-0 overflow-hidden">
+          {isLoading ? (
+            <div className="p-3 space-y-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="skeleton h-10 rounded" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="p-4">
+              <QueryError what={`${loopStatus} loops`} onRetry={() => void refetch()} />
+            </div>
+          ) : loops.length === 0 ? (
+            <div className="p-10 text-center space-y-1.5">
+              <ShieldCheck size={22} className="text-emerald mx-auto" aria-hidden="true" />
+              <p className="text-xs font-bold text-bright">No {loopStatus} loops</p>
+              <p className="text-[11px] text-dim">All tracked abnormal results have a documented disposition.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto scrollbar-thin">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/30 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+                    <th className="py-2 pl-3 pr-2 w-[96px]">Severity</th>
+                    <th className="py-2 px-2">Patient</th>
+                    <th className="py-2 px-2">Abnormal Result</th>
+                    <th className="py-2 px-2">Obligation &amp; Due</th>
+                    <th className="py-2 px-2 text-right w-[100px]">Status</th>
+                    {view === 'open' && (
+                      <th className="py-2 pl-2 pr-3 text-right w-[290px]">Disposition</th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {loops.map((loop) => (
+                    <LoopTableRow key={loop.loop_id} loop={loop} showActions={view === 'open'} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
-
-      <RiskPanel />
     </div>
   );
 }

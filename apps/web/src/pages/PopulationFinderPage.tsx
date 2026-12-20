@@ -1,56 +1,74 @@
 // =============================================================================
-// Medgnosis Web — Population Finder review worklist
-// The CKD playbook surfaced to the clinician: lab/vitals-evident conditions
-// missing from (or generic on) the problem list. Accept routes through the
-// audited bulk-load utility; "Does not have" / "Snooze" are first-class.
+// Medgnosis Web — Population Finder (Chart-Truth Reconciliation Ledger)
+// Phansalkar tabular worklist for lab/vitals-evident unlisted & generic diagnoses
 // =============================================================================
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Check, X, Ban, Clock, FlaskConical, Activity } from 'lucide-react';
+import {
+  Search,
+  Check,
+  X,
+  Ban,
+  Clock,
+  FlaskConical,
+  Activity,
+  ExternalLink,
+} from 'lucide-react';
 import { useToast } from '../stores/ui.js';
 import { QueryError } from '../components/QueryError.js';
 import { ConfirmModal } from '../components/ConfirmModal.js';
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import {
   usePopulationFinder,
   useFinderActions,
   type FinderCandidate,
 } from '../hooks/usePopulationFinder.js';
 
-const FINDING_LABEL: Record<string, string> = {
-  ckd_restage: 'Re-stage generic CKD',
-  ckd_unlabeled: 'Unlabeled CKD (lab-evident)',
-  obesity_unlabeled: 'Unlabeled obesity',
+const FINDING_META: Record<string, { label: string; tone: 'caution' | 'critical' | 'info' }> = {
+  ckd_restage: { label: 'Re-Stage CKD', tone: 'caution' },
+  ckd_unlabeled: { label: 'Unlabeled CKD', tone: 'critical' },
+  obesity_unlabeled: { label: 'Unlabeled Obesity', tone: 'info' },
 };
 
-function EvidenceText({ c }: { c: FinderCandidate }) {
+function EvidenceCell({ c }: { c: FinderCandidate }) {
   const when = c.evidence.observed_at
-    ? new Date(c.evidence.observed_at).toLocaleDateString()
-    : 'unknown date';
+    ? new Date(c.evidence.observed_at).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: '2-digit',
+      })
+    : '—';
   if (c.evidence.egfr != null) {
     return (
-      <span className="flex items-center gap-1.5 text-dim">
-        <FlaskConical size={13} strokeWidth={1.5} className="text-teal" aria-hidden="true" />
-        eGFR <span className="font-data tabular-nums text-bright">{c.evidence.egfr}</span> on {when}
+      <span className="inline-flex items-center gap-1.5 font-data text-[11px] tabular-nums">
+        <FlaskConical size={11} className="text-info flex-shrink-0" aria-hidden="true" />
+        <span className="text-dim">eGFR</span>
+        <span className="font-bold text-amber">{c.evidence.egfr}</span>
+        <span className="text-ghost text-[10px]">· {when}</span>
       </span>
     );
   }
   if (c.evidence.bmi != null) {
     return (
-      <span className="flex items-center gap-1.5 text-dim">
-        <Activity size={13} strokeWidth={1.5} className="text-teal" aria-hidden="true" />
-        BMI <span className="font-data tabular-nums text-bright">{c.evidence.bmi}</span> on {when}
+      <span className="inline-flex items-center gap-1.5 font-data text-[11px] tabular-nums">
+        <Activity size={11} className="text-info flex-shrink-0" aria-hidden="true" />
+        <span className="text-dim">BMI</span>
+        <span className="font-bold text-amber">{c.evidence.bmi}</span>
+        <span className="text-ghost text-[10px]">· {when}</span>
       </span>
     );
   }
-  return <span className="text-ghost">—</span>;
+  return <span className="text-xs text-ghost">—</span>;
 }
 
-function CandidateRow({ c }: { c: FinderCandidate }) {
+function CandidateTableRow({ c, showActions }: { c: FinderCandidate; showActions: boolean }) {
   const { accept, reject, dismiss } = useFinderActions();
   const toast = useToast();
   const busy = accept.isPending || reject.isPending || dismiss.isPending;
   const [confirmDismiss, setConfirmDismiss] = useState(false);
+
+  const meta = FINDING_META[c.finding_type] ?? { label: c.finding_type, tone: 'info' as const };
 
   const act = (
     fn: { mutate: (v: never, opts?: { onSuccess?: () => void; onError?: () => void }) => void },
@@ -64,64 +82,87 @@ function CandidateRow({ c }: { c: FinderCandidate }) {
   };
 
   return (
-    <div className="card p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex items-center gap-2 flex-wrap">
+    <>
+      <tr className="border-b border-edge/20 last:border-0 hover:bg-[var(--bg-surface-hover)]/75 transition-colors">
+        <td className="py-2 pl-3 pr-2 whitespace-nowrap">
+          <span className={`sig-chip ${meta.tone} text-[9.5px] font-extrabold uppercase`}>
+            <span className={`beacon ${meta.tone}`} aria-hidden="true" />
+            <span>{meta.label}</span>
+          </span>
+        </td>
+
+        <td className="py-2 px-2 whitespace-nowrap">
           <Link
             to={`/patients/${c.patient_id}`}
-            className="font-medium text-bright hover:text-teal transition-colors truncate"
+            className="inline-flex items-center gap-1 text-xs font-bold text-bright hover:text-info transition-colors"
           >
-            {c.patient_name}
+            <span>{c.patient_name}</span>
+            <ExternalLink size={10} className="text-ghost" aria-hidden="true" />
           </Link>
-          <span className="badge badge-info">{FINDING_LABEL[c.finding_type] ?? c.finding_type}</span>
-        </div>
-        <div className="flex items-center gap-2 text-sm flex-wrap">
-          {c.current_icd10 && (
-            <>
-              <span className="font-data text-dim line-through">{c.current_icd10}</span>
-              <span className="text-ghost">→</span>
-            </>
-          )}
-          <span className="font-data tabular-nums text-bright">{c.suggested_icd10}</span>
-          <span className="text-dim truncate">{c.suggested_name}</span>
-        </div>
-        <div className="text-xs">
-          <EvidenceText c={c} />
-        </div>
-      </div>
+        </td>
 
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <button
-          onClick={() => act(accept, c.candidate_id, `Added ${c.suggested_icd10} to problem list`)}
-          disabled={busy}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-ui border border-emerald/40 text-emerald hover:bg-emerald/10 transition-colors disabled:opacity-50"
-        >
-          <Check size={13} strokeWidth={2} aria-hidden="true" /> Accept
-        </button>
-        <button
-          onClick={() => act(reject, c.candidate_id, 'Rejected')}
-          disabled={busy}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-bright hover:border-edge transition-colors disabled:opacity-50"
-        >
-          <X size={13} strokeWidth={2} aria-hidden="true" /> Reject
-        </button>
-        <button
-          onClick={() => setConfirmDismiss(true)}
-          disabled={busy}
-          title="Patient does not have this condition (permanent dismissal)"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-crimson hover:border-crimson/40 transition-colors disabled:opacity-50"
-        >
-          <Ban size={13} strokeWidth={2} aria-hidden="true" /> Does not have
-        </button>
-        <button
-          onClick={() => act(dismiss, { id: c.candidate_id, reason: 'snooze' }, 'Snoozed 12 months')}
-          disabled={busy}
-          title="Snooze for 12 months"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-btn text-xs font-ui border border-edge/35 text-dim hover:text-amber hover:border-amber/40 transition-colors disabled:opacity-50"
-        >
-          <Clock size={13} strokeWidth={2} aria-hidden="true" /> 12mo
-        </button>
-      </div>
+        <td className="py-2 px-2">
+          <div className="flex items-center gap-1.5 flex-wrap text-xs">
+            {c.current_icd10 && (
+              <>
+                <span className="font-data text-[11px] text-dim line-through">{c.current_icd10}</span>
+                <span className="text-ghost">→</span>
+              </>
+            )}
+            <span className="sig-chip info font-data">{c.suggested_icd10}</span>
+            <span className="text-bright font-medium truncate max-w-[240px]">{c.suggested_name}</span>
+          </div>
+        </td>
+
+        <td className="py-2 px-2 whitespace-nowrap">
+          <EvidenceCell c={c} />
+        </td>
+
+        {showActions && (
+          <td className="py-2 pl-2 pr-3 text-right whitespace-nowrap">
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => act(accept, c.candidate_id, `Added ${c.suggested_icd10} to problem list`)}
+                disabled={busy}
+                className="neo-btn neo-btn-optimal py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+              >
+                <Check size={10} aria-hidden="true" />
+                <span>Accept</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => act(reject, c.candidate_id, 'Rejected')}
+                disabled={busy}
+                className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+              >
+                <X size={10} aria-hidden="true" />
+                <span>Reject</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDismiss(true)}
+                disabled={busy}
+                title="Patient does not have this condition (permanent dismissal)"
+                className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50 hover:border-crimson/50 hover:text-crimson"
+              >
+                <Ban size={10} aria-hidden="true" />
+                <span>Does not have</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => act(dismiss, { id: c.candidate_id, reason: 'snooze' }, 'Snoozed 12 months')}
+                disabled={busy}
+                title="Snooze for 12 months"
+                className="neo-btn py-0.5 px-2 text-[10.5px] disabled:opacity-50"
+              >
+                <Clock size={10} aria-hidden="true" />
+                <span>12mo</span>
+              </button>
+            </div>
+          </td>
+        )}
+      </tr>
 
       <ConfirmModal
         open={confirmDismiss}
@@ -135,14 +176,19 @@ function CandidateRow({ c }: { c: FinderCandidate }) {
         }}
         onCancel={() => setConfirmDismiss(false)}
       />
-    </div>
+    </>
   );
 }
 
 export function PopulationFinderPage() {
   const [status, setStatus] = useState<'pending' | 'accepted' | 'rejected'>('pending');
-  const { data, isLoading, isError } = usePopulationFinder(status);
-  const candidates = data?.data ?? [];
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const { data, isLoading, isError, refetch } = usePopulationFinder(status);
+  const allCandidates = data?.data ?? [];
+  const candidates =
+    typeFilter === 'all'
+      ? allCandidates
+      : allCandidates.filter((c) => c.finding_type === typeFilter);
 
   const tabs: Array<{ key: typeof status; label: string }> = [
     { key: 'pending', label: 'Pending' },
@@ -151,58 +197,101 @@ export function PopulationFinderPage() {
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold text-bright">Population Finder</h1>
-          {status === 'pending' && candidates.length > 0 && (
-            <span className="badge badge-info">{candidates.length} to review</span>
-          )}
-        </div>
+    <div className="space-y-3">
+      <SuitePageHeader
+        eyebrow="Chart Truth Registry"
+        title="Population Finder"
+        icon={<Search size={14} strokeWidth={1.7} aria-hidden="true" />}
+        badges={
+          status === 'pending' && allCandidates.length > 0 ? (
+            <span className="sig-chip info font-data tabular-nums">
+              {allCandidates.length} To Review
+            </span>
+          ) : undefined
+        }
+        actions={
+          <div className="flex items-center gap-2 flex-wrap">
+            {allCandidates.length > 0 && (
+              <div className="flex items-center gap-1">
+                {(['all', 'ckd_unlabeled', 'ckd_restage', 'obesity_unlabeled'] as const).map((ft) => (
+                  <button
+                    key={ft}
+                    type="button"
+                    onClick={() => setTypeFilter(ft)}
+                    className={`neo-btn py-0.5 px-2 text-[10.5px] ${typeFilter === ft ? 'is-active' : ''}`}
+                  >
+                    {ft === 'all' ? 'All' : FINDING_META[ft].label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="tier-switcher" role="tablist" aria-label="Population finder status">
+              {tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={status === t.key}
+                  onClick={() => setStatus(t.key)}
+                  className={`tier-tab text-[10.5px] py-0.5 px-2.5 ${status === t.key ? 'is-active' : ''}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        }
+      />
+
+      <div className="neo-surface p-0 overflow-hidden">
+        {isLoading ? (
+          <div className="p-3 space-y-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="skeleton h-10 rounded" />
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="p-4">
+            <QueryError what="the review worklist" onRetry={() => void refetch()} />
+          </div>
+        ) : candidates.length === 0 ? (
+          <div className="p-10 text-center space-y-1.5">
+            <Search size={22} className="text-ghost mx-auto" aria-hidden="true" />
+            <p className="text-xs font-bold text-bright">
+              Nothing {status === 'pending' ? 'to review' : `in ${status}`}
+            </p>
+            <p className="text-[11px] text-dim">
+              Nightly biomarker sweeps populate this chart-truth ledger automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/30 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+                  <th className="py-2 pl-3 pr-2 w-[140px]">Finding</th>
+                  <th className="py-2 px-2">Patient</th>
+                  <th className="py-2 px-2">ICD-10 Reconciliation</th>
+                  <th className="py-2 px-2">Biomarker Proof</th>
+                  {status === 'pending' && (
+                    <th className="py-2 pl-2 pr-3 text-right w-[300px]">Decision</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {candidates.map((c) => (
+                  <CandidateTableRow
+                    key={c.candidate_id}
+                    c={c}
+                    showActions={status === 'pending'}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-
-      <p className="text-sm text-dim max-w-2xl">
-        Conditions the data evidences but the problem list misses — generic diagnoses to
-        re-stage and lab/vitals-evident conditions to add. Recognition is the rate-limiting
-        step of chronic-disease care.
-      </p>
-
-      <div className="flex items-center gap-1 border-b border-edge/30">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setStatus(t.key)}
-            className={[
-              'px-3 py-2 text-sm font-ui border-b-2 -mb-px transition-colors',
-              status === t.key
-                ? 'border-teal text-bright'
-                : 'border-transparent text-dim hover:text-bright',
-            ].join(' ')}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-16 text-dim">
-          <span className="inline-block w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-        </div>
-      ) : isError ? (
-        <QueryError what="the review worklist" />
-      ) : candidates.length === 0 ? (
-        <div className="card p-10 flex flex-col items-center gap-2 text-center">
-          <Search size={28} strokeWidth={1.5} className="text-ghost" aria-hidden="true" />
-          <p className="text-bright font-medium">Nothing {status === 'pending' ? 'to review' : `in ${status}`}</p>
-          <p className="text-sm text-dim">The nightly finder sweep populates this worklist.</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {candidates.map((c) => (
-            <CandidateRow key={c.candidate_id} c={c} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }

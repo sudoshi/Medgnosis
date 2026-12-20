@@ -1,24 +1,26 @@
 // =============================================================================
-// Medgnosis Web — Alerts  (Clinical Obsidian v2)
-// Real-time clinical alert feed with severity-differentiated cards
+// Medgnosis Web — Clinical Alerts (Phansalkar Tabular Triage Ledger)
+// Real-time clinical alert feed applying CDS human factors:
+//   - Tiered hazard matching (CRITICAL / HIGH / MEDIUM / INFO)
+//   - Tabular 3-second scannability with progressive row expansion
+//   - 1-click Patient Cockpit drill-down & Acknowledge without alert-fatigue prose
 // =============================================================================
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   Bell,
-  AlertTriangle,
-  AlertCircle,
-  Info,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { relativeTime } from '../utils/time.js';
 import { useToast } from '../stores/ui.js';
 import { QueryError } from '../components/QueryError.js';
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 
 interface Alert {
   id: string;
@@ -33,202 +35,27 @@ interface Alert {
   created_at: string;
 }
 
-// Severity → visual tokens (card styles, icon, badge)
-const SEVERITY_CARD: Record<string, { style: React.CSSProperties; borderClass: string; bg: string }> = {
-  critical: {
-    style: { boxShadow: 'inset 4px 0 0 rgb(var(--crimson)), 0 0 16px rgb(var(--crimson) / 0.08)' },
-    borderClass: 'border border-crimson/20',
-    bg: 'bg-crimson/5',
-  },
-  high: {
-    style: { boxShadow: 'inset 4px 0 0 rgb(var(--amber))' },
-    borderClass: 'border border-amber/20',
-    bg: 'bg-amber/5',
-  },
-  medium: {
-    style: { boxShadow: 'inset 2px 0 0 rgb(var(--amber) / 0.4)' },
-    borderClass: 'border border-edge/30',
-    bg: 'bg-s1',
-  },
-  low: {
-    style: { boxShadow: 'inset 2px 0 0 rgb(var(--info) / 0.3)' },
-    borderClass: 'border border-edge/25',
-    bg: 'bg-s1',
-  },
-  info: {
-    style: { boxShadow: 'inset 2px 0 0 rgb(var(--info) / 0.3)' },
-    borderClass: 'border border-edge/25',
-    bg: 'bg-s1',
-  },
-};
-
-function getSeverityCard(severity: string) {
-  return SEVERITY_CARD[severity] ?? SEVERITY_CARD.info;
-}
-
-// Triage order for the feed — most-urgent first.
 const SEVERITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
-function SeverityIcon({ severity }: { severity: string }) {
-  const cls = 'flex-shrink-0';
-  switch (severity) {
-    case 'critical':
-      return <AlertTriangle size={18} strokeWidth={1.5} className={`${cls} text-crimson`} aria-hidden="true" />;
-    case 'high':
-      return <AlertCircle size={18} strokeWidth={1.5} className={`${cls} text-amber`} aria-hidden="true" />;
-    case 'medium':
-      // Muted amber: same icon shape as high but visually softer
-      return <AlertCircle size={18} strokeWidth={1.5} className={`${cls} text-amber opacity-60`} aria-hidden="true" />;
-    case 'low':
-      // Neutral — dim, not teal (teal = interactive UI element, not severity)
-      return <Info size={18} strokeWidth={1.5} className={`${cls} text-dim`} aria-hidden="true" />;
-    case 'info':
-      // Clinical informational blue per IEC 60446
-      return <Info size={18} strokeWidth={1.5} className={`${cls} text-info`} aria-hidden="true" />;
-    default:
-      return <Info size={18} strokeWidth={1.5} className={`${cls} text-ghost`} aria-hidden="true" />;
-  }
+function severityTone(severity: string): 'critical' | 'caution' | 'info' | 'nominal' {
+  if (severity === 'critical') return 'critical';
+  if (severity === 'high' || severity === 'medium') return 'caution';
+  if (severity === 'info') return 'info';
+  return 'nominal';
 }
-
-function SeverityBadge({ severity }: { severity: string }) {
-  switch (severity) {
-    case 'critical': return <span className="badge badge-crimson capitalize">{severity}</span>;
-    case 'high':     return <span className="badge badge-amber capitalize">{severity}</span>;
-    // medium = below urgent threshold; caution badge is muted amber
-    case 'medium':   return <span className="badge badge-caution capitalize">{severity}</span>;
-    // low = no clinical urgency; dim badge (no color signal)
-    case 'low':      return <span className="badge badge-dim capitalize">{severity}</span>;
-    // info = purely informational; clinical blue per IEC 60446
-    case 'info':     return <span className="badge badge-info capitalize">{severity}</span>;
-    default:         return <span className="badge badge-dim capitalize">{severity || 'info'}</span>;
-  }
-}
-
-// ─── AlertCard ────────────────────────────────────────────────────────────────
-
-function AlertCard({
-  alert,
-  onAcknowledge,
-  isAcknowledging,
-}: {
-  alert: Alert;
-  onAcknowledge: (id: string) => void;
-  isAcknowledging: boolean;
-}) {
-  const isActive = !alert.acknowledged_at && !alert.auto_resolved;
-  const card     = getSeverityCard(alert.severity);
-
-  return (
-    <div
-      className={[
-        'rounded-card overflow-hidden transition-all duration-150',
-        card.borderClass,
-        card.bg,
-        isActive ? '' : 'opacity-70',
-      ].join(' ')}
-      style={isActive ? card.style : undefined}
-    >
-      <div className="px-4 py-3 flex items-start gap-3">
-        {/* Severity icon */}
-        <div className="mt-0.5">
-          <SeverityIcon severity={alert.severity} />
-        </div>
-
-        {/* Main content */}
-        <div className="flex-1 min-w-0">
-          {/* Title row */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <h3 className="text-sm font-semibold text-bright leading-snug truncate">
-                {alert.title}
-              </h3>
-              <SeverityBadge severity={alert.severity} />
-            </div>
-            <span className="font-data text-[11px] text-ghost whitespace-nowrap flex-shrink-0 mt-0.5 tabular-nums">
-              {relativeTime(alert.created_at)}
-            </span>
-          </div>
-
-          {/* Body */}
-          {alert.body && (
-            <p className="text-xs text-dim mt-1 leading-relaxed line-clamp-2">
-              {alert.body}
-            </p>
-          )}
-
-          {/* Meta row */}
-          <div className="flex items-center justify-between mt-2.5">
-            <div className="flex items-center gap-3 text-xs text-ghost">
-              {alert.patient_id && (
-                <Link
-                  to={`/patients/${alert.patient_id}`}
-                  className="hover:text-teal transition-colors font-data tabular-nums"
-                >
-                  Patient #{alert.patient_id}
-                </Link>
-              )}
-              {alert.alert_type && (
-                <span className="capitalize">{alert.alert_type.replace(/_/g, ' ')}</span>
-              )}
-            </div>
-
-            {/* Right side — acknowledge or acknowledged status */}
-            <div>
-              {alert.acknowledged_at ? (
-                <span className="flex items-center gap-1.5 text-xs text-emerald">
-                  <CheckCircle2 size={12} strokeWidth={2} aria-hidden="true" />
-                  <span className="font-data tabular-nums text-[11px]">
-                    {relativeTime(alert.acknowledged_at)}
-                  </span>
-                </span>
-              ) : alert.auto_resolved ? (
-                <span className="text-xs text-ghost italic">Auto-resolved</span>
-              ) : (
-                <button
-                  onClick={() => onAcknowledge(alert.id)}
-                  disabled={isAcknowledging}
-                  className={[
-                    'flex items-center gap-1.5 px-3 py-1 rounded-btn text-xs font-ui',
-                    'border border-edge/35 text-dim',
-                    'hover:border-emerald/40 hover:text-emerald hover:bg-emerald/5',
-                    'transition-colors duration-100',
-                    isAcknowledging ? 'opacity-50 cursor-not-allowed' : '',
-                  ].join(' ')}
-                  aria-label="Acknowledge alert"
-                >
-                  {isAcknowledging ? (
-                    <>
-                      <span className="inline-block w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-                      <span>Acknowledging...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 size={11} strokeWidth={2} aria-hidden="true" />
-                      <span>Acknowledge</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── AlertsPage ───────────────────────────────────────────────────────────────
 
 export function AlertsPage() {
-  const [filter, setFilter] = useState<'all' | 'unread' | 'acknowledged'>('all');
-  const queryClient         = useQueryClient();
-  const toast               = useToast();
+  const [filter, setFilter] = useState<'unread' | 'all' | 'acknowledged'>('all');
+  const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium'>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const toast = useToast();
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['alerts', filter],
     queryFn: () => {
       const params = new URLSearchParams({ per_page: '50' });
-      if (filter === 'unread')      params.set('acknowledged', 'false');
+      if (filter === 'unread') params.set('acknowledged', 'false');
       if (filter === 'acknowledged') params.set('acknowledged', 'true');
       return api.get<Alert[]>(`/alerts?${params}`);
     },
@@ -247,131 +74,262 @@ export function AlertsPage() {
     },
   });
 
-  // Sort for triage: active (unacknowledged) before resolved, then by severity.
-  const alerts = [...(data?.data ?? [])].sort((a, b) => {
+  const sortedAlerts = [...(data?.data ?? [])].sort((a, b) => {
     const aResolved = a.acknowledged_at || a.auto_resolved ? 1 : 0;
     const bResolved = b.acknowledged_at || b.auto_resolved ? 1 : 0;
     if (aResolved !== bResolved) return aResolved - bResolved;
     return (SEVERITY_RANK[a.severity] ?? 5) - (SEVERITY_RANK[b.severity] ?? 5);
   });
-  const activeCount = alerts.filter((a) => !a.acknowledged_at && !a.auto_resolved).length;
 
-  const criticalCount = alerts.filter((a) => a.severity === 'critical' && !a.acknowledged_at).length;
+  const alerts = sortedAlerts.filter((a) =>
+    severityFilter === 'all' ? true : a.severity === severityFilter,
+  );
+
+  const activeCount = sortedAlerts.filter((a) => !a.acknowledged_at && !a.auto_resolved).length;
+  const criticalCount = sortedAlerts.filter((a) => a.severity === 'critical' && !a.acknowledged_at).length;
 
   return (
-    <div className="space-y-5">
-
-      {/* ── Page header ─────────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold text-bright">Alerts</h1>
-          {activeCount > 0 && (
-            <span className="badge badge-crimson">
-              {activeCount} active
-            </span>
-          )}
-          <span className="live-dot" aria-hidden="true" />
-        </div>
-
-        {/* Filter tabs */}
-        <div className="flex items-center border border-edge/35 rounded-card overflow-hidden">
-          {(['all', 'unread', 'acknowledged'] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={[
-                'px-3 py-1.5 text-xs font-medium font-ui capitalize transition-colors duration-100',
-                filter === f
-                  ? 'bg-teal/15 text-teal'
-                  : 'text-ghost hover:text-dim hover:bg-s1',
-              ].join(' ')}
-            >
-              {f === 'unread' ? 'Unread' : f === 'acknowledged' ? 'Acknowledged' : 'All'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Critical alert summary banner ───────────────────────────────── */}
-      {!isLoading && criticalCount > 0 && (
-        <div
-          className="rounded-card px-4 py-3 bg-crimson/8 border border-crimson/20 flex items-center gap-3 animate-fade-up"
-          style={{ boxShadow: '0 0 24px rgb(var(--crimson) / 0.12)' }}
-        >
-          <AlertTriangle size={16} strokeWidth={2} className="text-crimson flex-shrink-0" aria-hidden="true" />
-          <p className="text-sm text-crimson font-medium">
-            <span className="font-data tabular-nums">{criticalCount}</span>
-            {' '}critical {criticalCount === 1 ? 'alert requires' : 'alerts require'} immediate attention
-          </p>
-        </div>
-      )}
-
-      {/* ── Alert feed ──────────────────────────────────────────────────── */}
-      <div className="space-y-2">
-
-        {/* Error — must win over the empty state: a failed fetch must never
-            read as "No alerts" (silently "all clear"). */}
-        {!isLoading && isError && (
-          <QueryError what="alerts" onRetry={() => void refetch()} />
-        )}
-
-        {/* Loading skeletons */}
-        {isLoading && (
+    <div className="space-y-3">
+      {/* Compact 44px Header + Triage Filters */}
+      <SuitePageHeader
+        eyebrow="Real-Time Telemetry"
+        title="Alerts"
+        icon={<Bell size={14} strokeWidth={1.7} aria-hidden="true" />}
+        liveDot
+        badges={
           <>
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="rounded-card border border-edge/25 bg-s1 px-4 py-3"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="skeleton w-[18px] h-[18px] rounded-full mt-0.5 flex-shrink-0" />
-                  <div className="flex-1 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="skeleton h-3 w-48 rounded" />
-                      <div className="skeleton h-4 w-14 rounded-pill" />
-                    </div>
-                    <div className="skeleton h-2.5 w-3/4 rounded" />
-                    <div className="skeleton h-2.5 w-1/2 rounded" />
-                  </div>
-                </div>
-              </div>
-            ))}
+            {criticalCount > 0 && (
+              <span className="sig-chip critical font-data tabular-nums">
+                {criticalCount} Critical
+              </span>
+            )}
+            {activeCount > 0 && (
+              <span className="sig-chip caution font-data tabular-nums">
+                {activeCount} Active
+              </span>
+            )}
           </>
-        )}
-
-        {/* Alert cards */}
-        {!isLoading && !isError &&
-          alerts.map((alert) => (
-            <AlertCard
-              key={alert.id}
-              alert={alert}
-              onAcknowledge={acknowledge}
-              isAcknowledging={acknowledgingId === alert.id}
-            />
-          ))}
-
-        {/* Empty state */}
-        {!isLoading && !isError && alerts.length === 0 && (
-          <div className="empty-state py-20">
-            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-s1 mx-auto mb-4">
-              <Bell size={24} strokeWidth={1.5} className="text-2xl text-ghost" aria-hidden="true" />
+        }
+        actions={
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Severity Filter Pills */}
+            <div className="flex items-center gap-1">
+              {(['all', 'critical', 'high', 'medium'] as const).map((sev) => (
+                <button
+                  key={sev}
+                  type="button"
+                  onClick={() => setSeverityFilter(sev)}
+                  className={`neo-btn py-0.5 px-2 text-[10.5px] capitalize ${
+                    severityFilter === sev ? 'is-active' : ''
+                  }`}
+                >
+                  {sev !== 'all' && <span className={`beacon ${severityTone(sev)}`} aria-hidden="true" />}
+                  <span>{sev}</span>
+                </button>
+              ))}
             </div>
+
+            {/* Status Switcher */}
+            <div className="tier-switcher" role="tablist" aria-label="Alert status filter">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'unread', label: 'Unread' },
+                  { id: 'acknowledged', label: 'Acknowledged' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === t.id}
+                  onClick={() => setFilter(t.id)}
+                  className={`tier-tab text-[10.5px] py-0.5 px-2.5 ${filter === t.id ? 'is-active' : ''}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        }
+      />
+
+      {/* Phansalkar Tabular Clinical Alert Ledger */}
+      <div className="neo-surface p-0 overflow-hidden">
+        {!isLoading && isError ? (
+          <div className="p-4">
+            <QueryError what="alerts" onRetry={() => void refetch()} />
+          </div>
+        ) : isLoading ? (
+          <div className="p-3 space-y-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="skeleton h-10 rounded" />
+            ))}
+          </div>
+        ) : alerts.length === 0 ? (
+          <div className="empty-state py-16">
+            <Bell size={22} strokeWidth={1.5} className="text-ghost mx-auto mb-2" aria-hidden="true" />
             <p className="empty-state-title">No alerts</p>
             <p className="empty-state-desc">
               {filter === 'unread'
-                ? 'All alerts have been acknowledged'
+                ? 'All alerts have been acknowledged.'
                 : filter === 'acknowledged'
-                  ? 'No acknowledged alerts yet'
-                  : 'No clinical alerts at this time'}
+                  ? 'No acknowledged alerts yet.'
+                  : 'No clinical alerts match the active filter.'}
             </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/30 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+                  <th className="py-2 pl-3 pr-2 w-[104px]">Severity</th>
+                  <th className="py-2 px-2">Clinical Signal</th>
+                  <th className="py-2 px-2 w-[124px]">Patient</th>
+                  <th className="py-2 px-2 w-[130px] hidden md:table-cell">Category</th>
+                  <th className="py-2 px-2 w-[88px] text-right">Time</th>
+                  <th className="py-2 pl-2 pr-3 w-[150px] text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {alerts.map((alert) => {
+                  const isActive = !alert.acknowledged_at && !alert.auto_resolved;
+                  const isExpanded = expandedId === alert.id;
+                  const isAcking = acknowledgingId === alert.id;
+                  const tone = severityTone(alert.severity);
+
+                  return (
+                    <Fragment key={alert.id}>
+                      <tr
+                        onClick={() => setExpandedId(isExpanded ? null : alert.id)}
+                        className={[
+                          'border-b border-edge/20 cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]/75',
+                          !isActive ? 'opacity-65' : '',
+                          alert.severity === 'critical' && isActive
+                            ? 'border-l-2 border-l-crimson bg-[var(--sig-critical-soft)]/35'
+                            : alert.severity === 'high' && isActive
+                              ? 'border-l-2 border-l-amber'
+                              : '',
+                        ].join(' ')}
+                      >
+                        <td className="py-2 pl-3 pr-2 whitespace-nowrap">
+                          <span className={`sig-chip ${tone} uppercase font-extrabold text-[9.5px]`}>
+                            <span className={`beacon ${tone}`} aria-hidden="true" />
+                            <span>{alert.severity || 'info'}</span>
+                          </span>
+                        </td>
+
+                        <td className="py-2 px-2 min-w-[220px]">
+                          <div className="flex items-center gap-1.5">
+                            {alert.body ? (
+                              isExpanded ? (
+                                <ChevronDown size={12} className="text-info flex-shrink-0" aria-hidden="true" />
+                              ) : (
+                                <ChevronRight size={12} className="text-ghost flex-shrink-0" aria-hidden="true" />
+                              )
+                            ) : null}
+                            <span className="text-xs font-bold text-bright leading-snug">
+                              {alert.title}
+                            </span>
+                          </div>
+                          {!isExpanded && alert.body && (
+                            <p className="text-[11px] text-dim line-clamp-1 mt-0.5 pl-4">
+                              {alert.body}
+                            </p>
+                          )}
+                        </td>
+
+                        <td
+                          className="py-2 px-2 whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {alert.patient_id ? (
+                            <Link
+                              to={`/patients/${alert.patient_id}`}
+                              className="inline-flex items-center gap-1 font-data text-[11px] font-semibold text-info hover:underline tabular-nums"
+                            >
+                              <span>#{alert.patient_id}</span>
+                              <ExternalLink size={10} aria-hidden="true" />
+                            </Link>
+                          ) : (
+                            <span className="text-[11px] text-ghost">—</span>
+                          )}
+                        </td>
+
+                        <td className="py-2 px-2 text-[11px] text-dim capitalize whitespace-nowrap hidden md:table-cell">
+                          {alert.alert_type ? alert.alert_type.replace(/_/g, ' ') : '—'}
+                        </td>
+
+                        <td className="py-2 px-2 text-right font-data text-[10.5px] text-ghost tabular-nums whitespace-nowrap">
+                          {relativeTime(alert.created_at)}
+                        </td>
+
+                        <td
+                          className="py-2 pl-2 pr-3 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {alert.acknowledged_at ? (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] text-emerald font-data tabular-nums">
+                              <CheckCircle2 size={11} aria-hidden="true" />
+                              <span>{relativeTime(alert.acknowledged_at)}</span>
+                            </span>
+                          ) : alert.auto_resolved ? (
+                            <span className="text-[10.5px] text-ghost italic">Auto-resolved</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => acknowledge(alert.id)}
+                              disabled={isAcking}
+                              className="neo-btn neo-btn-optimal py-1 px-2.5 text-[10.5px] disabled:opacity-50"
+                              aria-label="Acknowledge alert"
+                            >
+                              <CheckCircle2 size={11} aria-hidden="true" />
+                              <span>{isAcking ? 'Saving…' : 'Acknowledge'}</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+
+                      {/* Progressive Disclosure Row: Full Alert Body + Rule Key */}
+                      {isExpanded && (alert.body || alert.rule_key) && (
+                        <tr className="bg-[var(--bg-well)] border-b border-edge/25">
+                          <td colSpan={6} className="px-4 py-2.5">
+                            <div className="flex items-start justify-between gap-4 flex-wrap">
+                              <div className="space-y-1 max-w-3xl">
+                                {alert.body && (
+                                  <p className="text-xs text-bright/95 leading-relaxed">{alert.body}</p>
+                                )}
+                                {alert.rule_key && (
+                                  <div className="font-data text-[10px] text-ghost">
+                                    Rule key: {alert.rule_key}
+                                  </div>
+                                )}
+                              </div>
+                              {alert.patient_id && (
+                                <Link
+                                  to={`/patients/${alert.patient_id}`}
+                                  className="neo-btn py-1 px-2.5 text-[10.5px] flex-shrink-0"
+                                >
+                                  <span>Open Patient Cockpit</span>
+                                  <ExternalLink size={10} aria-hidden="true" />
+                                </Link>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
 
-      {/* Alert count footer */}
       {!isLoading && alerts.length > 0 && (
-        <p className="text-xs text-ghost text-center font-data tabular-nums">
-          Showing {alerts.length} alert{alerts.length === 1 ? '' : 's'} · refreshes every 30s
+        <p className="text-[10.5px] text-ghost text-center font-data tabular-nums">
+          {alerts.length} alert{alerts.length === 1 ? '' : 's'} · live refresh 30s
         </p>
       )}
     </div>
