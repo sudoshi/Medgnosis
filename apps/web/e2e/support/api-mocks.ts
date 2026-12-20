@@ -2193,6 +2193,10 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
       }));
     }
 
+    if (/^\/measures\/\d+\/patients$/.test(apiPath)) {
+      return fulfillJson(route, successBody([]));
+    }
+
     if (apiPath === '/bundles/population') {
       return fulfillJson(route, successBody({
         bundles: [
@@ -2387,6 +2391,23 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
 
     if (apiPath === '/coding/missed-opportunities') {
       return fulfillJson(route, successBody({ lab_evident: [], uncoded_hcc: [], total_uncoded_hcc: 0 }));
+    }
+
+    if (apiPath === '/coding/vbc-scenarios') {
+      return fulfillJson(route, successBody({
+        benchmark_pmpy_per_raf: 11400,
+        summary: {
+          active_vbc_panel: 1295,
+          avg_current_raf: 1.042,
+          projected_raf: 1.248,
+          projected_raf_lift: 0.206,
+          est_annual_revenue_usd: 1120000,
+          total_opportunity_cases: 240,
+          v28_at_risk_cases: 120,
+        },
+        scenarios: [],
+        v28_transitions: [],
+      }));
     }
 
     if (apiPath === '/admin/stats') {

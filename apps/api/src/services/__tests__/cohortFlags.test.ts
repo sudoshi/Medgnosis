@@ -13,7 +13,15 @@ vi.mock('@medgnosis/db', () => ({
   sql: Object.assign(mockSql, { unsafe: vi.fn(), json: (v: unknown) => v }),
 }));
 
-import { flagHyperkalemia, flagGfrLow, flagNewAceArbNoBmp, matchesCohort, runCohortFlags } from '../cohortFlags.js';
+import {
+  flagHyperkalemia,
+  flagGfrLow,
+  flagNewAceArbNoBmp,
+  matchesCohort,
+  computeCohortUrgency,
+  STANDARD_PRIMARY_CARE_COHORTS,
+  runCohortFlags,
+} from '../cohortFlags.js';
 
 describe('flagHyperkalemia', () => {
   it('flags K >= 5.5', () => {
@@ -116,5 +124,37 @@ describe('runCohortFlags (VSAC-driven ACE/ARB)', () => {
     // Verify acearbOid still reached call[3]
     const cohortCallValues = (mockSql.mock.calls[3] ?? []).slice(1) as unknown[];
     expect(cohortCallValues).toContain(ACE_OID);
+  });
+});
+
+describe('STANDARD_PRIMARY_CARE_COHORTS & computeCohortUrgency', () => {
+  it('defines exactly 25 unique standard primary care / chronic / prevention cohorts', () => {
+    expect(STANDARD_PRIMARY_CARE_COHORTS).toHaveLength(25);
+    const names = new Set(STANDARD_PRIMARY_CARE_COHORTS.map((c) => c.name));
+    expect(names.size).toBe(25);
+  });
+
+  it('scores safety-flagged high-gap patients as IMMEDIATE above routine patients', () => {
+    const immediate = computeCohortUrgency({
+      flags: ['GFR_LOW', 'NEW_ACEARB_NO_BMP'],
+      open_gaps: 24,
+      compliance_pct: 22,
+      chronic_count: 28,
+      days_since_visit: 400,
+      risk_tier: 'High',
+      abigail_priority_score: 70,
+    });
+    const routine = computeCohortUrgency({
+      flags: [],
+      open_gaps: 1,
+      compliance_pct: 92,
+      chronic_count: 4,
+      days_since_visit: 45,
+      risk_tier: 'Low',
+      abigail_priority_score: 12,
+    });
+    expect(immediate.urgency_tier).toBe('IMMEDIATE');
+    expect(routine.urgency_tier).toBe('ROUTINE');
+    expect(immediate.urgency_score).toBeGreaterThan(routine.urgency_score);
   });
 });

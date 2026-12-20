@@ -312,7 +312,6 @@ export function ClinicalNavRail({ mode, onRequestLogout }: ClinicalNavRailProps)
           { id: 'nav-cohorts', to: '/cohorts', label: 'Cohorts', icon: UsersRound, tooltip: 'Specialist-to-PCP closed-loop cohort manager' },
           { id: 'nav-dq', to: '/data-quality', label: 'Data Quality', icon: ShieldAlert, tooltip: "Five-tests feed board & rogues' gallery" },
           { id: 'nav-coding', to: '/coding', label: 'Coding & HCC', icon: BadgeDollarSign, tooltip: 'HCC capture, E&M shift & recognition gaps' },
-          { id: 'nav-classic-dash', to: '/dashboard/classic', label: 'Classic Home', icon: Compass, tooltip: 'Original Medgnosis dashboard view' },
         ],
       },
     ];

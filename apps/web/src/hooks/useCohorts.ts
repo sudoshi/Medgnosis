@@ -5,19 +5,52 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api.js';
 
+export type CohortCategory = 'cardiometabolic' | 'chronic' | 'prevention' | 'complex';
+export type UrgencyTier = 'IMMEDIATE' | 'HIGH' | 'MODERATE' | 'ROUTINE';
+
 export interface CohortDefinition {
   cohort_id: number;
   name: string;
   description: string | null;
-  criteria: { conditions?: string[]; flags?: string[] };
+  category?: CohortCategory;
+  care_focus?: string | null;
+  member_count?: number;
+  immediate_count?: number;
+  high_count?: number;
+  criteria: {
+    category?: CohortCategory;
+    care_focus?: string;
+    conditions?: string[];
+    flags?: string[];
+    composite_flag?: string;
+    worst_bundle?: string[];
+    open_gaps_min?: number;
+    chronic_min?: number;
+    days_unseen_min?: number;
+    age_min?: number;
+    age_max?: number;
+    gender?: string;
+  };
   created_by: string | null;
 }
 
 export interface CohortMember {
   patient_id: number;
   patient_name: string;
+  mrn?: string | null;
+  age?: number | null;
+  gender?: string | null;
   conditions: string[];
   flags: string[];
+  open_gaps?: number;
+  compliance_pct?: number | null;
+  chronic_count?: number;
+  days_since_visit?: number | null;
+  worst_bundle_code?: string | null;
+  risk_tier?: string | null;
+  urgency_score?: number;
+  urgency_tier?: UrgencyTier;
+  urgency_reason?: string;
 }
 
 export interface CohortMessage {

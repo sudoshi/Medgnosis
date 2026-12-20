@@ -15,6 +15,7 @@ import {
   TrendingUp,
   TrendingDown,
   FileText,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { ArcGauge } from '../components/charts/ArcGauge.js';
@@ -50,6 +51,30 @@ interface MeasureDetail extends MeasureRow {
   };
 }
 
+interface MeasurePatientBurdenRow {
+  patient_id: number;
+  patient_name: string;
+  mrn: string | null;
+  age: number | null;
+  gender: string | null;
+  risk_tier: string;
+  open_gaps: number;
+  compliance_pct: number;
+  chronic_count: number;
+  hcc_risk_score: number;
+  care_burden_score: number;
+  ed_visits_12mo: number;
+  is_compliant: boolean;
+}
+
+function burdenTone(tier: string, score: number): 'critical' | 'caution' | 'info' | 'optimal' {
+  const t = tier?.toLowerCase();
+  if (t === 'critical' || score >= 75) return 'critical';
+  if (t === 'high' || score >= 55) return 'caution';
+  if (t === 'low' || score < 30) return 'optimal';
+  return 'info';
+}
+
 // ─── Arc Gauge — moved to components/charts/ArcGauge.tsx (shared w/ Bundles) ────
 
 // ─── TrendBadge ───────────────────────────────────────────────────────────────
@@ -73,11 +98,23 @@ function TrendBadge({ value, label }: { value: number; label: string }) {
 // ─── MeasureDetailPanel ───────────────────────────────────────────────────────
 
 function MeasureDetailPanel({ measureId }: { measureId: number }) {
+  const [cohortTab, setCohortTab] = useState<'noncompliant' | 'eligible' | 'compliant'>('noncompliant');
+
   const { data, isLoading } = useQuery({
     queryKey: ['measure', measureId],
     queryFn: () => api.get<MeasureDetail>(`/measures/${measureId}`),
     enabled: !!measureId,
   });
+
+  const { data: patientsResp, isLoading: patientsLoading } = useQuery({
+    queryKey: ['measure', measureId, 'patients', cohortTab],
+    queryFn: () =>
+      api.get<MeasurePatientBurdenRow[]>(
+        `/measures/${measureId}/patients?cohort=${cohortTab}&limit=15`,
+      ),
+    enabled: !!measureId,
+  });
+  const burdenPatients = Array.isArray(patientsResp?.data) ? patientsResp.data : [];
 
   const detail = data?.data;
 
@@ -317,6 +354,124 @@ function MeasureDetailPanel({ measureId }: { measureId: number }) {
             />
           </span>
         </Link>
+      </div>
+
+      {/* Automatic Highest Care-Burden Patient Drill-Down List */}
+      <div className="neo-surface p-0 overflow-hidden">
+        <div className="px-3.5 py-2 border-b border-edge/25 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-crimson">
+              Highest Care Burden First
+            </span>
+            <h3 className="text-xs font-bold text-bright">Measure Patient Drill-Down</h3>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="tier-switcher" role="tablist" aria-label="Measure patient cohort filter">
+              {(
+                [
+                  { id: 'noncompliant', label: 'Open Gap' },
+                  { id: 'eligible', label: 'All Eligible' },
+                  { id: 'compliant', label: 'Compliant' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={cohortTab === t.id}
+                  onClick={() => setCohortTab(t.id)}
+                  className={`tier-tab text-[10px] py-0.5 px-2 ${cohortTab === t.id ? 'is-active' : ''}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <Link
+              to={`/patients?measure=${detail.code}&cohort=${cohortTab}`}
+              className="text-[10.5px] font-semibold text-info hover:underline inline-flex items-center gap-1"
+            >
+              <span>Full Directory</span>
+              <ExternalLink size={10} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        {patientsLoading ? (
+          <div className="p-3 space-y-1.5">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton h-8 rounded" />
+            ))}
+          </div>
+        ) : burdenPatients.length === 0 ? (
+          <div className="p-6 text-center text-xs text-dim">
+            No patients in this measure cohort.
+          </div>
+        ) : (
+          <div className="overflow-x-auto scrollbar-thin">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">
+                  <th className="py-1.5 pl-3.5 pr-2 w-[94px]">Burden</th>
+                  <th className="py-1.5 px-2">Patient</th>
+                  <th className="py-1.5 px-2 text-right w-[74px]">Open Gaps</th>
+                  <th className="py-1.5 px-2 text-right w-[76px]">Chronic Dx</th>
+                  <th className="py-1.5 px-2 text-right w-[68px]">HCC RAF</th>
+                  <th className="py-1.5 pl-2 pr-3.5 text-right w-[82px]">Compliance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {burdenPatients.map((pt) => {
+                  const score = Math.round(Number(pt.care_burden_score ?? 0));
+                  const tone = burdenTone(pt.risk_tier, score);
+                  const comp = Math.round(Number(pt.compliance_pct ?? 0));
+                  return (
+                    <tr
+                      key={pt.patient_id}
+                      className="border-b border-edge/15 last:border-0 hover:bg-[var(--bg-surface-hover)]/75 transition-colors"
+                    >
+                      <td className="py-2 pl-3.5 pr-2 whitespace-nowrap">
+                        <span className={`sig-chip ${tone} font-data tabular-nums text-[9.5px]`}>
+                          <span className={`beacon ${tone}`} aria-hidden="true" />
+                          <span>{score}</span>
+                        </span>
+                      </td>
+                      <td className="py-2 px-2">
+                        <Link
+                          to={`/patients/${pt.patient_id}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-bright hover:text-info transition-colors"
+                        >
+                          <span>{pt.patient_name}</span>
+                          {pt.age != null && (
+                            <span className="font-data text-[10px] font-normal text-dim">
+                              {pt.age}{pt.gender ? pt.gender.charAt(0).toUpperCase() : ''}
+                            </span>
+                          )}
+                          <ExternalLink size={10} className="text-ghost" aria-hidden="true" />
+                        </Link>
+                      </td>
+                      <td className="py-2 px-2 text-right font-data text-xs font-bold tabular-nums text-amber">
+                        {pt.open_gaps}
+                      </td>
+                      <td className="py-2 px-2 text-right font-data text-xs tabular-nums text-bright">
+                        {pt.chronic_count}
+                      </td>
+                      <td className="py-2 px-2 text-right font-data text-xs tabular-nums text-info">
+                        {Number(pt.hcc_risk_score ?? 1).toFixed(2)}
+                      </td>
+                      <td
+                        className={`py-2 pl-2 pr-3.5 text-right font-data text-xs font-bold tabular-nums ${
+                          comp >= 75 ? 'text-emerald' : comp >= 50 ? 'text-amber' : 'text-crimson'
+                        }`}
+                      >
+                        {comp}%
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

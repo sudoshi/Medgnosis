@@ -85,6 +85,62 @@ export default async function measureRoutes(fastify: FastifyInstance): Promise<v
     });
   });
 
+  // GET /measures/:id/patients — Highest care-burden patients for this measure
+  fastify.get<{
+    Params: { id: string };
+    Querystring: { cohort?: string; limit?: string };
+  }>('/:id/patients', async (request, reply) => {
+    const { id } = request.params;
+    const cohort = (request.query.cohort || 'noncompliant').toLowerCase();
+    const limit = Math.min(Math.max(parseInt(request.query.limit || '15', 10) || 15, 1), 50);
+
+    const cohortFilter =
+      cohort === 'compliant'
+        ? sql`AND fmr.denominator_flag = TRUE AND fmr.numerator_flag = TRUE`
+        : cohort === 'eligible'
+          ? sql`AND fmr.denominator_flag = TRUE`
+          : sql`AND fmr.denominator_flag = TRUE AND COALESCE(fmr.numerator_flag, FALSE) = FALSE`;
+
+    const rows = await sql`
+      SELECT
+        dp.patient_id,
+        COALESCE(NULLIF(TRIM(dp.full_name), ''), TRIM(p.first_name || ' ' || p.last_name)) AS patient_name,
+        p.mrn,
+        COALESCE(fpc.age, EXTRACT(YEAR FROM AGE(CURRENT_DATE, p.date_of_birth))::int) AS age,
+        COALESCE(fpc.gender, p.gender) AS gender,
+        COALESCE(fpc.risk_tier, 'moderate') AS risk_tier,
+        COALESCE(fpc.total_measures_open, 1)::int AS open_gaps,
+        COALESCE(fpc.overall_compliance_pct, 0)::numeric(5,1) AS compliance_pct,
+        COALESCE(fpc.chronic_condition_count, 0)::int AS chronic_count,
+        COALESCE(fpc.hcc_risk_score, 1.0)::numeric(5,2) AS hcc_risk_score,
+        COALESCE(fpc.abigail_priority_score, 50)::int AS care_burden_score,
+        COALESCE(fpc.ed_visits_last_12mo, 0)::int AS ed_visits_12mo,
+        COALESCE(fmr.numerator_flag, FALSE) AS is_compliant
+      FROM phm_star.fact_measure_result fmr
+      JOIN phm_star.dim_measure dm ON dm.measure_key = fmr.measure_key
+      JOIN phm_star.dim_patient dp ON dp.patient_key = fmr.patient_key
+      JOIN phm_edw.patient p ON p.patient_id = dp.patient_id AND p.active_ind = 'Y'
+      LEFT JOIN phm_star.fact_patient_composite fpc ON fpc.patient_key = fmr.patient_key
+      LEFT JOIN phm_edw.measure_promotion_config mpc ON mpc.measure_code = dm.measure_code
+      WHERE dm.measure_id = ${id}::int
+        AND fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')
+        AND fmr.evaluation_scope = 'full_population'
+        AND fmr.reconciliation_status = 'authoritative'
+        ${cohortFilter}
+      ORDER BY
+        COALESCE(fpc.abigail_priority_score, 0) DESC,
+        COALESCE(fpc.total_measures_open, 0) DESC,
+        COALESCE(fpc.chronic_condition_count, 0) DESC,
+        COALESCE(fpc.hcc_risk_score, 0) DESC
+      LIMIT ${limit}
+    `.catch((err) => {
+      fastify.log.error({ err, measureId: id }, 'Measures: patient burden query failed');
+      return [];
+    });
+
+    return reply.send({ success: true, data: rows });
+  });
+
   // GET /measures/:id/strata — age/sex strata with Wilson 95% CIs.
   // measure_id != measure_key: resolve through dim_measure (see GET /:id).
   fastify.get<{ Params: { id: string } }>('/:id/strata', async (request, reply) => {

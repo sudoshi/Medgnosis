@@ -3,7 +3,12 @@
 // =============================================================================
 
 import type { FastifyInstance } from 'fastify';
-import { hccCaptureByProvider, emDistribution, missedOpportunities } from '../../services/hccAnalytics.js';
+import {
+  hccCaptureByProvider,
+  emDistribution,
+  missedOpportunities,
+  vbcScenarios,
+} from '../../services/hccAnalytics.js';
 
 export default async function codingRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -23,6 +28,12 @@ export default async function codingRoutes(fastify: FastifyInstance): Promise<vo
   // GET /coding/missed-opportunities — lab-evident-uncoded + uncoded HCC residue
   fastify.get('/missed-opportunities', async (_request, reply) => {
     const data = await missedOpportunities();
+    return reply.send({ success: true, data });
+  });
+
+  // GET /coding/vbc-scenarios — CMS-HCC V28 revenue enhancement & quality improvement scenarios
+  fastify.get('/vbc-scenarios', async (_request, reply) => {
+    const data = await vbcScenarios();
     return reply.send({ success: true, data });
   });
 }

@@ -7,18 +7,45 @@
 import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { cohortCreateSchema, cohortMessageSchema } from '@medgnosis/shared';
-import { previewCohort, type CohortCriteria } from '../../services/cohortFlags.js';
+import {
+  ensureStandardCohorts,
+  previewCohort,
+  summarizeCohortCounts,
+  type CohortCriteria,
+} from '../../services/cohortFlags.js';
 
 export default async function cohortRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
 
-  // GET /cohorts — definitions
+  // GET /cohorts — definitions enriched with live member + immediate-attention counts
   fastify.get('/', async (_request, reply) => {
-    const rows = await sql`
+    await ensureStandardCohorts();
+    const rows = await sql<{
+      cohort_id: number;
+      name: string;
+      description: string | null;
+      criteria: CohortCriteria;
+      created_by: string | null;
+      created_date: string;
+    }[]>`
       SELECT cohort_id, name, description, criteria, created_by, created_date
-      FROM phm_edw.cohort_definition WHERE active_ind = 'Y' ORDER BY created_date DESC
+      FROM phm_edw.cohort_definition
+      WHERE active_ind = 'Y'
+      ORDER BY cohort_id ASC
     `;
-    return reply.send({ success: true, data: rows });
+    const counts = await summarizeCohortCounts(rows);
+    const enriched = rows.map((r) => {
+      const stats = counts.get(r.cohort_id) ?? { member_count: 0, immediate_count: 0, high_count: 0 };
+      return {
+        ...r,
+        category: r.criteria?.category ?? 'chronic',
+        care_focus: r.criteria?.care_focus ?? null,
+        member_count: stats.member_count,
+        immediate_count: stats.immediate_count,
+        high_count: stats.high_count,
+      };
+    });
+    return reply.send({ success: true, data: enriched });
   });
 
   // POST /cohorts — create a definition

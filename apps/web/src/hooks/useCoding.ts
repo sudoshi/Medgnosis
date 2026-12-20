@@ -29,6 +29,61 @@ export interface MissedOpportunities {
   total_uncoded_hcc: number;
 }
 
+export type VbcScenarioCategory = 'specificity' | 'recapture' | 'lab_discovery' | 'em_alignment';
+
+export interface ScenarioPatientRef {
+  patient_id: number;
+  patient_name: string;
+  current_code: string;
+  open_gaps: number;
+}
+
+export interface VbcScenario {
+  id: string;
+  title: string;
+  category: VbcScenarioCategory;
+  priority: 'CRITICAL' | 'HIGH' | 'MODERATE';
+  hcc_v28: string;
+  current_code: string;
+  target_code: string;
+  patient_count: number;
+  raf_delta_per_patient: number;
+  est_annual_revenue_usd: number;
+  quality_cobenefit: string;
+  clinical_rationale: string;
+  meat_criteria: {
+    monitor: string;
+    evaluate: string;
+    assess: string;
+    treat: string;
+  };
+  sample_patients: ScenarioPatientRef[];
+}
+
+export interface V28TransitionImpact {
+  condition_group: string;
+  v24_hcc: string;
+  v28_hcc: string;
+  impact_direction: 'CONSTRICTED' | 'DROPPED' | 'ELEVATED' | 'SPLIT';
+  panel_exposed: number;
+  mitigation_action: string;
+}
+
+export interface VbcScenariosReport {
+  benchmark_pmpy_per_raf: number;
+  summary: {
+    active_vbc_panel: number;
+    avg_current_raf: number;
+    projected_raf: number;
+    projected_raf_lift: number;
+    est_annual_revenue_usd: number;
+    total_opportunity_cases: number;
+    v28_at_risk_cases: number;
+  };
+  scenarios: VbcScenario[];
+  v28_transitions: V28TransitionImpact[];
+}
+
 export function useHccCapture() {
   return useQuery({
     queryKey: ['coding', 'hcc-capture'],
@@ -49,6 +104,14 @@ export function useMissedOpportunities() {
   return useQuery({
     queryKey: ['coding', 'missed-opportunities'],
     queryFn: () => api.get<MissedOpportunities>('/coding/missed-opportunities'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useVbcScenarios() {
+  return useQuery({
+    queryKey: ['coding', 'vbc-scenarios'],
+    queryFn: () => api.get<VbcScenariosReport>('/coding/vbc-scenarios'),
     staleTime: 5 * 60_000,
   });
 }
