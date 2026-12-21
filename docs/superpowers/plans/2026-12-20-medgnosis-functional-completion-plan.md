@@ -192,18 +192,27 @@ APIs exist and are tested; this phase is UI wiring only.
 
 ### Phase C — Broken wiring & ops hygiene (P1, one small branch)
 
-- [ ] C1 Alert Acknowledge `api.patch` → `api.post` (`AlertSlideOver.tsx:46`) + test.
-- [ ] C2 HL7 ingest body `{ raw }` → `{ message }` (`ClinicalInteropPage.tsx:293`) + test.
-- [ ] C3 Discovery button → `POST /ehr/admin/tenants/:id/discover`.
-- [ ] C4 Solr CDC `mo.order_datetime` → `mo.start_datetime`. Drain the 667 queued
+> **Status 2026-12-20:** C1–C6 shipped. `2dc806f` covers the ops files; `1f608f2` covers the code
+> (deployed, prod health 200). The CDC drained 667 queued events on restart (150 upserts,
+> 517 deletes of rows no longer fetchable as active; indexer and CDC JOINs are identical, so
+> no live rows were dropped). The watchdog timer is enabled and fires every 15 min. C3 was
+> not actually broken (GET `/diagnostics` and POST `/discover` share a handler) but now uses
+> POST. Also found and fixed: the E2E integrations-registry mock had drifted from the API
+> shape and crashed the External Feeds view under test. **C7 awaits owner confirmation**
+> before any Redis deletion.
+
+- [x] C1 Alert Acknowledge `api.patch` → `api.post` (`AlertSlideOver.tsx:46`) + test.
+- [x] C2 HL7 ingest body `{ raw }` → `{ message }` (`ClinicalInteropPage.tsx:293`) + test.
+- [x] C3 Discovery button → `POST /ehr/admin/tenants/:id/discover`.
+- [x] C4 Solr CDC `mo.order_datetime` → `mo.start_datetime`. Drain the 667 queued
   events and confirm `medgnosis-cdc` clean. Solr indexers/CDC also honor `active_ind`
   (devlog open item 5), followed by a reindex.
-- [ ] C5 Watchdog timer:
+- [x] C5 Watchdog timer:
   - fix the Description ("every 15 minutes");
   - commit the timer + `docker-compose.yml` restart-policy edits;
   - `systemctl enable --now santempi-audit-watchdog.timer` (WantedBy `timers.target`);
   - verify it fires.
-- [ ] C6 Decide on `aetheris/aegis-clinical-engine/uv.lock`. Recommend committing it,
+- [x] C6 Decide on `aetheris/aegis-clinical-engine/uv.lock`. Recommend committing it,
   since the systemd unit runs from the tree.
 - [ ] C7 Redis hygiene:
   - clear the 31 stale `bull:medgnosis-nightly:repeat:*` job keys;
