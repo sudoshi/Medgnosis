@@ -2599,6 +2599,17 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
       return fulfillJson(route, successBody([]));
     }
 
+    if (apiPath === '/surveillance/source-status') {
+      return fulfillJson(route, successBody({
+        mode: 'simulated',
+        synthetic: true,
+        lastEventAt: '2026-06-18T12:00:00.000Z',
+        health: 'healthy',
+        tickAllowed: true,
+        tickBlockedReason: null,
+      }));
+    }
+
     if (apiPath === '/surveillance/census') {
       return fulfillJson(route, successBody({ score_type: url.searchParams.get('score') ?? 'MEWS', census: [] }));
     }
