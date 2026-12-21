@@ -527,7 +527,7 @@ export async function runExpandedConditionFinder(limit = 150): Promise<{
     SELECT indexname FROM pg_indexes
     WHERE schemaname = 'phm_edw'
       AND tablename = 'procedure_performed'
-      AND indexdef ~ '\(patient_id[,)]'
+      AND (indexdef LIKE '%(patient_id)%' OR indexdef LIKE '%(patient_id,%')
     LIMIT 1
   `.catch(() => []);
   const hasProcIdx = procIdxRows.length > 0;
