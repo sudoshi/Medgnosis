@@ -520,7 +520,18 @@ export async function runExpandedConditionFinder(limit = 150): Promise<{
   inserted: number;
   byDomain: Record<string, number>;
   byTier: Record<string, number>;
+  proceduresSkippedNoIndex: boolean;
 }> {
+  // Guard against unindexed 18 GB / 195M-row phm_edw.procedure_performed seq scans
+  const procIdxRows = await sql<{ indexname: string }[]>`
+    SELECT indexname FROM pg_indexes
+    WHERE schemaname = 'phm_edw'
+      AND tablename = 'procedure_performed'
+      AND indexdef ~ '\(patient_id[,)]'
+    LIMIT 1
+  `.catch(() => []);
+  const hasProcIdx = procIdxRows.length > 0;
+
   const rules = await loadConditionRules();
   const allLoinc = [...new Set(rules.flatMap((r) => ((r.cfg['loinc'] as string[] | undefined) ?? [])))];
   allLoinc.push('1920-8', '1742-6', '777-3'); // ensure FIB-4 inputs are included
@@ -570,13 +581,15 @@ export async function runExpandedConditionFinder(limit = 150): Promise<{
         WHERE mo.patient_id = ${pt.patient_id} AND mo.active_ind = 'Y'
         LIMIT 60
       `,
-      sql<{ desc: string }[]>`
-        SELECT DISTINCT LOWER(pr.procedure_desc) AS desc
-        FROM phm_edw.procedure_performed pp
-        JOIN phm_edw.procedure pr ON pr.procedure_id = pp.procedure_id
-        WHERE pp.patient_id = ${pt.patient_id} AND pp.active_ind = 'Y'
-        LIMIT 40
-      `,
+      hasProcIdx
+        ? sql<{ desc: string }[]>`
+            SELECT DISTINCT LOWER(pr.procedure_desc) AS desc
+            FROM phm_edw.procedure_performed pp
+            JOIN phm_edw.procedure pr ON pr.procedure_id = pp.procedure_id
+            WHERE pp.patient_id = ${pt.patient_id} AND pp.active_ind = 'Y'
+            LIMIT 40
+          `
+        : Promise.resolve([] as { desc: string }[]),
       sql<{ report_id: string; report_name: string | null; conclusion: string | null; effective_datetime: string | null }[]>`
         SELECT report_id::text, report_name, conclusion, effective_datetime::text
         FROM phm_edw.diagnostic_report
@@ -642,5 +655,5 @@ export async function runExpandedConditionFinder(limit = 150): Promise<{
     }
   }
 
-  return { scanned: cohort.length, detected, inserted, byDomain, byTier };
+  return { scanned: cohort.length, detected, inserted, byDomain, byTier, proceduresSkippedNoIndex: !hasProcIdx };
 }
