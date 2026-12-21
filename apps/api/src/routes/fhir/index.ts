@@ -247,4 +247,53 @@ export default async function fhirRoutes(app: FastifyInstance) {
       return buildBundle(resources, 'collection', config.fhirBaseUrl);
     },
   );
+
+  // FHIR DocumentReference endpoint (serves AI-Augmented SuperNote submissions)
+  app.get('/DocumentReference', { preHandler: [app.authenticate] }, async (req, reply) => {
+    const { patient } = req.query as { patient?: string };
+    const patientId = patientIdFromReference(patient);
+    if (patientId && !(await requirePatientAccess(req, reply, patientId, 'fhir'))) return undefined;
+
+    const scope = getActorScope(req);
+    const rows = await sql<Array<{ fhir_document_reference: Record<string, unknown> }>>`
+      SELECT s.fhir_document_reference
+      FROM phm_edw.supernote_fhir_submission s
+      JOIN phm_edw.patient p ON p.patient_id = s.patient_id
+      WHERE p.active_ind = 'Y'
+        ${patientId ? sql`AND s.patient_id = ${patientId}::int` : sql``}
+        ${scope.scoped ? sql`AND p.pcp_provider_id = ${scope.providerId!}` : sql``}
+      ORDER BY s.submitted_at DESC
+      LIMIT 50
+    `.catch(() => []);
+
+    const resources = rows
+      .map((r) => r.fhir_document_reference)
+      .filter(
+        (doc): doc is { resourceType: string; id: string; [key: string]: unknown } =>
+          Boolean(doc && doc.resourceType === 'DocumentReference' && typeof doc.id === 'string'),
+      );
+    return buildBundle(resources, 'searchset', config.fhirBaseUrl);
+  });
+
+  app.get('/DocumentReference/:id', { preHandler: [app.authenticate] }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const normalizedUuid = id.startsWith('supernote-doc-') ? id.slice('supernote-doc-'.length) : id;
+    const rows = await sql<Array<{ patient_id: number; fhir_document_reference: Record<string, unknown> }>>`
+      SELECT s.patient_id, s.fhir_document_reference
+      FROM phm_edw.supernote_fhir_submission s
+      WHERE s.submission_id::text = ${normalizedUuid}
+         OR s.fhir_document_reference->>'id' = ${id}
+      LIMIT 1
+    `.catch(() => []);
+
+    const row = rows[0];
+    if (!row) {
+      return reply.status(404).send({
+        resourceType: 'OperationOutcome',
+        issue: [{ severity: 'error', code: 'not-found', diagnostics: 'DocumentReference not found' }],
+      });
+    }
+    if (!(await requirePatientAccess(req, reply, String(row.patient_id), 'fhir'))) return undefined;
+    return row.fhir_document_reference;
+  });
 }

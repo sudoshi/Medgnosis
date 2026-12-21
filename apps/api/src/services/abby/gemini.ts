@@ -102,7 +102,7 @@ export function buildMedgnosisFunctionDeclarations(isAdmin: boolean) {
           target: {
             type: 'STRING',
             description:
-              'Target value. For navigate: /dashboard, /patients, /patients/<id>, /patients/<id>/supernote, /patients/<id>/encounter-note, /measures, /bundles, /care-lists, /population-finder, /close-the-loop, /anticipatory, /surveillance, /cohorts, /data-quality, /coding, /alerts, /settings' +
+              'Target value. For navigate: /dashboard, /patients, /patients/<id>, /patients/<id>/supernote, /measures, /bundles, /care-lists, /population-finder, /close-the-loop, /anticipatory, /surveillance, /cohorts, /data-quality, /coding, /alerts, /settings' +
               (isAdmin ? ', /admin' : '') +
               '. For switch_panel_section: pop-command|pop-safety|pop-huddle|pop-deob|pop-prevention|pop-outreach|pop-vbc. For switch_patient_section: pt-overview|pt-deob|pt-labs|pt-simulator|pt-prevention|pt-meds|pt-context. For set_theme: dark|light.' +
               adminTabRule,

@@ -22,7 +22,6 @@ const PanelCommandPage = lazy(() => import('./pages/cockpit/PanelCommandPage.js'
 const PatientCockpitPage = lazy(() => import('./pages/cockpit/PatientCockpitPage.js').then((m) => ({ default: m.PatientCockpitPage })));
 const PatientsPage = lazy(() => import('./pages/PatientsPage.js').then((m) => ({ default: m.PatientsPage })));
 const PatientDetailPage = lazy(() => import('./pages/PatientDetailPage.js').then((m) => ({ default: m.PatientDetailPage })));
-const EncounterNotePage = lazy(() => import('./pages/EncounterNotePage.js').then((m) => ({ default: m.EncounterNotePage })));
 const MeasuresPage = lazy(() => import('./pages/MeasuresPage.js').then((m) => ({ default: m.MeasuresPage })));
 const BundlesPage = lazy(() => import('./pages/BundlesPage.js').then((m) => ({ default: m.BundlesPage })));
 const CareListsPage = lazy(() => import('./pages/CareListsPage.js').then((m) => ({ default: m.CareListsPage })));
@@ -94,7 +93,6 @@ export function App() {
               <Route path="/patients" element={<PatientsPage />} />
               <Route path="/patients/:patientId" element={<PatientCockpitPage />} />
               <Route path="/patients/:patientId/classic" element={<PatientDetailPage />} />
-              <Route path="/patients/:patientId/encounter-note" element={<EncounterNotePage />} />
               <Route path="/patients/:patientId/supernote" element={<SuperNotePage />} />
               <Route path="/measures" element={<MeasuresPage />} />
               <Route path="/bundles" element={<BundlesPage />} />

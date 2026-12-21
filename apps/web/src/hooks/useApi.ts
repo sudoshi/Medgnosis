@@ -348,53 +348,13 @@ export function useBundlePatients(bundleCode: string | undefined, params: { page
   });
 }
 
-// ---- Clinical Notes (Phase 10.3: Encounter Note + AI Scribe) ----
+// ---- Clinical Notes History ----
 
 export function usePatientNotes(patientId: string | undefined) {
   return useQuery({
     queryKey: ['patient', patientId, 'notes'],
     queryFn: () => api.get(`/patients/${patientId}/notes`),
     enabled: !!patientId,
-  });
-}
-
-export function useCreateClinicalNote() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: { patient_id: number; visit_type?: string; encounter_id?: number; chief_complaint?: string }) =>
-      api.post('/clinical-notes', data),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['patient', String(variables.patient_id), 'notes'] });
-    },
-  });
-}
-
-export function useUpdateClinicalNote() {
-  return useMutation({
-    mutationFn: ({ noteId, data }: { noteId: string; data: Record<string, unknown> }) =>
-      api.patch(`/clinical-notes/${noteId}`, data),
-  });
-}
-
-export function useFinalizeClinicalNote() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (noteId: string) => api.post(`/clinical-notes/${noteId}/finalize`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['clinical-note'] });
-    },
-  });
-}
-
-export function useAiScribe() {
-  return useMutation({
-    mutationFn: (data: {
-      patient_id: number;
-      visit_type: string;
-      sections: string[];
-      chief_complaint?: string;
-      existing_content?: Record<string, string>;
-    }) => api.post('/clinical-notes/scribe', data),
   });
 }
 

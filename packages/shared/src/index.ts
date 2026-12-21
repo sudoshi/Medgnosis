@@ -14,6 +14,7 @@ export type * from './types/api.js';
 export type * from './types/bundle.js';
 export type * from './types/encounter-note.js';
 export type * from './types/cockpit.js';
+export type * from './types/supernote.js';
 export { ABBY_ACTION_TYPES } from './types/abby.js';
 export type * from './types/abby.js';
 
@@ -57,6 +58,8 @@ export {
   protocolEnrollSchema,
   ampDispositionSchema,
   superNoteFinalizeSchema,
+  superNoteAugmentSchema,
+  superNoteFhirSubmitSchema,
   cohortCreateSchema,
   cohortMessageSchema,
 } from './schemas/index.js';
@@ -85,6 +88,8 @@ export type {
   ProtocolEnrollRequest,
   AmpDispositionRequest,
   SuperNoteFinalizeRequest,
+  SuperNoteAugmentRequest,
+  SuperNoteFhirSubmitRequest,
   CohortCreateRequest,
   CohortMessageRequest,
 } from './schemas/index.js';

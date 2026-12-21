@@ -17,6 +17,24 @@ export const US_CORE = {
     'http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab',
   serviceRequest: 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest',
   goal: 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal',
+  documentReference:
+    'http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference',
+  carePlan: 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan',
+  provenance: 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-provenance',
+} as const;
+
+export const US_CORE_DOC_CATEGORY = {
+  system: 'http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category',
+  clinicalNoteCode: 'clinical-note',
+  clinicalNoteDisplay: 'Clinical Note',
+} as const;
+
+// HL7 AI Transparency on FHIR (STU 1) — canonical security label + Provenance profile
+export const HL7_AI_TRANSPARENCY = {
+  securitySystem: 'http://terminology.hl7.org/CodeSystem/v3-ObservationValue',
+  aiAssertedCode: 'AIAST',
+  aiAssertedDisplay: 'Artificial Intelligence asserted',
+  aiProvenanceProfile: 'http://hl7.org/fhir/uv/aitransparency/StructureDefinition/AI-Provenance',
 } as const;
 
 // HL7 ActCode — FHIR Encounter.class (AMB, EMER, IMP, ...).

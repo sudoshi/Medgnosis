@@ -214,7 +214,7 @@ export const ampDispositionSchema = z.object({
   note: z.string().max(1000).optional(),
 });
 
-// SuperNote — finalize the note, coding the A&P diagnoses
+// SuperNote — finalize the note, coding the A&P diagnoses (legacy-compatible)
 export const superNoteFinalizeSchema = z.object({
   chief_complaint: z.string().max(500).optional(),
   ap: z
@@ -225,6 +225,84 @@ export const superNoteFinalizeSchema = z.object({
     }))
     .min(1)
     .max(50),
+});
+
+// AI-Augmented SuperNote — on-demand grounded AI clinical synthesis (Layer 4 verified)
+export const superNoteAugmentSchema = z.object({
+  focus_action_ids: z.array(z.string().min(1).max(120)).max(40).optional(),
+  clinician_context: z.string().max(2000).optional(),
+  include_patient_avs: z.boolean().optional().default(true),
+});
+
+const superNoteCuratedActionSchema = z.object({
+  actionId: z.string().min(1).max(120),
+  domain: z.enum([
+    'safety_reconciliation',
+    'diagnosis_deobfuscation',
+    'gdmt_therapy',
+    'preventive_care_gap',
+    'chronic_management',
+  ]),
+  priority: z.enum(['critical', 'high', 'moderate', 'routine']),
+  title: z.string().min(1).max(300),
+  disposition: z.enum(['accept', 'defer', 'decline']),
+  planText: z.string().max(2000).optional(),
+  overrideReason: z
+    .enum([
+      'clinical_contraindication',
+      'patient_declined',
+      'addressed_externally',
+      'inaccurate_chart_data',
+      'benefit_outweighs_risk',
+      'deferred_next_visit',
+    ])
+    .optional(),
+  overrideNote: z.string().max(500).optional(),
+  icd10Code: z.string().max(20).optional(),
+  snomedCode: z.string().max(40).optional(),
+  loincCode: z.string().max(40).optional(),
+  diagnosisName: z.string().max(255).optional(),
+  hccTag: z.string().max(40).optional(),
+  recommendedOrder: z.string().max(500).optional(),
+  ownerRole: z.string().max(80).optional(),
+  authority: z.string().max(120).optional(),
+  evidenceGrade: z.string().max(80).optional(),
+  fhirResourceTarget: z
+    .enum(['DetectedIssue', 'Condition', 'MedicationRequest', 'ServiceRequest', 'CarePlan'])
+    .optional(),
+});
+
+// AI-Augmented SuperNote — clinician-attested FHIR R4 submission to EHR
+export const superNoteFhirSubmitSchema = z.object({
+  chief_complaint: z.string().max(500).optional(),
+  executive_synthesis: z.string().min(10).max(8000),
+  patient_avs: z.string().max(6000).optional(),
+  include_patient_avs: z.boolean().optional().default(true),
+  curated_actions: z.array(superNoteCuratedActionSchema).min(1).max(60),
+  ap: z
+    .array(z.object({
+      icd10_code: z.string().min(1).max(20),
+      diagnosis_name: z.string().max(255).optional(),
+      plan: z.string().max(2000),
+    }))
+    .max(50)
+    .optional()
+    .default([]),
+  loinc_code: z.enum(['51847-2', '11506-3', '11488-4', '18776-5']).default('51847-2'),
+  doc_status: z.enum(['preliminary', 'final']).default('final'),
+  submission_mode: z
+    .enum(['document_reference', 'fhir_transaction_bundle'])
+    .default('fhir_transaction_bundle'),
+  ehr_tenant_id: z.coerce.number().int().positive().nullable().optional(),
+  encounter_ref: z.string().max(120).optional(),
+  ai_augmented: z.boolean().default(false),
+  ai_model: z.string().max(120).nullable().optional(),
+  attested: z.literal(true, {
+    errorMap: () => ({ message: 'Explicit clinician attestation is required before FHIR submission.' }),
+  }),
+  attestation_statement: z.string().min(10).max(1000),
+  reviewed_safety_hazards: z.boolean().default(true),
+  reviewed_ai_content: z.boolean().default(true),
 });
 
 // Cohort Manager — create a cohort definition
@@ -274,5 +352,7 @@ export type LoopResolveRequest = z.infer<typeof loopResolveSchema>;
 export type ProtocolEnrollRequest = z.infer<typeof protocolEnrollSchema>;
 export type AmpDispositionRequest = z.infer<typeof ampDispositionSchema>;
 export type SuperNoteFinalizeRequest = z.infer<typeof superNoteFinalizeSchema>;
+export type SuperNoteAugmentRequest = z.infer<typeof superNoteAugmentSchema>;
+export type SuperNoteFhirSubmitRequest = z.infer<typeof superNoteFhirSubmitSchema>;
 export type CohortCreateRequest = z.infer<typeof cohortCreateSchema>;
 export type CohortMessageRequest = z.infer<typeof cohortMessageSchema>;

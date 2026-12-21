@@ -17,8 +17,8 @@ import {
   ChevronRight,
   ClipboardCopy,
   FileText,
-  NotebookPen,
   ShieldCheck,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -358,20 +358,12 @@ export function PatientCockpitPage() {
 
               <Link
                 to={`/patients/${cockpit.patient.id}/supernote`}
-                className="neo-btn py-1 px-2.5"
-                title="Open self-assembling SuperNote"
+                state={aiSynthesis ? { aiSynthesis } : undefined}
+                className="neo-btn neo-btn-optimal py-1 px-2.5"
+                title="Open AI-Augmented EBM SuperNote & FHIR EHR Submission"
               >
-                <FileText size={12} className="text-teal" aria-hidden="true" />
-                <span>SuperNote</span>
-              </Link>
-
-              <Link
-                to={`/patients/${cockpit.patient.id}/encounter-note`}
-                className="neo-btn py-1 px-2.5"
-                title="Open Encounter Note"
-              >
-                <NotebookPen size={12} aria-hidden="true" />
-                <span>Note</span>
+                <Sparkles size={12} aria-hidden="true" />
+                <span>AI SuperNote</span>
               </Link>
             </div>
           </div>
@@ -615,12 +607,13 @@ export function PatientCockpitPage() {
             </button>
 
             <Link
-              to={`/patients/${cockpit.patient.id}/encounter-note`}
-              className="neo-btn py-0.5 px-2 text-[10.5px]"
-              title="Open Encounter Note"
+              to={`/patients/${cockpit.patient.id}/supernote`}
+              state={aiSynthesis ? { aiSynthesis } : undefined}
+              className="neo-btn neo-btn-optimal py-0.5 px-2 text-[10.5px]"
+              title="Open AI-Augmented EBM SuperNote & FHIR EHR Submission"
             >
-              <NotebookPen size={11} aria-hidden="true" />
-              <span>Note</span>
+              <Sparkles size={11} aria-hidden="true" />
+              <span>AI SuperNote</span>
             </Link>
           </div>
         </header>
@@ -659,6 +652,15 @@ export function PatientCockpitPage() {
               </span>
             </div>
             <div className="flex items-center gap-1.5">
+              <Link
+                to={`/patients/${cockpit.patient.id}/supernote`}
+                state={{ aiSynthesis }}
+                className="neo-btn neo-btn-optimal"
+                title="Carry verified MedGemma synthesis into AI SuperNote for FHIR EHR submission"
+              >
+                <FileText size={11} aria-hidden="true" />
+                <span>Open in AI SuperNote</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {

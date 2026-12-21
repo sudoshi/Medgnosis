@@ -85,7 +85,7 @@ const INITIAL_ROADMAP_ITEMS: RoadmapItem[] = [
     status: 'complete',
     icon: Activity,
     description: 'Patient directory, care-burden worklists with 6-month trend sparklines, alert triage, encounter notes, and provider-scoped clinical workflows.',
-    evidence: 'Patients, Care Lists, Measures high-burden drill-down, Alerts, Encounter Note, and SuperNote are live.',
+    evidence: 'Patients, Care Lists, Measures high-burden drill-down, Alerts, and AI-Augmented SuperNote (FHIR EHR) are live.',
     tasks: [
       { label: 'Patient chart and longitudinal clinical tabs', done: true },
       { label: 'Care Lists CDS care-burden triage with 6M trend sparklines', done: true },

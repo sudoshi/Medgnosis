@@ -75,7 +75,7 @@ interface InviteDelivery {
 const RBAC_MATRIX = [
   { role: 'super_admin', scope: 'Global (All Orgs)', capabilities: 'All Admin ops, Auth Federation (OIDC), AI/BAA Policy, Role/Org Governance' },
   { role: 'admin', scope: 'Org-Scoped', capabilities: 'Users/Invites/Sessions (Org), Clinical Governance, EHR Tenants (Org), Warehouse, Runtime, Org Audit' },
-  { role: 'provider', scope: 'Clinical Panel', capabilities: 'Panel Command, Patient Cockpit, Orders, Notes, SuperNote, Alerts, Abby AI (no /admin)' },
+  { role: 'provider', scope: 'Clinical Panel', capabilities: 'Panel Command, Patient Cockpit, Orders, AI SuperNote (FHIR), Alerts, Abby AI (no /admin)' },
   { role: 'care_coordinator', scope: 'Care Outreach', capabilities: 'Care Lists, Close-the-Loop, Anticipatory AMP/MTM, Patient Outreach (no /admin)' },
   { role: 'analyst', scope: 'Read-Only Analytics', capabilities: 'Measures, Bundles, Population Finder, Cohorts, Data Quality, Coding/HCC (no /admin)' },
 ];

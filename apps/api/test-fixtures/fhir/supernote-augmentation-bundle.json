@@ -1,0 +1,699 @@
+{
+  "resourceType": "Bundle",
+  "id": "supernote-bundle-11111111-2222-4333-8444-555555555555",
+  "meta": {
+    "lastUpdated": "2026-12-20T18:55:00.000Z",
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
+        "code": "AIAST",
+        "display": "Artificial Intelligence asserted"
+      }
+    ]
+  },
+  "type": "transaction",
+  "entry": [
+    {
+      "fullUrl": "urn:medgnosis:DocumentReference:supernote-doc-11111111-2222-4333-8444-555555555555",
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "supernote-doc-11111111-2222-4333-8444-555555555555",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-documentreference"
+          ],
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
+              "code": "AIAST",
+              "display": "Artificial Intelligence asserted"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "urn:medgnosis:supernote:submission",
+            "value": "11111111-2222-4333-8444-555555555555"
+          }
+        ],
+        "status": "current",
+        "docStatus": "final",
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "51847-2",
+              "display": "Evaluation + Plan note"
+            }
+          ],
+          "text": "Medgnosis EBM Clinical Synthesis — Evaluation + Plan note"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+                "code": "clinical-note",
+                "display": "Clinical Note"
+              }
+            ],
+            "text": "Clinical Note"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "date": "2026-12-20T18:55:00.000Z",
+        "author": [
+          {
+            "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+            "display": "Dr. Jane Clinician"
+          }
+        ],
+        "authenticator": {
+          "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+          "display": "Dr. Jane Clinician"
+        },
+        "description": "CKM Stage 3 & renal protection synthesis",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en-US",
+              "data": "TUVER05PU0lTIENMSU5JQ0FMIERFQ0lTSU9OIFNZTlRIRVNJUyDigJQgRVZBTFVBVElPTiArIFBMQU4gTk9URSAoTE9JTkMgNTE4NDctMikKPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KUGF0aWVudDogTWFyY3VzIFZhbmNlICg2Mk0pIHwgTVJOOiBTWU4tQUVUSC0wMDEKRG9jdW1lbnQgU3RhdHVzOiBGSU5BTCB8IEF0dGVzdGVkOiAyMDI2LTEyLTIwVDE4OjU1OjAwLjAwMFoKQXV0aG9yIC8gVmVyaWZpZXI6IERyLiBKYW5lIENsaW5pY2lhbgpWaXNpdCBGb2N1czogQ0tNIFN0YWdlIDMgJiByZW5hbCBwcm90ZWN0aW9uIHN5bnRoZXNpcwpQcm92ZW5hbmNlOiBBSS1BdWdtZW50ZWQgQ2xpbmljYWwgU3ludGhlc2lzIFtITDcgQUlBU1QgwrcgbWVkZ2VtbWEyOmxhdGVzdF0g4oCUIExheWVyIDQgRGV0ZXJtaW5pc3RpYyBDb3JlIFZlcmlmaWVkICgxNCBjaGVja3MpICYgQ2xpbmljaWFuIEF0dGVzdGVkCgoxLiBFWEVDVVRJVkUgQ0xJTklDQUwgU1lOVEhFU0lTIChBUFNPLUZJUlNUKQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQo2Mk0gd2l0aCBDS00gU3RhZ2UgMywgZGVjbGluaW5nIGVHRlIsIEtESUdPIEczYUEyLCBhbmQgT1RDIGlidXByb2ZlbiBleHBvc3VyZS4KCkNsaW5pY2FsIEluZGljZXM6IENLTSBTdGFnZTogQ0tNIFN0YWdlIDMgfCBDbGluaWNhbCBMZXZlcmFnZTogOTEvMTAwIHwgMTBZIEFIQSBQUkVWRU5UIENWRDogMjQuOCUgfCBLRElHTzogRzNhQTIgfCBCUDogMTQ4Lzg4IG1tSGcgfCBlR0ZSOiA1MiBtTC9taW4KCjIuIE1FRElDQVRJT04gJiBPUkdBTiBTQUZFVFkgUkVDT05DSUxJQVRJT04gKExBWUVSIDQgVkVSSUZJRUQpCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi0gW0FDQ0VQVF0gRGlzY29udGludWUgT1RDIElidXByb2ZlbiAoS0RJR08gMjAyNCBHcmFkZSAxQSkKICAgIEFjdGlvbi9SYXRpb25hbGU6IFN0b3AgT1RDIGlidXByb2ZlbiBpbW1lZGlhdGVseS4KCjMuIEVWSURFTkNFLUJBU0VEIFJFQ09NTUVOREVEIEFDVElPTlMg4oCUIENMSU5JQ0lBTiBDVVJBVEVECi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCkFjY2VwdGVkIEFjdGlvbnMgKDIpOgogIFtBQ0NFUFRdIERpc2NvbnRpbnVlIE9UQyBJYnVwcm9mZW4g4oCUIEV2aWRlbmNlOiBLRElHTyAyMDI0IEdyYWRlIDFBCiAgICBQbGFuOiBTdG9wIE9UQyBpYnVwcm9mZW4gaW1tZWRpYXRlbHkuIChPd25lcjogUENQKQogIFtBQ0NFUFRdIEFkZCBDaHJvbmljIEtpZG5leSBEaXNlYXNlIFN0YWdlIDNhIFtOMTguMzEgwrcgSENDIDMyOV0g4oCUIEV2aWRlbmNlOiBLRElHTyAyMDI0IEdyYWRlIDFBCiAgICBQbGFuOiBDb2RpZnkgQ0tEIFN0YWdlIDNhIG9uIHByb2JsZW0gbGlzdC4gKE93bmVyOiBQQ1ApCgo0LiBSRUNPTkNJTEVEIFBST0JMRU0tT1JJRU5URUQgQVNTRVNTTUVOVCAmIENPRElORwotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQotIENocm9uaWMga2lkbmV5IGRpc2Vhc2UsIHN0YWdlIDNhIChOMTguMzEpOiBTdG9wIE5TQUlELCBzdGFydCBTR0xUMmkuCgo1LiBMT05HSVRVRElOQUwgT0JKRUNUSVZFIFBST09GCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi0gZUdGUjogNjQgLT4gNTIgbUwvbWluCgo2LiBQQVRJRU5UIEFGVEVSLVZJU0lUIFNVTU1BUlkgKEFWUykKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KU3RvcCBpYnVwcm9mZW4gYW5kIGZvbGxvdyB1cCBpbiAyIHdlZWtzLgoKNy4gQ0xJTklDSUFOIEFUVEVTVEFUSU9OICYgUkVHVUxBVE9SWSBHT1ZFUk5BTkNFCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCkF0dGVzdGF0aW9uOiBJIGhhdmUgaW5kZXBlbmRlbnRseSByZXZpZXdlZCB0aGUgY2xpbmljYWwgYmFzaXMgYW5kIGF0dGVzdCB0byB0aGlzIHN5bnRoZXNpcy4KU2lnbmVkIC8gVmVyaWZpZWQgQnk6IERyLiBKYW5lIENsaW5pY2lhbiBhdCAyMDI2LTEyLTIwVDE4OjU1OjAwLjAwMFoKUmVndWxhdG9yeSBQb3N0dXJlOiBGREEgwqczMDYwIE5vbi1EZXZpY2UgQ0RTIChDcml0ZXJpb24gNCBCYXNpcyBFeHBvc2VkKSB8IE9OQyBIVEktMSA0NSBDRlIgMTcwLjMxNShiKSgxMSkgRFNJIFRyYW5zcGFyZW5jeQpTdWJtaXNzaW9uIFJlZmVyZW5jZTogdXJuOm1lZGdub3NpczpzdXBlcm5vdGU6MTExMTExMTEtMjIyMi00MzMzLTg0NDQtNTU1NTU1NTU1NTU1",
+              "title": "Medgnosis SuperNote — Evaluation + Plan note",
+              "creation": "2026-12-20T18:55:00.000Z"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-101"
+            }
+          ],
+          "period": {
+            "start": "2026-12-20T18:55:00.000Z",
+            "end": "2026-12-20T18:55:00.000Z"
+          }
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "DocumentReference"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:Composition:supernote-comp-11111111-2222-4333-8444-555555555555",
+      "resource": {
+        "resourceType": "Composition",
+        "id": "supernote-comp-11111111-2222-4333-8444-555555555555",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
+              "code": "AIAST",
+              "display": "Artificial Intelligence asserted"
+            }
+          ]
+        },
+        "status": "final",
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "51847-2",
+              "display": "Evaluation + Plan note"
+            }
+          ],
+          "text": "Medgnosis EBM Clinical Synthesis — Evaluation + Plan note"
+        },
+        "subject": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "date": "2026-12-20T18:55:00.000Z",
+        "author": [
+          {
+            "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+            "display": "Dr. Jane Clinician"
+          }
+        ],
+        "title": "Medgnosis AI-Augmented SuperNote — Marcus Vance",
+        "attester": [
+          {
+            "mode": "legal",
+            "time": "2026-12-20T18:55:00.000Z",
+            "party": {
+              "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+              "display": "Dr. Jane Clinician"
+            }
+          }
+        ],
+        "section": [
+          {
+            "title": "Executive Clinical Synthesis",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "51847-2",
+                  "display": "Evaluation + Plan note"
+                }
+              ]
+            },
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>Executive Clinical Synthesis</h3><p>62M with CKM Stage 3, declining eGFR, KDIGO G3aA2, and OTC ibuprofen exposure.</p></div>"
+            }
+          },
+          {
+            "title": "Evidence-Based Recommended Actions",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "18776-5",
+                  "display": "Plan of care note"
+                }
+              ]
+            },
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>Evidence-Based Recommended Actions</h3><p>[ACCEPT] Discontinue OTC Ibuprofen: Stop OTC ibuprofen immediately.</p><p>[ACCEPT] Add Chronic Kidney Disease Stage 3a: Codify CKD Stage 3a on problem list.</p></div>"
+            },
+            "entry": [
+              {
+                "reference": "CarePlan/supernote-careplan-11111111-2222-4333-8444-555555555555"
+              },
+              {
+                "reference": "GuidanceResponse/supernote-guidance-11111111-2222-4333-8444-555555555555"
+              }
+            ]
+          },
+          {
+            "title": "Medication & Organ Safety Reconciliation",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "10160-0",
+                  "display": "History of Medication use Narrative"
+                }
+              ]
+            },
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>Medication &amp; Organ Safety Reconciliation</h3><p>Discontinue OTC Ibuprofen — Stop OTC Ibuprofen 400mg TID</p></div>"
+            },
+            "entry": [
+              {
+                "reference": "DetectedIssue/supernote-issue-11111111-2222-4333-8444-555555555555-1"
+              }
+            ]
+          },
+          {
+            "title": "Reconciled Problem List & Coding",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "11450-4",
+                  "display": "Problem list - Reported"
+                }
+              ]
+            },
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>Reconciled Problem List &amp; Coding</h3><p>Chronic kidney disease, stage 3a (N18.31): Stop NSAID, start SGLT2i.</p></div>"
+            },
+            "entry": [
+              {
+                "reference": "Condition/supernote-cond-11111111-2222-4333-8444-555555555555-1"
+              }
+            ]
+          },
+          {
+            "title": "Longitudinal Objective Proof",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "30954-2",
+                  "display": "Relevant diagnostic tests/laboratory data Narrative"
+                }
+              ]
+            },
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>Longitudinal Objective Proof</h3><p>eGFR: 64 -&gt; 52 mL/min</p></div>"
+            }
+          },
+          {
+            "title": "Patient After-Visit Summary",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "69730-0",
+                  "display": "Instructions"
+                }
+              ]
+            },
+            "text": {
+              "status": "generated",
+              "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>Patient After-Visit Summary</h3><p>Stop ibuprofen and follow up in 2 weeks.</p></div>"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "Composition"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:GuidanceResponse:supernote-guidance-11111111-2222-4333-8444-555555555555",
+      "resource": {
+        "resourceType": "GuidanceResponse",
+        "id": "supernote-guidance-11111111-2222-4333-8444-555555555555",
+        "moduleUri": "urn:medgnosis:cpg:ebm-supernote-synthesis:v1",
+        "status": "success",
+        "subject": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "occurrenceDateTime": "2026-12-20T18:55:00.000Z",
+        "performer": {
+          "reference": "Device/medgnosis-deterministic-core",
+          "display": "Medgnosis Layer 2/4 Deterministic Clinical Core"
+        },
+        "reasonCode": [
+          {
+            "text": "CKM Stage 3 & renal protection synthesis"
+          }
+        ],
+        "note": [
+          {
+            "text": "Layer 4 Verification: passed (14 deterministic safety/numeric checks). FDA §3060 Non-Device CDS Criterion 4 compliant."
+          }
+        ],
+        "result": {
+          "reference": "RequestGroup/supernote-reqgroup-11111111-2222-4333-8444-555555555555"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "GuidanceResponse"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:RequestGroup:supernote-reqgroup-11111111-2222-4333-8444-555555555555",
+      "resource": {
+        "resourceType": "RequestGroup",
+        "id": "supernote-reqgroup-11111111-2222-4333-8444-555555555555",
+        "identifier": [
+          {
+            "system": "urn:medgnosis:supernote:requestgroup",
+            "value": "11111111-2222-4333-8444-555555555555"
+          }
+        ],
+        "status": "active",
+        "intent": "proposal",
+        "priority": "urgent",
+        "subject": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "authoredOn": "2026-12-20T18:55:00.000Z",
+        "author": {
+          "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+          "display": "Dr. Jane Clinician"
+        },
+        "action": [
+          {
+            "prefix": "1",
+            "title": "Discontinue OTC Ibuprofen",
+            "description": "[ACCEPT] Stop OTC ibuprofen immediately.",
+            "priority": "stat",
+            "documentation": [
+              {
+                "type": "justification",
+                "label": "KDIGO 2024 · Grade 1A",
+                "display": "KDIGO 2024 (Grade 1A)"
+              }
+            ],
+            "resource": {
+              "reference": "DetectedIssue/supernote-issue-11111111-2222-4333-8444-555555555555-1"
+            }
+          },
+          {
+            "prefix": "2",
+            "title": "Add Chronic Kidney Disease Stage 3a",
+            "description": "[ACCEPT] Codify CKD Stage 3a on problem list.",
+            "priority": "urgent",
+            "code": [
+              {
+                "coding": [
+                  {
+                    "system": "http://hl7.org/fhir/sid/icd-10-cm",
+                    "code": "N18.31",
+                    "display": "Chronic kidney disease, stage 3a"
+                  }
+                ],
+                "text": "Add Chronic Kidney Disease Stage 3a"
+              }
+            ],
+            "documentation": [
+              {
+                "type": "justification",
+                "label": "KDIGO 2024 · Grade 1A",
+                "display": "KDIGO 2024 (Grade 1A)"
+              }
+            ],
+            "resource": {
+              "reference": "Condition/supernote-cond-11111111-2222-4333-8444-555555555555-1"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "RequestGroup"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:CarePlan:supernote-careplan-11111111-2222-4333-8444-555555555555",
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "supernote-careplan-11111111-2222-4333-8444-555555555555",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan"
+          ],
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
+              "code": "AIAST",
+              "display": "Artificial Intelligence asserted"
+            }
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h3>EBM Clinical Decision Synthesis Care Plan</h3><p>Discontinue OTC Ibuprofen: Stop OTC ibuprofen immediately.</p><p>Add Chronic Kidney Disease Stage 3a: Codify CKD Stage 3a on problem list.</p></div>"
+        },
+        "status": "active",
+        "intent": "proposal",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/core/CodeSystem/careplan-category",
+                "code": "assess-plan",
+                "display": "Assessment and Plan of Treatment"
+              }
+            ],
+            "text": "Assessment and Plan of Treatment"
+          }
+        ],
+        "title": "Medgnosis EBM Care Plan — Marcus Vance",
+        "description": "62M with CKM Stage 3, declining eGFR, KDIGO G3aA2, and OTC ibuprofen exposure.",
+        "subject": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "period": {
+          "start": "2026-12-20T18:55:00.000Z"
+        },
+        "created": "2026-12-20T18:55:00.000Z",
+        "author": {
+          "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+          "display": "Dr. Jane Clinician"
+        },
+        "activity": [
+          {
+            "detail": {
+              "status": "not-started",
+              "description": "Discontinue OTC Ibuprofen — Stop OTC Ibuprofen 400mg TID | Plan: Stop OTC ibuprofen immediately.",
+              "reasonCode": [
+                {
+                  "text": "KDIGO 2024 Grade 1A"
+                }
+              ]
+            }
+          },
+          {
+            "detail": {
+              "status": "not-started",
+              "description": "Add Chronic Kidney Disease Stage 3a | Plan: Codify CKD Stage 3a on problem list.",
+              "reasonCode": [
+                {
+                  "text": "KDIGO 2024 Grade 1A"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "CarePlan"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:Condition:supernote-cond-11111111-2222-4333-8444-555555555555-1",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "supernote-cond-11111111-2222-4333-8444-555555555555-1",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns"
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item",
+                "display": "Problem List Item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10-cm",
+              "code": "N18.31",
+              "display": "Chronic kidney disease, stage 3a"
+            },
+            {
+              "system": "http://snomed.info/sct",
+              "code": "700378005",
+              "display": "Chronic kidney disease, stage 3a"
+            }
+          ],
+          "text": "Chronic kidney disease, stage 3a"
+        },
+        "subject": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "recordedDate": "2026-12-20T18:55:00.000Z",
+        "recorder": {
+          "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+          "display": "Dr. Jane Clinician"
+        },
+        "note": [
+          {
+            "text": "Reconciled via Medgnosis AI-Augmented SuperNote. Basis: KDIGO 2024."
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "Condition"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:DetectedIssue:supernote-issue-11111111-2222-4333-8444-555555555555-1",
+      "resource": {
+        "resourceType": "DetectedIssue",
+        "id": "supernote-issue-11111111-2222-4333-8444-555555555555-1",
+        "status": "final",
+        "severity": "high",
+        "code": {
+          "text": "Discontinue OTC Ibuprofen"
+        },
+        "patient": {
+          "reference": "Patient/42",
+          "display": "Marcus Vance"
+        },
+        "identifiedDateTime": "2026-12-20T18:55:00.000Z",
+        "author": {
+          "reference": "Device/medgnosis-deterministic-core",
+          "display": "Medgnosis Layer 4 Safety Gate"
+        },
+        "detail": "Discontinue OTC Ibuprofen — Stop OTC Ibuprofen 400mg TID",
+        "mitigation": [
+          {
+            "action": {
+              "text": "Stop OTC ibuprofen immediately."
+            },
+            "date": "2026-12-20T18:55:00.000Z",
+            "author": {
+              "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+              "display": "Dr. Jane Clinician"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "DetectedIssue"
+      }
+    },
+    {
+      "fullUrl": "urn:medgnosis:Provenance:supernote-prov-11111111-2222-4333-8444-555555555555",
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "supernote-prov-11111111-2222-4333-8444-555555555555",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-provenance"
+          ]
+        },
+        "target": [
+          {
+            "reference": "DocumentReference/supernote-doc-11111111-2222-4333-8444-555555555555"
+          },
+          {
+            "reference": "Composition/supernote-comp-11111111-2222-4333-8444-555555555555"
+          },
+          {
+            "reference": "GuidanceResponse/supernote-guidance-11111111-2222-4333-8444-555555555555"
+          },
+          {
+            "reference": "CarePlan/supernote-careplan-11111111-2222-4333-8444-555555555555"
+          },
+          {
+            "reference": "Condition/supernote-cond-11111111-2222-4333-8444-555555555555-1"
+          },
+          {
+            "reference": "DetectedIssue/supernote-issue-11111111-2222-4333-8444-555555555555-1"
+          }
+        ],
+        "recorded": "2026-12-20T18:55:00.000Z",
+        "reason": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+                "code": "TREAT",
+                "display": "treatment"
+              }
+            ],
+            "text": "I have independently reviewed the clinical basis and attest to this synthesis."
+          }
+        ],
+        "activity": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-DataOperation",
+              "code": "CREATE",
+              "display": "create"
+            }
+          ]
+        },
+        "agent": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler",
+                  "display": "Assembler"
+                }
+              ]
+            },
+            "who": {
+              "reference": "Device/medgnosis-deterministic-core",
+              "display": "Medgnosis Layer 2/4 Deterministic Clinical Core"
+            }
+          },
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "author",
+                  "display": "Author"
+                }
+              ]
+            },
+            "who": {
+              "reference": "Device/medgnosis-ai-synthesis",
+              "display": "AI Clinical Synthesis Model (medgemma2:latest) [HL7 AIAST]"
+            }
+          },
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "verifier",
+                  "display": "Verifier"
+                }
+              ]
+            },
+            "who": {
+              "reference": "Practitioner/medgnosis-user-99999999-8888-4777-8666-555555555555",
+              "display": "Dr. Jane Clinician"
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "Patient/42",
+              "display": "Longitudinal EDW/FHIR Record (SYN-AETH-001)"
+            }
+          },
+          {
+            "role": "derivation",
+            "what": {
+              "reference": "GuidanceResponse/supernote-guidance-11111111-2222-4333-8444-555555555555",
+              "display": "Medgnosis CPG-on-FHIR EBM Synthesis Evaluation"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "Provenance"
+      }
+    }
+  ]
+}

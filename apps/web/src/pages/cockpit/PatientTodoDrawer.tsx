@@ -7,13 +7,12 @@
 // =============================================================================
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertOctagon,
   CheckCircle2,
   ClipboardCopy,
   FileText,
-  NotebookPen,
   Send,
   ShieldCheck,
   Sparkles,
@@ -179,52 +178,16 @@ export function PatientTodoDrawer({ cockpit, simulation }: PatientTodoDrawerProp
     }
   };
 
-  const handleOpenPrefilledNote = () => {
-    const assessmentLines: string[] = [
-      `${cockpit.patient.ckmStage} · Clinical Leverage ${cockpit.leverage.score}/100 · 10Y CKM CVD est. ${formatCkmRisk10(cockpit.derived.prevent)} · KDIGO ${cockpit.derived.kdigo?.code ?? 'Unstaged'}`,
-    ];
-    if (cockpit.safetyHazards.length > 0) {
-      assessmentLines.push(
-        ...cockpit.safetyHazards.map((h) => `Safety Hazard (${h.owner}): ${h.title} — ${h.detail}`),
-      );
-    }
-    if (stagedCondItems.length > 0) {
-      assessmentLines.push(
-        ...stagedCondItems.map((c) => `Unlisted Condition Reconciled: ${c.name} (${c.icd10}) — ${c.summary}`),
-      );
-    }
-
-    const planLines: string[] = [];
-    if (stagedIntItems.length > 0) {
-      planLines.push(
-        ...stagedIntItems.map((i) => `Therapy / Safety Order: ${i.title} (${i.guideline}) — ${i.impactSummary}`),
-      );
-    }
-    if (stagedPrevItems.length > 0) {
-      planLines.push(
-        ...stagedPrevItems.map((p) => `Preventive Order: ${p.title} — ${p.recommendedOrder}`),
-      );
-    }
-    if (planLines.length === 0) {
-      planLines.push(apText);
-    }
-
-    const objectiveParts = [
-      `BP ${cockpit.vitals.sbp ?? '—'}/${cockpit.vitals.dbp ?? '—'} mmHg`,
-      cockpit.vitals.hr != null ? `HR ${cockpit.vitals.hr} bpm` : null,
-      cockpit.vitals.bmi != null ? `BMI ${cockpit.vitals.bmi.toFixed(1)}` : null,
-      cockpit.vitals.weightKg != null ? `Weight ${cockpit.vitals.weightKg.toFixed(1)} kg` : null,
-      cockpit.derived.ckdEpiEgfr != null ? `eGFR ${cockpit.derived.ckdEpiEgfr} mL/min` : null,
-    ].filter(Boolean);
-
+  const handleOpenAiSuperNote = () => {
     setDrawerOpen(false);
-    navigate(`/patients/${patientId}/encounter-note`, {
+    navigate(`/patients/${patientId}/supernote`, {
       state: {
-        prefill: {
-          chiefComplaint: `${cockpit.patient.ckmStage} clinical review & care-gap reconciliation`,
-          objective: objectiveParts.join(' · '),
-          assessment: assessmentLines.join('\n'),
-          plan_text: planLines.join('\n'),
+        stagedPrefill: {
+          stagedConditionIds: mem.stagedConditions,
+          activeInterventionIds: mem.activeInterventions,
+          stagedPreventionIds: mem.stagedPrevention,
+          apText,
+          avsText,
         },
       },
     });
@@ -475,29 +438,19 @@ export function PatientTodoDrawer({ cockpit, simulation }: PatientTodoDrawerProp
               )}
             </div>
 
-            {/* Col 2: Formatted A&P Synthesis + Note Handoffs */}
+            {/* Col 2: Formatted A&P Synthesis + AI SuperNote Handoff */}
             <div className="neo-well p-3 flex flex-col gap-2 max-h-[320px]">
               <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-dim">
                 <span>Formatted Assessment &amp; Plan (A&amp;P)</span>
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    to={`/patients/${patientId}/supernote`}
-                    className="text-[10px] text-teal hover:underline inline-flex items-center gap-1"
-                  >
-                    <FileText size={10} aria-hidden="true" />
-                    SuperNote
-                  </Link>
-                  <span className="text-ghost">·</span>
-                  <button
-                    type="button"
-                    onClick={handleOpenPrefilledNote}
-                    className="text-[10px] text-info hover:underline inline-flex items-center gap-1 font-bold"
-                    title="Create encounter note pre-filled with staged Objective, Assessment, and Plan"
-                  >
-                    <NotebookPen size={10} aria-hidden="true" />
-                    Pre-fill Note
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenAiSuperNote}
+                  className="text-[10px] text-emerald hover:underline inline-flex items-center gap-1 font-bold"
+                  title="Open AI-Augmented SuperNote pre-staged with your curated actions for FHIR EHR submission"
+                >
+                  <FileText size={10} aria-hidden="true" />
+                  Open AI SuperNote →
+                </button>
               </div>
               <pre className="flex-1 overflow-y-auto scrollbar-thin whitespace-pre-wrap font-sans text-[11.5px] leading-relaxed text-bright bg-transparent m-0">
                 {apText}

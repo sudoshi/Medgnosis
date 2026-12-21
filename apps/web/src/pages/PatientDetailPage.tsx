@@ -4,9 +4,9 @@
 // =============================================================================
 
 import { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { api } from '../services/api.js';
 import { PatientBanner } from '../components/patient/PatientBanner.js';
 import { TabBar, type Tab } from '../components/patient/TabBar.js';
@@ -63,7 +63,6 @@ type TabId = 'overview' | 'encounters' | 'conditions' | 'medications' | 'labs' |
 
 export function PatientDetailPage() {
   const { patientId } = useParams<{ patientId: string }>();
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabId>('overview');
 
   const { data, isLoading, error } = useQuery({
@@ -141,10 +140,6 @@ export function PatientDetailPage() {
     { id: 'abby', label: 'Abby', icon: <Sparkles size={13} strokeWidth={1.5} className="text-violet" /> },
   ];
 
-  const handleNewNote = () => {
-    navigate(`/patients/${patientId}/encounter-note`);
-  };
-
   return (
     <div className="space-y-4">
       {/* Back link */}
@@ -157,14 +152,14 @@ export function PatientDetailPage() {
       </Link>
 
       {/* Patient Banner */}
-      <PatientBanner patient={patient} onNewNote={handleNewNote} />
+      <PatientBanner patient={patient} />
 
-      {/* SuperNote — self-assembling, self-coding note */}
+      {/* AI-Augmented SuperNote — EBM clinical synthesis & FHIR EHR submission */}
       <Link
         to={`/patients/${patientId}/supernote`}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-ui border border-teal/40 text-teal hover:bg-teal/10 transition-colors"
+        className="neo-btn neo-btn-optimal inline-flex items-center gap-1.5 text-xs"
       >
-        <FileText size={13} strokeWidth={1.5} aria-hidden="true" /> Generate SuperNote
+        <Sparkles size={13} strokeWidth={1.5} aria-hidden="true" /> Open AI SuperNote (FHIR)
       </Link>
 
       {/* Tab Bar */}

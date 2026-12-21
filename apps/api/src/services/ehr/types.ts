@@ -113,7 +113,7 @@ export type FhirSearchParams = Record<string, FhirSearchParamValue>;
 
 export interface FhirRequestAudit {
   method: 'GET' | 'POST';
-  interaction: 'read' | 'search' | 'metadata' | 'operation';
+  interaction: 'read' | 'search' | 'create' | 'transaction' | 'metadata' | 'operation';
   resourceType?: string;
   status?: number;
   attemptCount: number;
@@ -126,6 +126,14 @@ export interface FhirRequestAudit {
 
 export interface FhirReadResult<TResource extends FhirResource = FhirResource> {
   resource: TResource;
+  audit: FhirRequestAudit;
+}
+
+export interface FhirWriteResult<TResource extends FhirResource = FhirResource> {
+  resource: TResource | null;
+  location?: string;
+  resourceId?: string;
+  status: number;
   audit: FhirRequestAudit;
 }
 

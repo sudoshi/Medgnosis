@@ -17,6 +17,7 @@ import type {
   FhirSearchParams,
   FhirSearchPrimitive,
   FhirSearchResult,
+  FhirWriteResult,
   NormalizedOperationOutcome,
 } from './types.js';
 import { getVendorAdapter } from './vendorAdapters/index.js';
@@ -48,6 +49,8 @@ export interface FhirSearchOptions extends FhirRequestOptions {
 }
 
 interface RequestJsonOptions extends FhirRequestOptions {
+  method?: 'GET' | 'POST';
+  body?: unknown;
   interaction: FhirRequestAudit['interaction'];
   resourceType?: string;
   searchParamKeys?: string[];
@@ -55,6 +58,8 @@ interface RequestJsonOptions extends FhirRequestOptions {
 
 interface RequestJsonResult {
   body: unknown;
+  status: number;
+  location?: string;
   audit: FhirRequestAudit;
 }
 
@@ -118,6 +123,60 @@ export class FhirClient {
 
     return {
       resource: result.body as TResource,
+      audit: result.audit,
+    };
+  }
+
+  async createResource<TResource extends FhirResource = FhirResource>(
+    tenant: EhrTenantRef,
+    token: FhirAccessTokenRef,
+    resourceType: string,
+    resource: FhirResource,
+    options: FhirRequestOptions = {},
+  ): Promise<FhirWriteResult<TResource>> {
+    const url = resourceUrl(tenant.fhirBaseUrl, resourceType);
+    const result = await this.requestJson(tenant, token, url, {
+      ...options,
+      method: 'POST',
+      body: resource,
+      interaction: 'create',
+      resourceType,
+    });
+
+    const returnedResource = isFhirResource(result.body) ? (result.body as TResource) : null;
+    const resourceId =
+      returnedResource?.id ?? extractResourceIdFromLocation(result.location, resourceType);
+
+    return {
+      resource: returnedResource,
+      location: result.location,
+      resourceId,
+      status: result.status,
+      audit: result.audit,
+    };
+  }
+
+  async postTransactionBundle<TResource extends FhirResource = FhirResource>(
+    tenant: EhrTenantRef,
+    token: FhirAccessTokenRef,
+    bundle: FhirBundle<TResource>,
+    options: FhirRequestOptions = {},
+  ): Promise<FhirWriteResult<FhirBundle<TResource>>> {
+    const url = trimTrailingSlash(tenant.fhirBaseUrl);
+    const result = await this.requestJson(tenant, token, url, {
+      ...options,
+      method: 'POST',
+      body: bundle,
+      interaction: 'transaction',
+      resourceType: 'Bundle',
+    });
+
+    const returnedBundle = isFhirBundle<TResource>(result.body) ? result.body : null;
+    return {
+      resource: returnedBundle,
+      location: result.location,
+      resourceId: returnedBundle?.id ?? extractResourceIdFromLocation(result.location, 'Bundle'),
+      status: result.status,
       audit: result.audit,
     };
   }
@@ -278,12 +337,21 @@ export class FhirClient {
       }
 
       try {
+        const method = options.method ?? 'GET';
+        const headers: Record<string, string> = {
+          accept: 'application/fhir+json, application/json',
+          authorization: `${token.tokenType ?? 'Bearer'} ${token.accessToken}`,
+        };
+        let serializedBody: string | undefined;
+        if (method === 'POST' && options.body !== undefined) {
+          headers['content-type'] = 'application/fhir+json; charset=utf-8';
+          serializedBody = JSON.stringify(options.body);
+        }
+
         const response = await this.fetchImpl(url, {
-          method: 'GET',
-          headers: {
-            accept: 'application/fhir+json, application/json',
-            authorization: `${token.tokenType ?? 'Bearer'} ${token.accessToken}`,
-          },
+          method,
+          headers,
+          body: serializedBody,
           signal: controller?.signal,
         });
 
@@ -292,6 +360,8 @@ export class FhirClient {
         if (response.ok) {
           return {
             body: await parseResponseBody(response),
+            status: response.status,
+            location: response.headers.get('location') ?? response.headers.get('content-location') ?? undefined,
             audit: makeAudit(options, response.status, attemptCount, retryCount, startedAtMs, startedAt),
           };
         }
@@ -407,6 +477,25 @@ export function searchFromUrl<TResource extends FhirResource = FhirResource>(
   options: FhirSearchOptions = {},
 ): Promise<FhirSearchResult<TResource>> {
   return defaultClient.searchFromUrl<TResource>(tenant, token, resourceType, url, options);
+}
+
+export function createResource<TResource extends FhirResource = FhirResource>(
+  tenant: EhrTenantRef,
+  token: FhirAccessTokenRef,
+  resourceType: string,
+  resource: FhirResource,
+  options: FhirRequestOptions = {},
+): Promise<FhirWriteResult<TResource>> {
+  return defaultClient.createResource<TResource>(tenant, token, resourceType, resource, options);
+}
+
+export function postTransactionBundle<TResource extends FhirResource = FhirResource>(
+  tenant: EhrTenantRef,
+  token: FhirAccessTokenRef,
+  bundle: FhirBundle<TResource>,
+  options: FhirRequestOptions = {},
+): Promise<FhirWriteResult<FhirBundle<TResource>>> {
+  return defaultClient.postTransactionBundle<TResource>(tenant, token, bundle, options);
 }
 
 function resourceUrl(
@@ -556,7 +645,7 @@ function makeAudit(
 ): FhirRequestAudit {
   const completedAtMs = Date.now();
   return {
-    method: 'GET',
+    method: options.method ?? 'GET',
     interaction: options.interaction,
     resourceType: options.resourceType,
     status,
@@ -567,6 +656,15 @@ function makeAudit(
     completedAt: new Date(completedAtMs).toISOString(),
     searchParamKeys: options.searchParamKeys,
   };
+}
+
+function extractResourceIdFromLocation(
+  location: string | undefined,
+  resourceType: string,
+): string | undefined {
+  if (!location) return undefined;
+  const match = location.match(new RegExp(`/${resourceType}/([^/?#]+)`));
+  return match?.[1];
 }
 
 function isFhirResource(value: unknown): value is FhirResource {

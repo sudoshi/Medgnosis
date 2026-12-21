@@ -12,9 +12,7 @@ import {
   Shield,
   UserCheck,
   AlertTriangle,
-  FileText,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { formatDate, calcAge } from '../../utils/time.js';
 import { PatientAvatar, getInitialsFromParts } from '../PatientAvatar.js';
 
@@ -40,7 +38,6 @@ interface PatientBannerProps {
     address?: { address_line1?: string | null; line1?: string | null; city?: string | null; state?: string | null; zip?: string | null } | null;
     allergies?: AllergyBrief[];
   };
-  onNewNote?: () => void;
 }
 
 function formatGender(g: string) {
@@ -58,7 +55,7 @@ function allergySeverityBadge(severity: string | null) {
   return 'badge-dim';
 }
 
-export function PatientBanner({ patient, onNewNote }: PatientBannerProps) {
+export function PatientBanner({ patient }: PatientBannerProps) {
   const initials = getInitialsFromParts(patient.first_name, patient.last_name);
   const age = calcAge(patient.date_of_birth);
   const gender = formatGender(patient.gender);
@@ -87,12 +84,6 @@ export function PatientBanner({ patient, onNewNote }: PatientBannerProps) {
               <h1 className="text-2xl font-bold text-bright leading-tight">
                 {patient.last_name}, {patient.first_name}
               </h1>
-              {onNewNote && (
-                <Button variant="secondary" size="sm" onClick={onNewNote} className="gap-1.5">
-                  <FileText strokeWidth={1.5} />
-                  New Note
-                </Button>
-              )}
             </div>
 
             {/* Demographics strip */}

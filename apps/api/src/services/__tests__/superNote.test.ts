@@ -28,6 +28,8 @@ import {
   enrichSuperNoteNarrative,
   SuperNoteLlmNotEnabledError,
   SUPERNOTE_SOURCES,
+  synthesizeEbmActions,
+  verifyAiSuperNoteSynthesis,
   type ProblemRow,
   type SuperNote,
 } from '../superNote.js';
@@ -185,6 +187,60 @@ describe('SuperNote LLM narrative seam (OFF by default — deterministic is auth
     mockConfig.anthropicBaaSigned = true;
     expect(isSuperNoteNarrativeEnabled()).toBe(true);
     expect(enrichSuperNoteNarrative({} as SuperNote)).toBeUndefined();
+  });
+});
+
+describe('verifyAiSuperNoteSynthesis (Layer 4 AI prose safety gate)', () => {
+  it('vetoes AI narrative that advises continuing a safety-hazard trigger medication', () => {
+    const res = verifyAiSuperNoteSynthesis(
+      {
+        executiveNarrative: 'Patient has stable pain; continue OTC ibuprofen 400mg TID.',
+        clinicalTradeoffs: [],
+        patientAvs: 'Keep taking your ibuprofen.',
+      },
+      [{ title: 'OTC NSAID Nephrotoxicity', triggerMeds: ['ibuprofen'] }],
+    );
+    expect(res.passed).toBe(false);
+    expect(res.vetoReasons[0]).toMatch(/SAFETY_CONTRADICTION_VETO/);
+  });
+
+  it('vetoes AI text claiming autonomous order execution (FDA §3060)', () => {
+    const res = verifyAiSuperNoteSynthesis(
+      {
+        executiveNarrative: 'Orders placed automatically without review for empagliflozin.',
+        clinicalTradeoffs: [],
+        patientAvs: 'We started your medication.',
+      },
+      [],
+    );
+    expect(res.passed).toBe(false);
+    expect(res.vetoReasons[0]).toMatch(/AUTONOMOUS_ORDER_VETO/);
+  });
+
+  it('passes clean, evidence-grounded synthesis respecting safety hazards', () => {
+    const res = verifyAiSuperNoteSynthesis(
+      {
+        executiveNarrative:
+          '62M with CKM Stage 3 and KDIGO G3aA2. Discontinue OTC ibuprofen immediately and consider empagliflozin 10 mg daily pending clinician attestation.',
+        clinicalTradeoffs: ['NSAID nephrotoxicity vs pain control'],
+        patientAvs: 'Please stop taking over-the-counter ibuprofen to protect your kidneys.',
+      },
+      [{ title: 'OTC NSAID Nephrotoxicity', triggerMeds: ['ibuprofen'] }],
+    );
+    expect(res.passed).toBe(true);
+    expect(res.vetoReasons).toEqual([]);
+  });
+});
+
+describe('synthesizeEbmActions (deterministic EBM action synthesis)', () => {
+  it('synthesizes prioritized care-gap and chronic actions when cockpit telemetry is absent', () => {
+    const actions = synthesizeEbmActions(
+      null,
+      [{ care_gap_id: 9, measure_name: 'Hemoglobin A1c Control', due_date: '2026-12-31', gap_priority: 'high' }],
+      [{ icd10_code: 'E11.9', dx_name: 'Type 2 diabetes', organ_system: 'Endocrine' }],
+    );
+    expect(actions.some((a) => a.domain === 'preventive_care_gap' && a.priority === 'high')).toBe(true);
+    expect(actions.some((a) => a.domain === 'chronic_management' && a.icd10Code === 'E11.9')).toBe(true);
   });
 });
 
