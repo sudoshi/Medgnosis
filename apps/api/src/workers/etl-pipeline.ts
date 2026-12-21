@@ -7,7 +7,7 @@
 import { Queue, Worker } from 'bullmq';
 import { sql } from '@medgnosis/db';
 import { connection } from './rules-engine.js';
-import { getMeasureEvaluator } from '../services/measureEvaluator.js';
+import { refreshMeasureResults } from '../services/measureCalculatorV2.js';
 import { ensureStandardCohorts, runCohortFlags } from '../services/cohortFlags.js';
 
 export const ETL_PIPELINE_QUEUE_NAME = 'medgnosis-etl-pipeline';
@@ -112,7 +112,7 @@ export async function executeEtlJob(job: EtlJobKind): Promise<EtlExecutionResult
   if (job === 'measures' || job === 'full_pipeline') {
     const t0 = Date.now();
     try {
-      await getMeasureEvaluator().refresh();
+      await refreshMeasureResults();
       steps.push({
         name: 'quality_measure_evaluator',
         status: 'ok',

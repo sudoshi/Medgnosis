@@ -177,9 +177,7 @@ export async function getMeasureSummary(): Promise<MeasureSummaryRow[]> {
       ) AS performance_rate
     FROM phm_star.fact_measure_result fmr
     JOIN phm_star.dim_measure dm ON dm.measure_key = fmr.measure_key
-    LEFT JOIN phm_edw.measure_promotion_config mpc
-      ON mpc.measure_code = dm.measure_code
-    WHERE fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')
+    WHERE fmr.source = 'sql_bundle'
       AND fmr.evaluation_scope = 'full_population'
       AND fmr.reconciliation_status = 'authoritative'
     GROUP BY dm.measure_key, dm.measure_code, dm.measure_name

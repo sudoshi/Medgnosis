@@ -9,8 +9,6 @@ import type { FetchLike } from '../../services/ehr/types.js';
 
 const {
   mockSql,
-  normalizeStagedRunToQdm,
-  loadQdmEventsToCqlEngine,
   loadBackendServicesConfig,
   requestBackendServiceToken,
   BackendServicesError,
@@ -25,8 +23,6 @@ const {
 } = vi.hoisted(() => {
   const fn = vi.fn();
   (fn as unknown as { json: (value: unknown) => unknown }).json = (value: unknown) => value;
-  const normalizeStagedRunToQdm = vi.fn();
-  const loadQdmEventsToCqlEngine = vi.fn();
   const loadBackendServicesConfig = vi.fn();
   const requestBackendServiceToken = vi.fn();
   class BackendServicesError extends Error {
@@ -55,8 +51,6 @@ const {
   const mockAuditLog = vi.fn();
   return {
     mockSql: fn,
-    normalizeStagedRunToQdm,
-    loadQdmEventsToCqlEngine,
     loadBackendServicesConfig,
     requestBackendServiceToken,
     BackendServicesError,
@@ -72,8 +66,6 @@ const {
 });
 
 vi.mock('@medgnosis/db', () => ({ sql: mockSql }));
-vi.mock('../../services/ehr/qdmBridge.js', () => ({ normalizeStagedRunToQdm }));
-vi.mock('../../services/qdm/index.js', () => ({ loadQdmEventsToCqlEngine }));
 vi.mock('../../services/ehr/backendServices.js', () => ({
   BackendServicesError,
   loadBackendServicesConfig,
@@ -299,8 +291,6 @@ const fetchMock = vi.fn<FetchLike>();
 
 beforeEach(() => {
   mockSql.mockReset();
-  normalizeStagedRunToQdm.mockReset();
-  loadQdmEventsToCqlEngine.mockReset();
   loadBackendServicesConfig.mockReset();
   requestBackendServiceToken.mockReset();
   cancelBulkExportJobWithBackendServices.mockReset();
@@ -540,37 +530,6 @@ describe('EHR admin routes', () => {
       },
     });
     expect(JSON.stringify(res.json())).not.toContain('EHR_SMART_CLIENT_SECRET');
-    await app.close();
-  });
-
-  it('returns the latest stored capability snapshot for a tenant', async () => {
-    mockSql
-      .mockResolvedValueOnce([tenantRow])
-      .mockResolvedValueOnce([snapshotRow]);
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'GET',
-      url: '/api/ehr/admin/tenants/42/capabilities',
-    });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      success: true,
-      data: {
-        tenant: {
-          id: 42,
-          vendor: 'epic',
-        },
-        latestCapabilitySnapshot: {
-          id: 12,
-          ehrTenantId: 42,
-        },
-        resourceSupport: {
-          Patient: { interactions: ['read'] },
-        },
-      },
-    });
     await app.close();
   });
 
@@ -943,12 +902,10 @@ describe('EHR admin routes', () => {
           resourcesUpdated: 10,
           operationalSummary: {
             source: 'smart-patient-context-refresh',
-            qdmReplayStatus: 'ready',
-            canReplayQdm: true,
             contextResourceTypesAttempted: ['Observation'],
             contextResourcesReceived: 12,
             contextResourcesStaged: 12,
-            recommendedAction: 'Replay QDM normalization for staged resources.',
+            recommendedAction: 'No operator action is currently required.',
           },
         },
         ingestRuns: [
@@ -956,8 +913,7 @@ describe('EHR admin routes', () => {
             id: ingestRunRow.id,
             status: 'succeeded',
             operationalSummary: {
-              qdmReplayStatus: 'ready',
-              canReplayQdm: true,
+              source: 'smart-patient-context-refresh',
             },
             metadata: {
               source: 'smart-patient-context-refresh',
@@ -1175,7 +1131,7 @@ describe('EHR admin routes', () => {
     await app.close();
   });
 
-  it('runs SMART diagnostics for one tenant', async () => {
+  it('runs SMART discovery for one tenant and records a capability snapshot', async () => {
     mockSql.mockImplementation((strings: TemplateStringsArray, ...values: unknown[]) => {
       const text = strings.join('');
       if (text.includes('FROM phm_edw.ehr_tenant') && text.includes('WHERE id =')) {
@@ -1192,8 +1148,8 @@ describe('EHR admin routes', () => {
     const app = await buildApp();
 
     const res = await app.inject({
-      method: 'GET',
-      url: '/api/ehr/admin/tenants/42/diagnostics',
+      method: 'POST',
+      url: '/api/ehr/admin/tenants/42/discover',
     });
 
     expect(res.statusCode).toBe(200);
@@ -1251,87 +1207,14 @@ describe('EHR admin routes', () => {
     await app.close();
   });
 
-  it('runs SMART discovery through the POST discover alias', async () => {
-    mockSql.mockImplementation((strings: TemplateStringsArray, ...values: unknown[]) => {
-      const text = strings.join('');
-      if (text.includes('FROM phm_edw.ehr_tenant') && text.includes('WHERE id =')) {
-        return Promise.resolve(values.includes(42) ? [tenantRow] : []);
-      }
-      if (text.includes('INSERT INTO phm_edw.ehr_capability_snapshot')) {
-        return Promise.resolve([snapshotRow]);
-      }
-      return Promise.resolve([]);
-    });
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(smartConfiguration()))
-      .mockResolvedValueOnce(jsonResponse(capabilityStatement()));
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/42/discover',
-    });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      success: true,
-      data: {
-        snapshot: {
-          id: 12,
-          ehrTenantId: 42,
-        },
-      },
-    });
-    await app.close();
-  });
-
-  it('audits SMART connection test alias with aggregate diagnostics metadata', async () => {
-    mockSql.mockImplementation((strings: TemplateStringsArray, ...values: unknown[]) => {
-      const text = strings.join('');
-      if (text.includes('FROM phm_edw.ehr_tenant') && text.includes('WHERE id =')) {
-        return Promise.resolve(values.includes(42) ? [tenantRow] : []);
-      }
-      if (text.includes('INSERT INTO phm_edw.ehr_capability_snapshot')) {
-        return Promise.resolve([snapshotRow]);
-      }
-      return Promise.resolve([]);
-    });
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(smartConfiguration()))
-      .mockResolvedValueOnce(jsonResponse(capabilityStatement()));
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/42/test-connection',
-    });
-
-    expect(res.statusCode).toBe(200);
-    expect(mockAuditLog).toHaveBeenCalledWith(
-      'ehr_diagnostics_run',
-      'ehr_tenant',
-      '42',
-      expect.objectContaining({
-        tenantId: 42,
-        orgId: 7,
-        vendor: 'epic',
-        environment: 'sandbox',
-        snapshotId: 12,
-        smartOk: true,
-        capabilityOk: true,
-      }),
-    );
-    await app.close();
-  });
-
   it('audits SMART diagnostics failures with sanitized tenant metadata', async () => {
     mockSql.mockResolvedValueOnce([tenantRow]);
     vi.stubGlobal('fetch', undefined);
     const app = await buildApp();
 
     const res = await app.inject({
-      method: 'GET',
-      url: '/api/ehr/admin/tenants/42/diagnostics',
+      method: 'POST',
+      url: '/api/ehr/admin/tenants/42/discover',
     });
 
     expect(res.statusCode).toBe(502);
@@ -1359,13 +1242,13 @@ describe('EHR admin routes', () => {
     await app.close();
   });
 
-  it('returns 404 when diagnostics target an unknown tenant', async () => {
+  it('returns 404 when discovery targets an unknown tenant', async () => {
     mockSql.mockResolvedValueOnce([]);
     const app = await buildApp();
 
     const res = await app.inject({
-      method: 'GET',
-      url: '/api/ehr/admin/tenants/999/diagnostics',
+      method: 'POST',
+      url: '/api/ehr/admin/tenants/999/discover',
     });
 
     expect(res.statusCode).toBe(404);
@@ -1521,8 +1404,6 @@ describe('EHR admin routes', () => {
             completedFiles: 1,
             rowsRead: 1,
             resourcesStaged: 1,
-            qdmReplayStatus: 'ready',
-            canReplayQdm: true,
           },
         },
       },
@@ -2124,229 +2005,6 @@ describe('EHR admin routes', () => {
     expect(cancelBulkExportJobWithBackendServices).not.toHaveBeenCalled();
     await app.close();
   });
-
-  it('replays QDM normalization for a tenant ingest run', async () => {
-    const qdm = {
-      resourcesSeen: 3,
-      resourcesNormalized: 2,
-      resourcesSkipped: 1,
-      resourcesFailed: 0,
-      eventsUpserted: 2,
-      errors: [],
-    };
-    mockSql
-      .mockResolvedValueOnce([tenantRow])
-      .mockResolvedValueOnce([{ ...ingestRunRow, id: '00000000-0000-4000-8000-000000000068', metadata: { qdmBridge: qdm } }]);
-    normalizeStagedRunToQdm.mockResolvedValueOnce(qdm);
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/42/ingest-runs/00000000-0000-4000-8000-000000000068/qdm-normalization',
-      payload: {
-        limit: 25,
-        sourceSystem: 'admin-test',
-      },
-    });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      success: true,
-      data: {
-        tenant: { id: 42, orgId: 7 },
-        ingestRunId: '00000000-0000-4000-8000-000000000068',
-        qdm,
-      },
-    });
-    expect(normalizeStagedRunToQdm).toHaveBeenCalledWith({
-      ingestRunId: '00000000-0000-4000-8000-000000000068',
-      ehrTenantId: 42,
-      orgId: 7,
-      limit: 25,
-      sourceSystem: 'admin-test',
-    });
-    expect(mockSql).toHaveBeenCalledTimes(2);
-    expect(mockAuditLog).toHaveBeenCalledWith(
-      'ehr_qdm_normalization_replay',
-      'ehr_ingest_run',
-      '00000000-0000-4000-8000-000000000068',
-      expect.objectContaining({
-        tenantId: 42,
-        orgId: 7,
-        limit: 25,
-        sourceSystem: 'admin-test',
-        resourcesSeen: 3,
-        resourcesNormalized: 2,
-        resourcesFailed: 0,
-        eventsUpserted: 2,
-      }),
-    );
-    await app.close();
-  });
-
-  it('rejects invalid QDM replay inputs before tenant lookup', async () => {
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/42/ingest-runs/00000000-0000-4000-8000-000000000068/qdm-normalization',
-      payload: { limit: 0 },
-    });
-
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: 'limit must be a positive integer' },
-    });
-    expect(mockSql).not.toHaveBeenCalled();
-    expect(normalizeStagedRunToQdm).not.toHaveBeenCalled();
-    await app.close();
-  });
-
-  it('returns 404 for QDM replay against an unknown tenant', async () => {
-    mockSql.mockResolvedValueOnce([]);
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/999/ingest-runs/00000000-0000-4000-8000-000000000068/qdm-normalization',
-      payload: {},
-    });
-
-    expect(res.statusCode).toBe(404);
-    expect(res.json()).toMatchObject({
-      success: false,
-      error: { code: 'NOT_FOUND' },
-    });
-    expect(normalizeStagedRunToQdm).not.toHaveBeenCalled();
-    await app.close();
-  });
-
-  it('loads tenant-scoped QDM events into the CQL engine', async () => {
-    const qdmCqlLoad = {
-      qdmEventsSelected: 2,
-      qdmEventsIncluded: 3,
-      qdmEventsProjected: 3,
-      qdmEventsSkipped: 0,
-      bundleEntries: 3,
-      load: { total: 3, created: 1, ok: 3, failed: 0 },
-    };
-    mockSql.mockResolvedValueOnce([tenantRow]);
-    loadQdmEventsToCqlEngine.mockResolvedValueOnce(qdmCqlLoad);
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/42/qdm/cql-load',
-      payload: {
-        ingestRunId: '00000000-0000-4000-8000-000000000068',
-        qdmEventIds: [88, 89, 88],
-        patientRefs: ['Patient/pat-1'],
-        qdmDatatypes: ['Laboratory Test, Performed'],
-        periodStart: '2026-01-01',
-        periodEnd: '2026-12-31',
-        includePatientRecords: true,
-        engineBaseUrl: 'http://engine.example.test/fhir',
-        limit: 25,
-      },
-    });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      success: true,
-      data: {
-        tenant: { id: 42, orgId: 7 },
-        qdmCqlLoad,
-      },
-    });
-    expect(loadQdmEventsToCqlEngine).toHaveBeenCalledWith({
-      ehrTenantId: 42,
-      orgId: 7,
-      ingestRunId: '00000000-0000-4000-8000-000000000068',
-      qdmEventIds: [88, 89],
-      patientRefs: ['Patient/pat-1'],
-      qdmDatatypes: ['Laboratory Test, Performed'],
-      periodStart: '2026-01-01',
-      periodEnd: '2026-12-31',
-      includePatientRecords: true,
-      engineBaseUrl: 'http://engine.example.test/fhir',
-      limit: 25,
-    });
-    expect(mockAuditLog).toHaveBeenCalledWith(
-      'ehr_qdm_cql_load',
-      'ehr_tenant',
-      '42',
-      expect.objectContaining({
-        tenantId: 42,
-        orgId: 7,
-        ingestRunIdPresent: true,
-        qdmEventFilterCount: 2,
-        patientIdFilterCount: 0,
-        patientRefFilterCount: 1,
-        qdmDatatypeFilterCount: 1,
-        periodStart: '2026-01-01',
-        periodEnd: '2026-12-31',
-        includePatientRecords: true,
-        engineBaseUrlConfigured: true,
-        limit: 25,
-        qdmEventsSelected: 2,
-        qdmEventsIncluded: 3,
-        qdmEventsProjected: 3,
-        qdmEventsSkipped: 0,
-        bundleEntries: 3,
-        load: expect.objectContaining({ total: 3, created: 1, ok: 3, failed: 0 }),
-      }),
-    );
-    const auditMetadata = mockAuditLog.mock.calls.find(([action]) => action === 'ehr_qdm_cql_load')?.[3] as Record<
-      string,
-      unknown
-    >;
-    expect(JSON.stringify(auditMetadata)).not.toMatch(
-      /Patient\/pat-1|Laboratory Test|qdmEventIds|patientRefs|engine\.example\.test|00000000-0000-4000-8000-000000000068/,
-    );
-    await app.close();
-  });
-
-  it('rejects invalid QDM CQL load inputs before tenant lookup', async () => {
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/42/qdm/cql-load',
-      payload: {
-        periodStart: '2026-12-31',
-        periodEnd: '2026-01-01',
-      },
-    });
-
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: 'periodEnd must be on or after periodStart' },
-    });
-    expect(mockSql).not.toHaveBeenCalled();
-    expect(loadQdmEventsToCqlEngine).not.toHaveBeenCalled();
-    await app.close();
-  });
-
-  it('returns 404 for QDM CQL load against an unknown tenant', async () => {
-    mockSql.mockResolvedValueOnce([]);
-    const app = await buildApp();
-
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/ehr/admin/tenants/999/qdm/cql-load',
-      payload: {},
-    });
-
-    expect(res.statusCode).toBe(404);
-    expect(res.json()).toMatchObject({
-      success: false,
-      error: { code: 'NOT_FOUND' },
-    });
-    expect(loadQdmEventsToCqlEngine).not.toHaveBeenCalled();
-    await app.close();
-  });
 });
 
 async function buildApp(user: JwtPayload = SUPER_ADMIN_USER): Promise<FastifyInstance> {
@@ -2458,8 +2116,7 @@ describe('EHR admin org scoping', () => {
 
   it.each([
     ['GET', '/api/ehr/admin/tenants/42'],
-    ['GET', '/api/ehr/admin/tenants/42/diagnostics'],
-    ['POST', '/api/ehr/admin/tenants/42/test-connection'],
+    ['POST', '/api/ehr/admin/tenants/42/discover'],
     ['POST', '/api/ehr/admin/tenants/42/bulk-jobs/00000000-0000-4000-8000-000000000001/cancel'],
   ] as const)('hides another org tenant on %s %s', async (method, url) => {
     mockSql.mockResolvedValueOnce([tenantRow]);

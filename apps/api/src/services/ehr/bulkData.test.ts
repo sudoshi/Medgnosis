@@ -84,15 +84,6 @@ const bulkEdwHydration = {
   errors: [],
 };
 
-const bulkQdmBridge = {
-  resourcesSeen: 2,
-  resourcesNormalized: 2,
-  resourcesSkipped: 0,
-  resourcesFailed: 0,
-  eventsUpserted: 2,
-  errors: [],
-};
-
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -619,8 +610,6 @@ describe('listBulkJobs', () => {
           error_count: '0',
           metadata: {
             bulkImport: { edwHydration: bulkEdwHydration },
-            qdmBridge: bulkQdmBridge,
-            qdmReplay: { replayedAt: '2026-06-17T12:08:00.000Z' },
           },
         },
       ]);
@@ -646,64 +635,14 @@ describe('listBulkJobs', () => {
         resourcesStaged: 1,
         errorCount: 0,
         canResumeFailedFiles: false,
-        canReplayQdm: true,
         ingestRunId: bulkIngestRun.id,
         ingestStatus: 'succeeded',
         edwResourcesHydrated: 1,
-        qdmReplayStatus: 'replayed',
-        qdmResourcesNormalized: 2,
-        qdmEventsUpserted: 2,
-        qdmLastReplayedAt: '2026-06-17T12:08:00.000Z',
+        recommendedAction: 'No operator action is currently required.',
       },
     });
     expect(jobs[0]?.requestUrl).toContain('__bulk_output__');
     expect(JSON.stringify(jobs)).not.toContain('patient.ndjson');
-  });
-
-  it('treats zero-normalized QDM replay metadata as replayed', async () => {
-    mockSql
-      .mockResolvedValueOnce([
-        bulkJobRow({
-          status: 'completed',
-          ingest_run_id: bulkIngestRun.id,
-          manifest,
-          output_files: manifest.output,
-          completed_at: '2026-06-17 12:05:00+00',
-        }),
-      ])
-      .mockResolvedValueOnce([bulkImportFileRow()])
-      .mockResolvedValueOnce([
-        {
-          id: bulkIngestRun.id,
-          status: 'succeeded',
-          finished_at: '2026-06-17 12:07:00+00',
-          resources_received: '1',
-          resources_staged: '1',
-          resources_updated: '1',
-          error_count: '0',
-          metadata: {
-            qdmBridge: {
-              resourcesSeen: 1,
-              resourcesNormalized: 0,
-              resourcesSkipped: 1,
-              resourcesFailed: 0,
-              eventsUpserted: 0,
-              errors: [],
-            },
-            qdmReplay: { replayedAt: '2026-06-17T12:08:00.000Z' },
-          },
-        },
-      ]);
-
-    const [job] = await listBulkJobs({ ehrTenantId: 42, status: 'completed', limit: 5 });
-
-    expect(job?.importSummary).toMatchObject({
-      qdmReplayStatus: 'replayed',
-      qdmResourcesNormalized: 0,
-      qdmEventsUpserted: 0,
-      canReplayQdm: true,
-      qdmLastReplayedAt: '2026-06-17T12:08:00.000Z',
-    });
   });
 });
 
@@ -730,7 +669,6 @@ describe('importCompletedBulkExportJob', () => {
       resourcesStaged: 2,
       resourcesFailed: 0,
       edwHydration: bulkEdwHydration,
-      qdmBridge: bulkQdmBridge,
     };
     const loadBackendServicesConfig = vi.fn().mockResolvedValue(backendConfig);
     const requestBackendServiceToken = vi.fn().mockResolvedValue({
@@ -875,7 +813,6 @@ describe('importCompletedBulkExportJob', () => {
       resourcesStaged: 0,
       resourcesFailed: 0,
       edwHydration: null,
-      qdmBridge: null,
     }));
 
     const result = await importCompletedBulkExportJob(
@@ -988,7 +925,7 @@ describe('importBulkExportJob', () => {
     ).rejects.toThrow('unrequested output types: Observation');
   });
 
-  it('downloads completed manifest NDJSON files, stages resources, hydrates EDW, and QDM-replays', async () => {
+  it('downloads completed manifest NDJSON files, stages resources, and hydrates EDW', async () => {
     const patient = JSON.stringify({
       resourceType: 'Patient',
       id: 'pat-1',
@@ -1018,10 +955,7 @@ describe('importBulkExportJob', () => {
       .mockResolvedValueOnce({ id: 1001 })
       .mockResolvedValueOnce({ id: 1002 });
     const drainStagedRunToEdw = vi.fn().mockResolvedValue(bulkEdwHydration);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...bulkIngestRun, status: 'succeeded' },
-      qdmBridge: bulkQdmBridge,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...bulkIngestRun, status: 'succeeded' });
     mockSql.mockImplementation((strings: TemplateStringsArray) => {
       const text = strings.join('');
       if (text.includes('UPDATE phm_edw.ehr_bulk_job')) {
@@ -1086,7 +1020,6 @@ describe('importBulkExportJob', () => {
         { resourceType: 'Observation', rowsRead: 1, resourcesStaged: 1, status: 'completed' },
       ],
       edwHydration: bulkEdwHydration,
-      qdmBridge: bulkQdmBridge,
     });
     expect(fetchMock).toHaveBeenCalledWith(
       'https://ehr.example.test/bulk/patient.ndjson',
@@ -1105,13 +1038,8 @@ describe('importBulkExportJob', () => {
       resourcesReceived: 2,
       resourcesStaged: 2,
       resourcesUpdated: 1,
-      qdmBridge: {
-        enabled: true,
-        limit: 2,
-        sourceSystem: 'ehr-bulk-data',
-        failOnError: false,
-      },
     }));
+    expect(finishIngestRun.mock.calls[0]![0]).not.toHaveProperty('qdmBridge');
     const sqlText = mockSql.mock.calls.map((call) => (call[0] as TemplateStringsArray).join('')).join('\n');
     expect(sqlText).not.toContain('INSERT INTO phm_edw.patient');
     expect(sqlText).toContain('INSERT INTO phm_edw.ehr_bulk_import_file');
@@ -1224,10 +1152,7 @@ describe('importBulkExportJob', () => {
     const startIngestRun = vi.fn().mockResolvedValue(bulkIngestRun);
     const stageFhirResource = vi.fn().mockResolvedValue({ id: 1001 });
     const drainStagedRunToEdw = vi.fn().mockResolvedValue(bulkEdwHydration);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...bulkIngestRun, status: 'succeeded' },
-      qdmBridge: null,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...bulkIngestRun, status: 'succeeded' });
     mockSql.mockImplementation((strings: TemplateStringsArray) => {
       const text = strings.join('');
       if (text.includes('UPDATE phm_edw.ehr_bulk_job')) {
@@ -1460,10 +1385,7 @@ describe('importBulkExportJob', () => {
     };
     const fetchMock = vi.fn<FetchLike>();
     const startIngestRun = vi.fn().mockResolvedValue(bulkIngestRun);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...bulkIngestRun, status: 'succeeded' },
-      qdmBridge: null,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...bulkIngestRun, status: 'succeeded' });
     const drainStagedRunToEdw = vi.fn();
     const stageFhirResource = vi.fn();
     mockSql.mockImplementation((strings: TemplateStringsArray) => {

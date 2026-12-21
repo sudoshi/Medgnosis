@@ -6,7 +6,6 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { measureFilterSchema } from '@medgnosis/shared';
 import { wilsonCI } from '../../services/wilsonCI.js';
-import { getMeasureDossier } from '../../services/measureDossier.js';
 
 export default async function measureRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -65,10 +64,8 @@ export default async function measureRoutes(fastify: FastifyInstance): Promise<v
         COUNT(*) FILTER (WHERE fmr.denominator_flag = TRUE)::int AS eligible
       FROM phm_star.fact_measure_result fmr
       JOIN phm_star.dim_measure dm ON dm.measure_key = fmr.measure_key
-      LEFT JOIN phm_edw.measure_promotion_config mpc
-        ON mpc.measure_code = dm.measure_code
       WHERE dm.measure_id = ${id}::int
-        AND fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')
+        AND fmr.source = 'sql_bundle'
         AND fmr.evaluation_scope = 'full_population'
         AND fmr.reconciliation_status = 'authoritative'
     `.catch((err) => {
@@ -121,9 +118,8 @@ export default async function measureRoutes(fastify: FastifyInstance): Promise<v
       JOIN phm_star.dim_patient dp ON dp.patient_key = fmr.patient_key
       JOIN phm_edw.patient p ON p.patient_id = dp.patient_id AND p.active_ind = 'Y'
       LEFT JOIN phm_star.fact_patient_composite fpc ON fpc.patient_key = fmr.patient_key
-      LEFT JOIN phm_edw.measure_promotion_config mpc ON mpc.measure_code = dm.measure_code
       WHERE dm.measure_id = ${id}::int
-        AND fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')
+        AND fmr.source = 'sql_bundle'
         AND fmr.evaluation_scope = 'full_population'
         AND fmr.reconciliation_status = 'authoritative'
         ${cohortFilter}
@@ -183,12 +179,5 @@ export default async function measureRoutes(fastify: FastifyInstance): Promise<v
     });
 
     return reply.send({ success: true, data });
-  });
-
-  // GET /measures/:code/dossier — per-measure transparency package:
-  // FHIR artifact binding + VSAC value sets (version-pinned) + bridge status.
-  fastify.get<{ Params: { code: string } }>('/:code/dossier', async (request, reply) => {
-    const dossier = await getMeasureDossier(request.params.code);
-    return reply.send({ success: true, data: dossier });
   });
 }

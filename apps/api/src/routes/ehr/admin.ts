@@ -7,7 +7,6 @@ import {
 } from '../../services/ehr/bulkData.js';
 import {
   listIngestRuns,
-  recordQdmReplayResult,
   type EhrIngestRunMode,
   type EhrIngestRunStatus,
   type ListEhrIngestRunsInput,
@@ -53,14 +52,8 @@ import {
   type EhrOnboardingClientInput,
   type EhrOnboardingRegistrationInput,
 } from '../../services/ehr/onboardingRegistration.js';
-import { normalizeStagedRunToQdm } from '../../services/ehr/qdmBridge.js';
 import { getTenantReadinessEvidence } from '../../services/ehr/readinessEvidence.js';
 import { getTenantSyncStatus } from '../../services/ehr/syncStatus.js';
-import {
-  loadQdmEventsToCqlEngine,
-  type LoadQdmEventsToCqlEngineInput,
-  type LoadQdmEventsToCqlEngineResult,
-} from '../../services/qdm/index.js';
 import { enqueueEhrBulkExport, enqueueEhrBulkImport } from '../../workers/ehr-bulk-import.js';
 import { enqueueSmartPatientContextRefresh } from '../../workers/ehr-patient-context-refresh.js';
 
@@ -147,38 +140,6 @@ interface TenantIdParams {
 
 interface BulkJobActionParams extends TenantIdParams {
   bulkJobId: string;
-}
-
-interface IngestRunQdmParams extends TenantIdParams {
-  runId: string;
-}
-
-interface IngestRunQdmBody {
-  limit?: unknown;
-  sourceSystem?: unknown;
-  source_system?: unknown;
-}
-
-interface TenantQdmCqlLoadBody {
-  ingestRunId?: unknown;
-  ingest_run_id?: unknown;
-  qdmEventIds?: unknown;
-  qdm_event_ids?: unknown;
-  patientIds?: unknown;
-  patient_ids?: unknown;
-  patientRefs?: unknown;
-  patient_refs?: unknown;
-  qdmDatatypes?: unknown;
-  qdm_datatypes?: unknown;
-  periodStart?: unknown;
-  period_start?: unknown;
-  periodEnd?: unknown;
-  period_end?: unknown;
-  engineBaseUrl?: unknown;
-  engine_base_url?: unknown;
-  includePatientRecords?: unknown;
-  include_patient_records?: unknown;
-  limit?: unknown;
 }
 
 interface PatientContextRefreshBody {
@@ -341,34 +302,6 @@ export default async function ehrAdminRoutes(app: FastifyInstance): Promise<void
     });
   });
 
-  app.get<{ Params: TenantIdParams }>('/tenants/:id/capabilities', async (request, reply) => {
-    const tenantId = parseTenantId(request.params.id);
-    if (tenantId === undefined) {
-      return reply.status(400).send({
-        success: false,
-        error: { code: 'BAD_REQUEST', message: 'Tenant id must be a positive integer' },
-      });
-    }
-
-    const tenant = await getTenant(tenantId);
-    if (!tenant) {
-      return reply.status(404).send({
-        success: false,
-        error: { code: 'NOT_FOUND', message: 'EHR tenant not found' },
-      });
-    }
-
-    const latestCapabilitySnapshot = await getLatestCapabilitySnapshot(tenantId);
-    return reply.send({
-      success: true,
-      data: {
-        tenant,
-        latestCapabilitySnapshot,
-        resourceSupport: latestCapabilitySnapshot?.resourceSupport ?? {},
-      },
-    });
-  });
-
   app.get<{ Params: TenantIdParams }>('/tenants/:id/readiness-evidence', async (request, reply) =>
     sendTenantReadinessEvidence(request, reply),
   );
@@ -394,14 +327,6 @@ export default async function ehrAdminRoutes(app: FastifyInstance): Promise<void
     sendTenantDiagnostics(request, reply),
   );
 
-  app.post<{ Params: TenantIdParams }>('/tenants/:id/test-connection', async (request, reply) =>
-    sendTenantDiagnostics(request, reply),
-  );
-
-  app.get<{ Params: TenantIdParams }>('/tenants/:id/diagnostics', async (request, reply) =>
-    sendTenantDiagnostics(request, reply),
-  );
-
   app.post<{ Params: TenantIdParams; Body: BackendTokenCheckBody }>(
     '/tenants/:id/backend-token-check',
     async (request, reply) => sendTenantBackendTokenCheck(request, reply),
@@ -415,16 +340,6 @@ export default async function ehrAdminRoutes(app: FastifyInstance): Promise<void
   app.get<{ Params: TenantIdParams }>(
     '/tenants/:id/sync-status',
     async (request, reply) => sendTenantSyncStatus(request, reply),
-  );
-
-  app.post<{ Params: IngestRunQdmParams; Body: IngestRunQdmBody }>(
-    '/tenants/:id/ingest-runs/:runId/qdm-normalization',
-    async (request, reply) => sendQdmNormalizationReplay(request, reply),
-  );
-
-  app.post<{ Params: TenantIdParams; Body: TenantQdmCqlLoadBody }>(
-    '/tenants/:id/qdm/cql-load',
-    async (request, reply) => sendTenantQdmCqlLoad(request, reply),
   );
 
   app.post<{ Params: TenantIdParams; Body: PatientContextRefreshBody }>(
@@ -690,126 +605,6 @@ async function sendTenantIngestRuns(
       ingestRuns,
       latest: ingestRuns[0] ?? null,
       count: ingestRuns.length,
-    },
-  });
-}
-
-async function sendQdmNormalizationReplay(
-  request: FastifyRequest<{ Params: IngestRunQdmParams; Body: IngestRunQdmBody }>,
-  reply: FastifyReply,
-): Promise<FastifyReply> {
-  const tenantId = parseTenantId(request.params.id);
-  if (tenantId === undefined) {
-    return reply.status(400).send({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: 'Tenant id must be a positive integer' },
-    });
-  }
-
-  const runId = parseUuid(request.params.runId);
-  if (!runId) {
-    return reply.status(400).send({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: 'Ingest run id must be a UUID' },
-    });
-  }
-
-  const parsedBody = parseQdmReplayBody(request.body ?? {});
-  if ('error' in parsedBody) {
-    return reply.status(400).send({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: parsedBody.error },
-    });
-  }
-
-  const tenant = await getTenant(tenantId);
-  if (!tenant) {
-    return reply.status(404).send({
-      success: false,
-      error: { code: 'NOT_FOUND', message: 'EHR tenant not found' },
-    });
-  }
-
-  const result = await normalizeStagedRunToQdm({
-    ingestRunId: runId,
-    ehrTenantId: tenant.id,
-    orgId: tenant.orgId,
-    limit: parsedBody.input.limit,
-    sourceSystem: parsedBody.input.sourceSystem ?? 'ehr-admin-qdm-replay',
-  });
-  await recordQdmReplayResult({
-    id: runId,
-    ehrTenantId: tenant.id,
-    result,
-    limit: parsedBody.input.limit,
-    sourceSystem: parsedBody.input.sourceSystem ?? 'ehr-admin-qdm-replay',
-  });
-  await request.auditLog('ehr_qdm_normalization_replay', 'ehr_ingest_run', runId, {
-    tenantId: tenant.id,
-    orgId: tenant.orgId,
-    limit: parsedBody.input.limit ?? null,
-    sourceSystem: parsedBody.input.sourceSystem ?? 'ehr-admin-qdm-replay',
-    resourcesSeen: numberDetail(result, 'resourcesSeen'),
-    resourcesNormalized: numberDetail(result, 'resourcesNormalized'),
-    resourcesFailed: numberDetail(result, 'resourcesFailed'),
-    eventsUpserted: numberDetail(result, 'eventsUpserted'),
-  });
-
-  return reply.send({
-    success: true,
-    data: {
-      tenant,
-      ingestRunId: runId,
-      qdm: result,
-    },
-  });
-}
-
-async function sendTenantQdmCqlLoad(
-  request: FastifyRequest<{ Params: TenantIdParams; Body: TenantQdmCqlLoadBody }>,
-  reply: FastifyReply,
-): Promise<FastifyReply> {
-  const tenantId = parseTenantId(request.params.id);
-  if (tenantId === undefined) {
-    return reply.status(400).send({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: 'Tenant id must be a positive integer' },
-    });
-  }
-
-  const parsedBody = parseQdmCqlLoadBody(request.body ?? {});
-  if ('error' in parsedBody) {
-    return reply.status(400).send({
-      success: false,
-      error: { code: 'BAD_REQUEST', message: parsedBody.error },
-    });
-  }
-
-  const tenant = await getTenant(tenantId);
-  if (!tenant) {
-    return reply.status(404).send({
-      success: false,
-      error: { code: 'NOT_FOUND', message: 'EHR tenant not found' },
-    });
-  }
-
-  const result = await loadQdmEventsToCqlEngine({
-    ...parsedBody.input,
-    ehrTenantId: tenant.id,
-    orgId: tenant.orgId,
-  });
-  await request.auditLog('ehr_qdm_cql_load', 'ehr_tenant', String(tenant.id), qdmCqlLoadAuditDetails({
-    tenantId: tenant.id,
-    orgId: tenant.orgId,
-    input: parsedBody.input,
-    result,
-  }));
-
-  return reply.send({
-    success: true,
-    data: {
-      tenant,
-      qdmCqlLoad: result,
     },
   });
 }
@@ -1408,23 +1203,6 @@ function parseOnboardingProfileQuery(
   };
 }
 
-function parseQdmReplayBody(
-  body: IngestRunQdmBody,
-): { input: { limit?: number; sourceSystem?: string } } | { error: string } {
-  if (!isRecord(body)) return { error: 'Request body must be an object' };
-
-  const limit = optionalPositiveInt(body.limit);
-  if (body.limit !== undefined && limit === undefined) {
-    return { error: 'limit must be a positive integer' };
-  }
-
-  const sourceSystem = optionalString(body.sourceSystem ?? body.source_system);
-  const input: { limit?: number; sourceSystem?: string } = {};
-  if (limit !== undefined) input.limit = limit;
-  if (sourceSystem !== undefined) input.sourceSystem = sourceSystem;
-  return { input };
-}
-
 function parseBackendTokenCheckBody(
   body: BackendTokenCheckBody,
 ): { input: { scope?: string } } | { error: string } {
@@ -1434,62 +1212,6 @@ function parseBackendTokenCheckBody(
     return { error: 'scope must be a non-empty string' };
   }
   return { input: scope ? { scope } : {} };
-}
-
-function parseQdmCqlLoadBody(
-  body: TenantQdmCqlLoadBody,
-): { input: NonNullable<Parameters<typeof loadQdmEventsToCqlEngine>[0]> } | { error: string } {
-  if (!isRecord(body)) return { error: 'Request body must be an object' };
-
-  const limit = optionalPositiveInt(body.limit);
-  if (body.limit !== undefined && limit === undefined) {
-    return { error: 'limit must be a positive integer' };
-  }
-
-  const ingestRunId = optionalString(body.ingestRunId ?? body.ingest_run_id);
-  if (ingestRunId !== undefined && !parseUuid(ingestRunId)) {
-    return { error: 'ingestRunId must be a UUID' };
-  }
-
-  const qdmEventIds = optionalPositiveIntList(body.qdmEventIds ?? body.qdm_event_ids, 'qdmEventIds');
-  if ('error' in qdmEventIds) return qdmEventIds;
-  const patientIds = optionalPositiveIntList(body.patientIds ?? body.patient_ids, 'patientIds');
-  if ('error' in patientIds) return patientIds;
-  const patientRefs = optionalStringList(body.patientRefs ?? body.patient_refs, 'patientRefs');
-  if ('error' in patientRefs) return patientRefs;
-  const qdmDatatypes = optionalStringList(body.qdmDatatypes ?? body.qdm_datatypes, 'qdmDatatypes');
-  if ('error' in qdmDatatypes) return qdmDatatypes;
-
-  const periodStart = optionalDateString(body.periodStart ?? body.period_start, 'periodStart');
-  if ('error' in periodStart) return periodStart;
-  const periodEnd = optionalDateString(body.periodEnd ?? body.period_end, 'periodEnd');
-  if ('error' in periodEnd) return periodEnd;
-  if (periodStart.value && periodEnd.value && periodEnd.value < periodStart.value) {
-    return { error: 'periodEnd must be on or after periodStart' };
-  }
-
-  const engineBaseUrl = optionalHttpUrl(body.engineBaseUrl ?? body.engine_base_url, 'engineBaseUrl');
-  if ('error' in engineBaseUrl) return engineBaseUrl;
-  const includePatientRecords = optionalBoolean(body.includePatientRecords ?? body.include_patient_records);
-  if (
-    (body.includePatientRecords !== undefined || body.include_patient_records !== undefined) &&
-    includePatientRecords === undefined
-  ) {
-    return { error: 'includePatientRecords must be a boolean' };
-  }
-
-  const input: NonNullable<Parameters<typeof loadQdmEventsToCqlEngine>[0]> = {};
-  if (limit !== undefined) input.limit = limit;
-  if (ingestRunId !== undefined) input.ingestRunId = ingestRunId;
-  if (qdmEventIds.value !== undefined) input.qdmEventIds = qdmEventIds.value;
-  if (patientIds.value !== undefined) input.patientIds = patientIds.value;
-  if (patientRefs.value !== undefined) input.patientRefs = patientRefs.value;
-  if (qdmDatatypes.value !== undefined) input.qdmDatatypes = qdmDatatypes.value;
-  if (periodStart.value !== undefined) input.periodStart = periodStart.value;
-  if (periodEnd.value !== undefined) input.periodEnd = periodEnd.value;
-  if (engineBaseUrl.value !== undefined) input.engineBaseUrl = engineBaseUrl.value;
-  if (includePatientRecords !== undefined) input.includePatientRecords = includePatientRecords;
-  return { input };
 }
 
 function parsePatientContextRefreshBody(
@@ -1833,21 +1555,6 @@ function optionalStringArray(value: unknown): { value: string[] | undefined } | 
   return { value: parsed };
 }
 
-function optionalPositiveIntList(
-  value: unknown,
-  label: string,
-): { value: number[] | undefined } | { error: string } {
-  if (value === undefined) return { value: undefined };
-  if (!Array.isArray(value)) return { error: `${label} must be an array of positive integers` };
-  const parsed: number[] = [];
-  for (const item of value) {
-    const next = optionalPositiveInt(item);
-    if (next === undefined) return { error: `${label} must be an array of positive integers` };
-    parsed.push(next);
-  }
-  return { value: Array.from(new Set(parsed)) };
-}
-
 function optionalStringList(
   value: unknown,
   label: string,
@@ -1860,18 +1567,6 @@ function optionalStringList(
   return { value: Array.from(new Set(parsed)) };
 }
 
-function optionalDateString(
-  value: unknown,
-  label: string,
-): { value: string | undefined } | { error: string } {
-  if (value === undefined) return { value: undefined };
-  const parsed = optionalString(value);
-  if (!parsed || !/^\d{4}-\d{2}-\d{2}$/.test(parsed)) {
-    return { error: `${label} must be a YYYY-MM-DD date` };
-  }
-  return { value: parsed };
-}
-
 function optionalTimestampString(
   value: unknown,
   label: string,
@@ -1882,24 +1577,6 @@ function optionalTimestampString(
     return { error: `${label} must be a valid timestamp` };
   }
   return { value: new Date(parsed).toISOString() };
-}
-
-function optionalHttpUrl(
-  value: unknown,
-  label: string,
-): { value: string | undefined } | { error: string } {
-  if (value === undefined) return { value: undefined };
-  const parsed = optionalString(value);
-  if (!parsed) return { error: `${label} must be an absolute http(s) URL` };
-  try {
-    const url = new URL(parsed);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      return { error: `${label} must be an absolute http(s) URL` };
-    }
-    return { value: parsed };
-  } catch {
-    return { error: `${label} must be an absolute http(s) URL` };
-  }
 }
 
 function optionalJsonObject(value: unknown): { value: JsonObject | undefined } | { error: string } {
@@ -2019,47 +1696,6 @@ function discoveryDocumentToJson(document: {
     status: document.status,
     error: document.error,
     summary: isRecord(document.summary) ? document.summary : {},
-  };
-}
-
-function numberDetail(value: unknown, key: string): number | null {
-  if (!isRecord(value)) return null;
-  const detail = value[key];
-  return typeof detail === 'number' && Number.isFinite(detail) ? detail : null;
-}
-
-function qdmCqlLoadAuditDetails(input: {
-  tenantId: number;
-  orgId: number | null;
-  input: LoadQdmEventsToCqlEngineInput;
-  result: LoadQdmEventsToCqlEngineResult;
-}): Record<string, unknown> {
-  return {
-    tenantId: input.tenantId,
-    orgId: input.orgId,
-    ingestRunIdPresent: input.input.ingestRunId !== undefined,
-    qdmEventFilterCount: input.input.qdmEventIds?.length ?? 0,
-    patientIdFilterCount: input.input.patientIds?.length ?? 0,
-    patientRefFilterCount: input.input.patientRefs?.length ?? 0,
-    qdmDatatypeFilterCount: input.input.qdmDatatypes?.length ?? 0,
-    periodStart: input.input.periodStart ?? null,
-    periodEnd: input.input.periodEnd ?? null,
-    includePatientRecords: input.input.includePatientRecords !== false,
-    engineBaseUrlConfigured: input.input.engineBaseUrl !== undefined,
-    limit: input.input.limit ?? null,
-    qdmEventsSelected: input.result.qdmEventsSelected,
-    qdmEventsIncluded: input.result.qdmEventsIncluded,
-    qdmEventsProjected: input.result.qdmEventsProjected,
-    qdmEventsSkipped: input.result.qdmEventsSkipped,
-    bundleEntries: input.result.bundleEntries,
-    load: input.result.load
-      ? {
-          total: input.result.load.total,
-          created: input.result.load.created,
-          ok: input.result.load.ok,
-          failed: input.result.load.failed,
-        }
-      : null,
   };
 }
 

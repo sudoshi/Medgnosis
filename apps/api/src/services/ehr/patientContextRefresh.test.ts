@@ -156,15 +156,6 @@ const edwHydration = {
   errors: [],
 };
 
-const qdmBridge = {
-  resourcesSeen: 2,
-  resourcesNormalized: 2,
-  resourcesSkipped: 0,
-  resourcesFailed: 0,
-  eventsUpserted: 2,
-  errors: [],
-};
-
 beforeEach(() => {
   mockSql.mockReset();
 });
@@ -191,7 +182,7 @@ describe('refreshSmartPatientContext', () => {
     expect(startIngestRun).not.toHaveBeenCalled();
   });
 
-  it('uses a backend-services token to stage, hydrate, and QDM-replay patient context resources', async () => {
+  it('uses a backend-services token to stage and hydrate patient context resources', async () => {
     const loadBackendServicesConfig = vi.fn().mockResolvedValue(backendConfig);
     const requestBackendServiceToken = vi.fn().mockResolvedValue(tokenResult);
     const fhirClient = {
@@ -208,10 +199,7 @@ describe('refreshSmartPatientContext', () => {
       .mockResolvedValueOnce({ id: 101 })
       .mockResolvedValueOnce({ id: 102 });
     const hydrateStagedRunToEdw = vi.fn().mockResolvedValue(edwHydration);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
 
     const result = await refreshSmartPatientContext(
       {
@@ -249,7 +237,6 @@ describe('refreshSmartPatientContext', () => {
         remainingNextUrls: [{ resourceType: 'Encounter', nextUrl: 'https://ehr.example.test/fhir/R4/Encounter?page=2' }],
       },
       edwHydration,
-      qdmBridge,
     });
     expect(requestBackendServiceToken).toHaveBeenCalledWith({
       config: backendConfig,
@@ -276,13 +263,8 @@ describe('refreshSmartPatientContext', () => {
       resourcesReceived: 2,
       resourcesStaged: 2,
       errorCount: 0,
-      qdmBridge: {
-        enabled: true,
-        limit: 250,
-        sourceSystem: 'smart-patient-context-refresh',
-        failOnError: false,
-      },
     }));
+    expect(finishIngestRun.mock.calls[0]![0]).not.toHaveProperty('qdmBridge');
   });
 
   it('supports EDW-backed Procedure, AllergyIntolerance, and Immunization refreshes', async () => {
@@ -324,10 +306,7 @@ describe('refreshSmartPatientContext', () => {
       },
     };
     const hydrateStagedRunToEdw = vi.fn().mockResolvedValue(broadEdwHydration);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
 
     const result = await refreshSmartPatientContext(
       {
@@ -409,10 +388,7 @@ describe('refreshSmartPatientContext', () => {
       },
     };
     const hydrateStagedRunToEdw = vi.fn().mockResolvedValue(medicationEdwHydration);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
 
     const result = await refreshSmartPatientContext(
       {
@@ -479,10 +455,7 @@ describe('refreshSmartPatientContext', () => {
         Encounter: { seen: 1, hydrated: 1, skipped: 0, failed: 0 },
       },
     });
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
 
     const result = await refreshSmartPatientContext(
       {

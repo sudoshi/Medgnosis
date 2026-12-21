@@ -1,27 +1,22 @@
 // =============================================================================
 // Unit tests — Reporting artifact export service (Phase 5)
-// Mocks the DB and the persisted-MeasureReport reader; asserts each artifact
+// Mocks the DB; asserts each artifact
 // exports with the right contentType/filename, a PHI-safe audit row,
 // submissionReadiness.validated === false, and the Cat I / DEQM bound enforced.
 // =============================================================================
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockSql, mockLatestMeasureReport } = vi.hoisted(() => ({
+const { mockSql } = vi.hoisted(() => ({
   mockSql: vi.fn(),
-  mockLatestMeasureReport: vi.fn(),
 }));
 
 vi.mock('@medgnosis/db', () => ({ sql: mockSql }));
-vi.mock('./measureReportStore.js', () => ({
-  latestMeasureReport: mockLatestMeasureReport,
-}));
 
 import {
   buildMeasureExport,
   exportAuditDetails,
   isExportArtifact,
-  MeasureExportError,
   CAT1_SAMPLE_CAP,
   DEQM_SAMPLE_CAP,
   EXPORT_ARTIFACTS,
@@ -59,21 +54,6 @@ function makePatients(n: number) {
   }));
 }
 
-const PERSISTED_REPORT = {
-  measure_code: 'CMS122v12',
-  period_start: '2026-01-01',
-  period_end: '2026-12-31',
-  report_type: 'population' as const,
-  report: { resourceType: 'MeasureReport', status: 'complete', type: 'summary' },
-  measure_score: 0.68,
-  initial_population: 100,
-  denominator: 80,
-  numerator: 55,
-  denominator_exclusion: 5,
-  source: 'cql',
-  computed_at: '2026-06-20T00:00:00Z',
-};
-
 // Each export query runs in order: resolveMeasure, populationCounts, then the
 // artifact-specific sample query. This sequences mockSql resolutions per call.
 function wireSql(sequence: unknown[][]) {
@@ -87,7 +67,6 @@ function wireSql(sequence: unknown[][]) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockLatestMeasureReport.mockResolvedValue(PERSISTED_REPORT);
 });
 
 describe('isExportArtifact', () => {
@@ -202,25 +181,37 @@ describe('buildMeasureExport — DEQM (bounded subject sample)', () => {
 });
 
 describe('buildMeasureExport — FHIR MeasureReport', () => {
-  it('exports the latest persisted MeasureReport as FHIR JSON', async () => {
-    wireSql([[MEASURE_ROW]]);
+  it('exports a summary MeasureReport built from the SQL measure results', async () => {
+    wireSql([[MEASURE_ROW], [POPULATION_ROW]]);
     const result = await buildMeasureExport('measure-report', { measureCode: 'CMS122v12' });
 
     expect(result.artifact).toBe('measure-report');
     expect(result.contentType).toBe('application/fhir+json');
     expect(result.filename).toBe('measure-report-CMS122v12-2026-01-01-2026-12-31.json');
-    const parsed = JSON.parse(result.content) as { resourceType: string };
-    expect(parsed.resourceType).toBe('MeasureReport');
+    const parsed = JSON.parse(result.content) as {
+      resourceType: string;
+      type: string;
+      measure: string;
+      group: Array<{ population: Array<{ count: number }>; measureScore?: { value: number } }>;
+    };
+    expect(parsed).toMatchObject({ resourceType: 'MeasureReport', type: 'summary', measure: MEASURE_ROW.fhir_measure_url });
+    expect(parsed.group[0]!.population.map((p) => p.count)).toEqual([100, 80, 5, 55]);
+    expect(parsed.group[0]!.measureScore).toEqual({ value: 0.7333 });
+    expect(result.meta.populations).toEqual({
+      initialPopulation: 100,
+      denominator: 80,
+      numerator: 55,
+      denominatorExclusion: 5,
+    });
     expect(result.meta.bound.bounded).toBe(false);
     expect(result.submissionReadiness.validated).toBe(false);
   });
 
-  it('throws when no MeasureReport is persisted', async () => {
-    mockLatestMeasureReport.mockResolvedValueOnce(null);
-    wireSql([[MEASURE_ROW]]);
-    await expect(buildMeasureExport('measure-report', { measureCode: 'CMS122v12' })).rejects.toThrow(
-      MeasureExportError,
-    );
+  it('refuses to emit an all-zero report when the measure has no SQL results', async () => {
+    wireSql([[MEASURE_ROW], [{ initial_population: 0, denominator: 0, numerator: 0, denominator_exclusion: 0 }]]);
+    await expect(buildMeasureExport('measure-report', { measureCode: 'CMS122v12' })).rejects.toMatchObject({
+      code: 'NO_MEASURE_RESULTS',
+    });
   });
 });
 

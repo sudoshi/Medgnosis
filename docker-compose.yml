@@ -161,34 +161,6 @@ services:
     networks:
       - medgnosis
 
-  # ── cql-engine: HAPI FHIR clinical-reasoning sidecar (Measure/$evaluate-measure) ──
-  # Opt-in (profile 'cql'): `docker compose --profile cql up -d cql-engine`.
-  # Internal only (no published port) — the api reaches it at
-  # http://cql-engine:8080/fhir via the medgnosis network (CQL_ENGINE_URL).
-  # Distroless image (no shell/curl) → no container healthcheck; readiness is
-  # polled by callers (scripts/cql-engine-smoke.sh) and the cql MeasureEvaluator
-  # retries on connect. The api does NOT depend on it (MEASURE_EVALUATOR=sql default).
-  cql-engine:
-    container_name: medgnosis-cql-engine
-    image: hapiproject/hapi:latest
-    environment:
-      hapi.fhir.cr.enabled: "true"
-      # CMS measure/test bundles carry example references (e.g. Practitioner/example);
-      # relax referential integrity so dQM test decks load.
-      hapi.fhir.enforce_referential_integrity_on_write: "false"
-      hapi.fhir.allow_external_references: "true"
-      JAVA_OPTS: "-Xmx1300m -Xms512m"
-    restart: "no"
-    profiles:
-      - cql
-    deploy:
-      resources:
-        limits:
-          memory: 1800M
-          cpus: "2"
-    networks:
-      - medgnosis
-
   # Enterprise Master Patient Index — probabilistic Patient/$match for the EMPI
   # Phase 1 (see docs/EMPI-SANTEMPI-SETUP.md). Off by default; start with:
   #   docker compose --profile mpi up -d santempi

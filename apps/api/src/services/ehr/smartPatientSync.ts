@@ -12,17 +12,15 @@ import { FhirClient } from './fhirClient.js';
 import { writeFhirRequestFailureAudit } from './fhirRequestAudit.js';
 import {
   failIngestRun as failIngestRunDefault,
-  finishIngestRunWithQdmBridge as finishIngestRunWithQdmBridgeDefault,
+  finishIngestRun as finishIngestRunDefault,
   startIngestRun as startIngestRunDefault,
   type EhrIngestRun,
   type FinishEhrIngestRunInput,
-  type FinishEhrIngestRunResult,
 } from './ingestRuns.js';
 import {
   hydrateStagedRunToEdw as hydrateStagedRunToEdwDefault,
   type HydrateStagedRunToEdwResult,
 } from './edwHydration.js';
-import type { NormalizeStagedRunToQdmResult } from './qdmBridge.js';
 import {
   stableFhirResourceHash,
   stageFhirResource as stageFhirResourceDefault,
@@ -47,7 +45,7 @@ export type SmartLaunchPatientSyncStatus = 'skipped' | 'resolved' | 'imported' |
 
 type FinishSmartLaunchIngestRun = (
   input: FinishEhrIngestRunInput,
-) => Promise<FinishEhrIngestRunResult | EhrIngestRun>;
+) => Promise<EhrIngestRun>;
 
 export interface SmartLaunchPatientSyncResult {
   status: SmartLaunchPatientSyncStatus;
@@ -56,7 +54,6 @@ export interface SmartLaunchPatientSyncResult {
   localPatientId: number | null;
   contextResources?: SmartLaunchContextResourceSyncSummary;
   edwHydration?: HydrateStagedRunToEdwResult;
-  qdmBridge?: NormalizeStagedRunToQdmResult;
   reason?: string;
   ingestRunId?: string;
   stagedResourceId?: number;
@@ -145,8 +142,6 @@ const LAUNCH_CONTEXT_RESOURCE_TYPES = [
 const LAUNCH_CONTEXT_RESOURCE_PAGE_SIZE = 10;
 const LAUNCH_CONTEXT_RESOURCE_MAX_PAGES = 1;
 const LAUNCH_CONTEXT_RESOURCE_TIMEOUT_MS = 10_000;
-const SMART_LAUNCH_QDM_BRIDGE_LIMIT = 50;
-const SMART_LAUNCH_QDM_SOURCE_SYSTEM = 'smart-launch-patient-context';
 const SMART_LAUNCH_EDW_HYDRATION_LIMIT = 50;
 
 function asSqlJson(value: unknown): Parameters<typeof sql.json>[0] {
@@ -192,7 +187,6 @@ export async function syncSmartLaunchPatientContext(
         localPatientId: existingPatientId,
         contextResources: contextSync?.contextResources,
         edwHydration: contextSync?.edwHydration,
-        qdmBridge: contextSync?.qdmBridge,
         ingestRunId: contextSync?.ingestRunId,
       };
     }
@@ -260,7 +254,7 @@ export async function syncSmartLaunchPatientContext(
       resourcesStaged: contextResources.staged,
     });
 
-    const qdmBridge = await finishSmartLaunchIngestRun(deps, {
+    await finishSmartLaunchIngestRun(deps, {
       id: ingestRun.id,
       orgId,
       ehrTenantId,
@@ -284,7 +278,6 @@ export async function syncSmartLaunchPatientContext(
       localPatientId: mappedPatientId,
       contextResources,
       edwHydration: edwHydration ?? undefined,
-      qdmBridge: qdmBridge ?? undefined,
       ingestRunId: ingestRun.id,
       stagedResourceId: staged.id,
     };
@@ -328,7 +321,6 @@ export function patientSyncFromLaunchContext(launchContext: JsonObject): SmartLa
     localPatientId: optionalPositiveNumber(value['localPatientId']),
     contextResources: contextResourceSummaryFromValue(value['contextResources']) ?? undefined,
     edwHydration: edwHydrationSummaryFromValue(value['edwHydration']) ?? undefined,
-    qdmBridge: qdmBridgeSummaryFromValue(value['qdmBridge']) ?? undefined,
     reason: cleanString(value['reason']) ?? undefined,
     ingestRunId: cleanString(value['ingestRunId']) ?? undefined,
     stagedResourceId: optionalPositiveNumber(value['stagedResourceId']) ?? undefined,
@@ -394,7 +386,6 @@ async function maybeSyncExistingPatientContextResources(input: {
 }): Promise<{
   contextResources: SmartLaunchContextResourceSyncSummary;
   edwHydration?: HydrateStagedRunToEdwResult;
-  qdmBridge?: NormalizeStagedRunToQdmResult;
   ingestRunId: string;
 } | null> {
   if (!hasAnyLaunchContextResourceScope(input.input.launchContext.scopes)) {
@@ -440,7 +431,7 @@ async function maybeSyncExistingPatientContextResources(input: {
     resourcesStaged: contextResources.staged,
   });
 
-  const qdmBridge = await finishSmartLaunchIngestRun(input.deps, {
+  await finishSmartLaunchIngestRun(input.deps, {
     id: ingestRun.id,
     orgId,
     ehrTenantId: input.ehrTenantId,
@@ -458,7 +449,6 @@ async function maybeSyncExistingPatientContextResources(input: {
   return {
     contextResources,
     edwHydration: edwHydration ?? undefined,
-    qdmBridge: qdmBridge ?? undefined,
     ingestRunId: ingestRun.id,
   };
 }
@@ -486,19 +476,9 @@ async function hydrateSmartLaunchContextResources(
 async function finishSmartLaunchIngestRun(
   deps: SyncSmartLaunchPatientContextDeps,
   input: FinishEhrIngestRunInput,
-): Promise<NormalizeStagedRunToQdmResult | null> {
-  const finishIngestRun = deps.finishIngestRun ?? finishIngestRunWithQdmBridgeDefault;
-  const result = await finishIngestRun({
-    ...input,
-    qdmBridge: {
-      enabled: true,
-      limit: SMART_LAUNCH_QDM_BRIDGE_LIMIT,
-      sourceSystem: SMART_LAUNCH_QDM_SOURCE_SYSTEM,
-      failOnError: false,
-    },
-  });
-
-  return isFinishIngestRunResult(result) ? result.qdmBridge : null;
+): Promise<void> {
+  const finishIngestRun = deps.finishIngestRun ?? finishIngestRunDefault;
+  await finishIngestRun(input);
 }
 
 async function syncLaunchContextResources(input: {
@@ -618,26 +598,6 @@ function contextResourceSummaryFromValue(value: unknown): SmartLaunchContextReso
   };
 }
 
-function qdmBridgeSummaryFromValue(value: unknown): NormalizeStagedRunToQdmResult | null {
-  if (!isRecord(value)) return null;
-  return {
-    resourcesSeen: nonNegativeInteger(value['resourcesSeen']),
-    resourcesNormalized: nonNegativeInteger(value['resourcesNormalized']),
-    resourcesSkipped: nonNegativeInteger(value['resourcesSkipped']),
-    resourcesFailed: nonNegativeInteger(value['resourcesFailed']),
-    eventsUpserted: nonNegativeInteger(value['eventsUpserted']),
-    errors: recordArray(value['errors']).flatMap((item) => {
-      const stagingId = optionalPositiveNumber(item['stagingId']);
-      const resourceType = cleanString(item['resourceType']);
-      const resourceId = cleanString(item['resourceId']);
-      const message = cleanString(item['message']);
-      return stagingId !== null && resourceType && resourceId && message
-        ? [{ stagingId, resourceType, resourceId, message }]
-        : [];
-    }),
-  };
-}
-
 function edwHydrationSummaryFromValue(value: unknown): HydrateStagedRunToEdwResult | null {
   if (!isRecord(value)) return null;
   const byResourceTypeValue = value['byResourceType'];
@@ -672,12 +632,6 @@ function edwHydrationSummaryFromValue(value: unknown): HydrateStagedRunToEdwResu
         : [];
     }),
   };
-}
-
-function isFinishIngestRunResult(
-  value: FinishEhrIngestRunResult | EhrIngestRun,
-): value is FinishEhrIngestRunResult {
-  return isRecord(value) && 'run' in value && 'qdmBridge' in value;
 }
 
 function requirePatientResource(
@@ -923,7 +877,6 @@ function compactPatientSyncResult(sync: SmartLaunchPatientSyncResult): JsonObjec
   };
   if (sync.contextResources) compacted.contextResources = sync.contextResources as unknown as JsonObject;
   if (sync.edwHydration) compacted.edwHydration = sync.edwHydration as unknown as JsonObject;
-  if (sync.qdmBridge) compacted.qdmBridge = sync.qdmBridge as unknown as JsonObject;
   if (sync.reason) compacted.reason = sync.reason;
   if (sync.ingestRunId) compacted.ingestRunId = sync.ingestRunId;
   if (sync.stagedResourceId !== undefined) compacted.stagedResourceId = sync.stagedResourceId;

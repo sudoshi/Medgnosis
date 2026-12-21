@@ -46,7 +46,7 @@ export interface AdminCommandSummaryPayload {
     orgId: number | null;
   };
   truthSignals: {
-    measureEvaluator: string;
+    measureEvaluator: 'sql';
     surveillanceMode: string;
     cloudAiBaaSigned: boolean;
     localAuthEnabled: boolean;
@@ -272,7 +272,7 @@ export async function buildAdminCommandSummary(input: {
       pillar: 'clinical',
       severity: 'warning',
       title: 'VSAC measure-to-value-set version drift present',
-      detail: 'Local measure code versions differ from matched VSAC CMS versions; review before CQL promotion.',
+      detail: 'Local measure code versions differ from matched VSAC CMS versions; review before relying on the CMS specification version.',
       metric: `${terminologyDrift} measures`,
       targetPath: '/admin/clinical/terminologies',
       actionLabel: 'Inspect drift',
@@ -391,18 +391,6 @@ export async function buildAdminCommandSummary(input: {
       targetPath: '/admin/clinical/terminologies',
     },
     {
-      key: 'cql_engine',
-      name: 'HAPI CQL Clinical Reasoning',
-      kind: 'standard',
-      status: health?.cql_engine.status ?? 'disabled',
-      summary: health?.cql_engine.reachable
-        ? `Reachable · ${health.cql_engine.loaded.artifacts} artifact(s) loaded`
-        : health?.cql_engine.runtime_configured
-          ? 'Configured but unreachable'
-          : 'Optional sidecar disabled (SQL authoritative)',
-      targetPath: '/admin/clinical/measures',
-    },
-    {
       key: 'santempi',
       name: 'EMPI / SanteMPI Identity',
       kind: 'standard',
@@ -441,7 +429,6 @@ export async function buildAdminCommandSummary(input: {
   ];
 
   const surveillanceSource = (process.env['SURVEILLANCE_SOURCE'] ?? 'simulated').toLowerCase();
-  const measureEvaluator = (process.env['MEASURE_EVALUATOR'] ?? 'sql').toLowerCase();
 
   return {
     environment: config.nodeEnv,
@@ -451,7 +438,7 @@ export async function buildAdminCommandSummary(input: {
       orgId: input.orgId,
     },
     truthSignals: {
-      measureEvaluator,
+      measureEvaluator: 'sql',
       surveillanceMode: surveillanceSource,
       cloudAiBaaSigned: config.anthropicBaaSigned,
       localAuthEnabled: config.localAuthEnabled,

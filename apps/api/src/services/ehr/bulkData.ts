@@ -14,7 +14,7 @@ import {
 } from './backendServices.js';
 import {
   failIngestRun as failIngestRunDefault,
-  finishIngestRunWithQdmBridge as finishIngestRunWithQdmBridgeDefault,
+  finishIngestRun as finishIngestRunDefault,
   startIngestRun as startIngestRunDefault,
   type EhrIngestRun,
 } from './ingestRuns.js';
@@ -27,7 +27,6 @@ import {
   stageFhirResource as stageFhirResourceDefault,
 } from './resourceStaging.js';
 import type { EhrTenantRef, FetchLike, FhirAccessTokenRef, FhirResource } from './types.js';
-import type { NormalizeStagedRunToQdmResult } from './qdmBridge.js';
 import { getVendorAdapter } from './vendorAdapters/index.js';
 
 export type BulkExportLevel = 'system' | 'group' | 'patient';
@@ -115,7 +114,7 @@ export interface ImportBulkExportJobInput {
   resumeFailedOnly?: boolean;
   stageFhirResource?: typeof stageFhirResourceDefault;
   startIngestRun?: typeof startIngestRunDefault;
-  finishIngestRun?: typeof finishIngestRunWithQdmBridgeDefault;
+  finishIngestRun?: typeof finishIngestRunDefault;
   failIngestRun?: typeof failIngestRunDefault;
   drainStagedRunToEdw?: typeof drainStagedRunToEdwDefault;
   softDeleteByCrosswalk?: typeof softDeleteByCrosswalkDefault;
@@ -188,7 +187,6 @@ export interface ImportBulkExportJobResult {
   resourcesStaged: number;
   resourcesFailed: number;
   edwHydration: HydrateStagedRunToEdwResult | null;
-  qdmBridge: NormalizeStagedRunToQdmResult | null;
 }
 
 export interface ImportCompletedBulkExportJobResult extends ImportBulkExportJobResult {
@@ -217,8 +215,6 @@ export interface EhrBulkImportFile {
   updatedAt: string;
 }
 
-export type EhrBulkQdmReplayStatus = 'not_ready' | 'ready' | 'replayed' | 'failed';
-
 export interface EhrBulkImportSummary {
   totalFiles: number;
   completedFiles: number;
@@ -230,17 +226,11 @@ export interface EhrBulkImportSummary {
   resourcesStaged: number;
   errorCount: number;
   canResumeFailedFiles: boolean;
-  canReplayQdm: boolean;
   ingestRunId: string | null;
   ingestStatus: string | null;
   ingestFinishedAt: string | null;
   edwResourcesHydrated: number | null;
   edwResourcesFailed: number | null;
-  qdmReplayStatus: EhrBulkQdmReplayStatus;
-  qdmResourcesNormalized: number | null;
-  qdmResourcesFailed: number | null;
-  qdmEventsUpserted: number | null;
-  qdmLastReplayedAt: string | null;
   recommendedAction: string;
 }
 
@@ -446,23 +436,9 @@ function buildBulkImportSummary(
   const resourcesStaged = files.reduce((sum, file) => sum + file.resourcesStaged, 0);
   const errorCount = files.reduce((sum, file) => sum + file.errorCount, 0);
   const metadata = ingestRun?.metadata ?? {};
-  const qdmBridge = metadataRecord(metadata, 'qdmBridge');
-  const qdmReplay = metadataRecord(metadata, 'qdmReplay');
   const bulkImport = metadataRecord(metadata, 'bulkImport');
   const edwHydration = metadataRecord(bulkImport, 'edwHydration');
-  const qdmResourcesFailed = metadataNumber(qdmBridge, 'resourcesFailed');
-  const qdmResourcesNormalized = metadataNumber(qdmBridge, 'resourcesNormalized');
-  const qdmEventsUpserted = metadataNumber(qdmBridge, 'eventsUpserted');
-  const qdmLastReplayedAt = metadataString(qdmReplay, 'replayedAt');
-  const qdmReplayStatus = qdmStatus({
-    ingestRun,
-    resourcesStaged,
-    qdmResourcesNormalized,
-    qdmResourcesFailed,
-    qdmLastReplayedAt,
-  });
   const canResumeFailedFiles = job.status === 'completed' && failedFiles > 0;
-  const canReplayQdm = Boolean(job.ingestRunId && ingestRun && resourcesStaged > 0);
   return {
     totalFiles,
     completedFiles,
@@ -474,40 +450,18 @@ function buildBulkImportSummary(
     resourcesStaged,
     errorCount,
     canResumeFailedFiles,
-    canReplayQdm,
     ingestRunId: job.ingestRunId,
     ingestStatus: ingestRun?.status ?? null,
     ingestFinishedAt: ingestRun?.finished_at ?? null,
     edwResourcesHydrated: metadataNumber(edwHydration, 'resourcesHydrated') ?? mapNullableDbNumber(ingestRun?.resources_updated ?? null),
     edwResourcesFailed: metadataNumber(edwHydration, 'resourcesFailed'),
-    qdmReplayStatus,
-    qdmResourcesNormalized,
-    qdmResourcesFailed,
-    qdmEventsUpserted,
-    qdmLastReplayedAt,
     recommendedAction: bulkSummaryAction({
       job,
       failedFiles,
       activeFiles,
       errorCount,
-      resourcesStaged,
-      canReplayQdm,
-      qdmReplayStatus,
     }),
   };
-}
-
-function qdmStatus(input: {
-  ingestRun: BulkIngestRunSummaryRow | undefined;
-  resourcesStaged: number;
-  qdmResourcesNormalized: number | null;
-  qdmResourcesFailed: number | null;
-  qdmLastReplayedAt: string | null;
-}): EhrBulkQdmReplayStatus {
-  if (!input.ingestRun || input.resourcesStaged === 0) return 'not_ready';
-  if ((input.qdmResourcesFailed ?? 0) > 0) return 'failed';
-  if (input.qdmLastReplayedAt || (input.qdmResourcesNormalized ?? 0) > 0) return 'replayed';
-  return 'ready';
 }
 
 function bulkSummaryAction(input: {
@@ -515,29 +469,17 @@ function bulkSummaryAction(input: {
   failedFiles: number;
   activeFiles: number;
   errorCount: number;
-  resourcesStaged: number;
-  canReplayQdm: boolean;
-  qdmReplayStatus: EhrBulkQdmReplayStatus;
 }): string {
   if (input.failedFiles > 0 || input.errorCount > 0) {
     return 'Resume failed files after checking the import error summary.';
   }
   if (input.job.status === 'accepted' || input.job.status === 'in_progress' || input.activeFiles > 0) {
-    return 'Monitor polling and worker progress before replaying import outputs.';
-  }
-  if (input.canReplayQdm && input.qdmReplayStatus === 'ready') {
-    return 'Replay QDM normalization for the linked ingest run.';
-  }
-  if (input.qdmReplayStatus === 'failed') {
-    return 'Review QDM replay errors, then rerun QDM normalization.';
-  }
-  if (input.resourcesStaged > 0 && input.qdmReplayStatus === 'replayed') {
-    return 'Bulk import and QDM replay have completed; review downstream measure evidence if needed.';
+    return 'Monitor polling and worker progress until the import finishes.';
   }
   if (input.job.status === 'failed') {
     return 'Check Bulk job error metadata and enqueue a fresh export when the vendor issue is resolved.';
   }
-  return 'No replay action is currently required.';
+  return 'No operator action is currently required.';
 }
 
 function metadataRecord(value: unknown, key: string): JsonObject | null {
@@ -550,12 +492,6 @@ function metadataNumber(value: unknown, key: string): number | null {
   if (!isRecord(value)) return null;
   const nested = value[key];
   return typeof nested === 'number' && Number.isFinite(nested) ? nested : null;
-}
-
-function metadataString(value: unknown, key: string): string | null {
-  if (!isRecord(value)) return null;
-  const nested = value[key];
-  return typeof nested === 'string' && nested.trim().length > 0 ? nested : null;
 }
 
 export async function kickoffBulkExport(input: KickoffBulkExportInput): Promise<EhrBulkJob> {
@@ -1053,7 +989,7 @@ export async function importBulkExportJob(
   }
 
   const startIngestRun = input.startIngestRun ?? startIngestRunDefault;
-  const finishIngestRun = input.finishIngestRun ?? finishIngestRunWithQdmBridgeDefault;
+  const finishIngestRun = input.finishIngestRun ?? finishIngestRunDefault;
   const failIngestRun = input.failIngestRun ?? failIngestRunDefault;
   const drainStagedRunToEdw = input.drainStagedRunToEdw ?? drainStagedRunToEdwDefault;
   const stageFhirResource = input.stageFhirResource ?? stageFhirResourceDefault;
@@ -1153,7 +1089,6 @@ export async function importBulkExportJob(
       resourcesStaged,
       resourcesFailed,
       edwHydration,
-      qdmBridge: null,
     };
   }
 
@@ -1166,23 +1101,16 @@ export async function importBulkExportJob(
     resourcesUpdated: edwHydration?.resourcesHydrated ?? 0,
     errorCount,
     metadata,
-    qdmBridge: {
-      enabled: true,
-      limit: Math.max(resourcesStaged, 1),
-      sourceSystem: 'ehr-bulk-data',
-      failOnError: false,
-    },
   });
 
   return {
     job: linkedJob,
-    ingestRun: finished.run,
+    ingestRun: finished,
     files,
     resourcesRead,
     resourcesStaged,
     resourcesFailed,
     edwHydration,
-    qdmBridge: finished.qdmBridge,
   };
 }
 

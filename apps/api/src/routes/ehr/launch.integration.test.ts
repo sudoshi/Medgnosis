@@ -180,14 +180,6 @@ const patientSync = {
   localPatientId: 123,
   ingestRunId: ingestRunRow.id,
   stagedResourceId: 99,
-  qdmBridge: {
-    resourcesSeen: 1,
-    resourcesNormalized: 1,
-    resourcesSkipped: 0,
-    resourcesFailed: 0,
-    eventsUpserted: 1,
-    errors: [],
-  },
 };
 
 const enrichedLaunchContext = {
@@ -270,12 +262,6 @@ describe('EHR SMART launch route integration', () => {
       .mockResolvedValueOnce([]) // linkLegacyPatient INSERT patient_link
       // --- end identity resolution ---
       .mockResolvedValueOnce([{ patient_id: 123, local_id: 123 }])
-      .mockResolvedValueOnce([stagedPatientRow])
-      .mockResolvedValueOnce([{ patient_id: 123 }])
-      .mockResolvedValueOnce([{ id: 77 }])
-      .mockResolvedValueOnce([{ qdm_event_id: 88 }])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{
         ...ingestRunRow,
         status: 'succeeded',

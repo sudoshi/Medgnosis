@@ -368,40 +368,7 @@ export function deriveSystemAlertIssues(health: SystemHealth): SystemAlertIssue[
     });
   }
 
-  // 3. CQL engine unavailable — runtime configured but not reachable/ready.
-  const cql = health.observability.cql_engine;
-  if (cql.runtime_configured && !cql.available) {
-    issues.push({
-      code: 'cql_engine_unavailable',
-      severity: 'critical',
-      component: 'cql_engine',
-      summary: 'CQL engine runtime is configured but unavailable',
-      recommendedAction: 'Verify the CQL_ENGINE_URL sidecar is reachable and healthy.',
-      metrics: {
-        status: cql.status,
-        runtimeConfigured: cql.runtime_configured,
-        available: cql.available,
-      },
-    });
-  }
-
-  // 4. QDM/CQL bridge blocking issues — measure execution assets degraded.
-  if (health.observability.qdm_bridge.status === 'degraded'
-    || health.observability.qdm_bridge.blocking_issues > 0) {
-    issues.push({
-      code: 'qdm_bridge_blocked',
-      severity: 'warning',
-      component: 'qdm_bridge',
-      summary: `QDM/CQL bridge has ${health.observability.qdm_bridge.blocking_issues} blocking artifact issue(s)`,
-      recommendedAction: 'Restore the missing CQL/QDM smoke artifacts and re-run the bridge smoke checks.',
-      metrics: {
-        status: health.observability.qdm_bridge.status,
-        blockingIssues: health.observability.qdm_bridge.blocking_issues,
-      },
-    });
-  }
-
-  // 5. Overall health degraded/blocked — catch-all so a regressed core service
+  // 3. Overall health degraded/blocked — catch-all so a regressed core service
   //    (database/redis/auth/migrations) still raises an alert.
   if (overall === 'blocked' || overall === 'degraded' || overall === 'error') {
     issues.push({

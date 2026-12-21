@@ -5,10 +5,10 @@
 //   - QRDA Category III (aggregate CDA)
 //   - QPP / MIPS JSON   (CMS QPP Submissions performance-data shape)
 //   - DEQM Gaps-in-Care Bundle (Da Vinci DEQM, BOUNDED sample collection)
-//   - FHIR MeasureReport (latest persisted aggregate report)
+//   - FHIR MeasureReport (summary report built from the SQL measure results)
 //
 // This module ONLY orchestrates the existing artifact generators (qrdaCat1,
-// qrdaCat3, qppJson, deqm/careGaps, measureReportStore) over data already in
+// qrdaCat3, qppJson, deqm/careGaps, fhir/summaryMeasureReport) over data already in
 // the star/EDW schemas. It does NOT reimplement serialization.
 //
 // SUBMISSION READINESS: every artifact is returned with an explicit
@@ -28,7 +28,7 @@ import { buildQrdaCat1, type QrdaCat1MeasureResult, type QrdaCat1Patient } from 
 import { buildQrdaCat3, type MeasurePopulationCounts } from './qrda/qrdaCat3.js';
 import { buildQppSubmission } from './qrda/qppJson.js';
 import { buildGapsInCareBundle, type CareGapInput, type GapStatus } from './deqm/careGaps.js';
-import { latestMeasureReport } from './measureReportStore.js';
+import { buildSummaryMeasureReport, type SummaryMeasureReport } from './fhir/summaryMeasureReport.js';
 
 /** Artifact kinds exposed by the export endpoints. */
 export const EXPORT_ARTIFACTS = ['qrda-cat1', 'qrda-cat3', 'qpp', 'deqm', 'measure-report'] as const;
@@ -168,24 +168,12 @@ async function resolveMeasure(measureCode: string): Promise<MeasureRow> {
 }
 
 /**
- * Resolve the reporting period: explicit request > artifact binding > the
- * calendar year inferred from any latest persisted MeasureReport > current year.
+ * Resolve the reporting period: explicit request > artifact binding > current
+ * calendar year.
  */
-function resolvePeriod(
-  measure: MeasureRow,
-  requested: Partial<ExportPeriod> | undefined,
-  reportPeriod: ExportPeriod | null,
-): ExportPeriod {
-  const start =
-    requested?.start ??
-    measure.binding_period_start ??
-    reportPeriod?.start ??
-    `${new Date().getUTCFullYear()}-01-01`;
-  const end =
-    requested?.end ??
-    measure.binding_period_end ??
-    reportPeriod?.end ??
-    `${new Date().getUTCFullYear()}-12-31`;
+function resolvePeriod(measure: MeasureRow, requested: Partial<ExportPeriod> | undefined): ExportPeriod {
+  const start = requested?.start ?? measure.binding_period_start ?? `${new Date().getUTCFullYear()}-01-01`;
+  const end = requested?.end ?? measure.binding_period_end ?? `${new Date().getUTCFullYear()}-12-31`;
   return { start, end };
 }
 
@@ -196,14 +184,10 @@ function reportingYear(period: ExportPeriod): number {
 
 /**
  * Aggregate population counts for a measure from the authoritative measure-result
- * rows (mirrors GET /measures/:id population analysis: the authoritative source
- * is governed per measure via measure_promotion_config). Falls back to the
- * latest persisted MeasureReport populations when no star rows exist.
+ * rows (mirrors GET /measures/:id population analysis; the SQL bundle is the sole
+ * measure evaluator). Zero counts when the measure has no results yet.
  */
-async function populationCounts(
-  measure: MeasureRow,
-  reportPopulations: PopulationCounts | null,
-): Promise<PopulationCounts> {
+async function populationCounts(measure: MeasureRow): Promise<PopulationCounts> {
   const rows = await sql<
     { initial_population: number; denominator: number; numerator: number; denominator_exclusion: number }[]
   >`
@@ -214,9 +198,8 @@ async function populationCounts(
       COUNT(*) FILTER (WHERE fmr.exclusion_flag = TRUE)::int AS denominator_exclusion
     FROM phm_star.fact_measure_result fmr
     JOIN phm_star.dim_measure dm ON dm.measure_key = fmr.measure_key
-    LEFT JOIN phm_edw.measure_promotion_config mpc ON mpc.measure_code = dm.measure_code
     WHERE dm.measure_key = ${measure.measure_key}
-      AND fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')
+      AND fmr.source = 'sql_bundle'
       AND fmr.evaluation_scope = 'full_population'
       AND fmr.reconciliation_status = 'authoritative'
   `;
@@ -229,7 +212,7 @@ async function populationCounts(
       denominatorExclusion: row.denominator_exclusion,
     };
   }
-  return reportPopulations ?? ZERO_COUNTS;
+  return ZERO_COUNTS;
 }
 
 interface Cat1PatientRow {
@@ -261,9 +244,8 @@ async function patientSample(measure: MeasureRow, cap: number): Promise<Cat1Pati
     FROM phm_star.fact_measure_result fmr
     JOIN phm_star.dim_measure dm ON dm.measure_key = fmr.measure_key
     JOIN phm_star.dim_patient dp ON dp.patient_key = fmr.patient_key
-    LEFT JOIN phm_edw.measure_promotion_config mpc ON mpc.measure_code = dm.measure_code
     WHERE dm.measure_key = ${measure.measure_key}
-      AND fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')
+      AND fmr.source = 'sql_bundle'
       AND fmr.evaluation_scope = 'full_population'
       AND fmr.reconciliation_status = 'authoritative'
     ORDER BY dp.patient_id ASC
@@ -288,20 +270,8 @@ function clampSample(requested: number | undefined, cap: number): number {
 
 async function exportQrdaCat1(req: ExportRequest): Promise<ArtifactExport> {
   const measure = await resolveMeasure(req.measureCode);
-  const report = await latestMeasureReport(measure.measure_code);
-  const reportPeriod = report ? { start: report.period_start, end: report.period_end } : null;
-  const period = resolvePeriod(measure, req.period, reportPeriod);
-  const populations = await populationCounts(
-    measure,
-    report
-      ? {
-          initialPopulation: report.initial_population,
-          denominator: report.denominator,
-          numerator: report.numerator,
-          denominatorExclusion: report.denominator_exclusion,
-        }
-      : null,
-  );
+  const period = resolvePeriod(measure, req.period);
+  const populations = await populationCounts(measure);
 
   const cap = clampSample(req.sampleLimit, CAT1_SAMPLE_CAP);
   const sample = await patientSample(measure, cap);
@@ -364,20 +334,8 @@ async function exportQrdaCat1(req: ExportRequest): Promise<ArtifactExport> {
 
 async function exportQrdaCat3(req: ExportRequest): Promise<ArtifactExport> {
   const measure = await resolveMeasure(req.measureCode);
-  const report = await latestMeasureReport(measure.measure_code);
-  const reportPeriod = report ? { start: report.period_start, end: report.period_end } : null;
-  const period = resolvePeriod(measure, req.period, reportPeriod);
-  const populations = await populationCounts(
-    measure,
-    report
-      ? {
-          initialPopulation: report.initial_population,
-          denominator: report.denominator,
-          numerator: report.numerator,
-          denominatorExclusion: report.denominator_exclusion,
-        }
-      : null,
-  );
+  const period = resolvePeriod(measure, req.period);
+  const populations = await populationCounts(measure);
 
   const counts: MeasurePopulationCounts = {
     eCqmId: measure.ecqm_version ?? measure.measure_code,
@@ -413,20 +371,8 @@ async function exportQrdaCat3(req: ExportRequest): Promise<ArtifactExport> {
 
 async function exportQpp(req: ExportRequest): Promise<ArtifactExport> {
   const measure = await resolveMeasure(req.measureCode);
-  const report = await latestMeasureReport(measure.measure_code);
-  const reportPeriod = report ? { start: report.period_start, end: report.period_end } : null;
-  const period = resolvePeriod(measure, req.period, reportPeriod);
-  const populations = await populationCounts(
-    measure,
-    report
-      ? {
-          initialPopulation: report.initial_population,
-          denominator: report.denominator,
-          numerator: report.numerator,
-          denominatorExclusion: report.denominator_exclusion,
-        }
-      : null,
-  );
+  const period = resolvePeriod(measure, req.period);
+  const populations = await populationCounts(measure);
 
   const counts: MeasurePopulationCounts = {
     eCqmId: measure.ecqm_version ?? measure.measure_code,
@@ -471,20 +417,8 @@ interface DeqmGapRow {
 
 async function exportDeqm(req: ExportRequest): Promise<ArtifactExport> {
   const measure = await resolveMeasure(req.measureCode);
-  const report = await latestMeasureReport(measure.measure_code);
-  const reportPeriod = report ? { start: report.period_start, end: report.period_end } : null;
-  const period = resolvePeriod(measure, req.period, reportPeriod);
-  const populations = await populationCounts(
-    measure,
-    report
-      ? {
-          initialPopulation: report.initial_population,
-          denominator: report.denominator,
-          numerator: report.numerator,
-          denominatorExclusion: report.denominator_exclusion,
-        }
-      : null,
-  );
+  const period = resolvePeriod(measure, req.period);
+  const populations = await populationCounts(measure);
 
   const cap = clampSample(req.sampleLimit, DEQM_SAMPLE_CAP);
   // Bounded set of patients with a care gap for this measure (gaps-in-care is
@@ -552,38 +486,59 @@ async function exportDeqm(req: ExportRequest): Promise<ArtifactExport> {
   };
 }
 
-async function exportMeasureReport(req: ExportRequest): Promise<ArtifactExport> {
-  const measure = await resolveMeasure(req.measureCode);
-  const report = await latestMeasureReport(measure.measure_code);
-  if (!report) {
+export interface SqlMeasureReportResult {
+  measureCode: string;
+  period: ExportPeriod;
+  populations: PopulationCounts;
+  report: SummaryMeasureReport;
+}
+
+/**
+ * Build the FHIR summary MeasureReport for a measure from the SQL evaluator's
+ * authoritative results. Throws NO_MEASURE_RESULTS when the measure has none,
+ * so callers never emit an all-zero report as if it were a real evaluation.
+ */
+export async function buildSqlMeasureReport(
+  measureCode: string,
+  requested?: Partial<ExportPeriod>,
+): Promise<SqlMeasureReportResult> {
+  const measure = await resolveMeasure(measureCode);
+  const period = resolvePeriod(measure, requested);
+  const populations = await populationCounts(measure);
+  if (populations.initialPopulation === 0) {
     throw new MeasureExportError(
-      'NO_MEASURE_REPORT',
-      `No persisted MeasureReport for measure ${measure.measure_code}`,
+      'NO_MEASURE_RESULTS',
+      `No SQL measure results for measure ${measure.measure_code}`,
     );
   }
-  const period: ExportPeriod = { start: report.period_start, end: report.period_end };
-  const populations: PopulationCounts = {
-    initialPopulation: report.initial_population,
-    denominator: report.denominator,
-    numerator: report.numerator,
-    denominatorExclusion: report.denominator_exclusion,
-  };
-  const content = `${JSON.stringify(report.report, null, 2)}\n`;
+  const report = buildSummaryMeasureReport({
+    measureCode: measure.measure_code,
+    measureUrl: measure.fhir_measure_url,
+    period,
+    populations,
+    generatedAt: new Date().toISOString(),
+  });
+  return { measureCode: measure.measure_code, period, populations, report };
+}
+
+async function exportMeasureReport(req: ExportRequest): Promise<ArtifactExport> {
+  const { measureCode, period, populations, report } = await buildSqlMeasureReport(req.measureCode, req.period);
+  const content = `${JSON.stringify(report, null, 2)}\n`;
 
   return {
     artifact: 'measure-report',
-    filename: `measure-report-${slug(measure.measure_code)}-${period.start}-${period.end}.json`,
+    filename: `measure-report-${slug(measureCode)}-${period.start}-${period.end}.json`,
     contentType: 'application/fhir+json',
     content,
     submissionReadiness: {
       validated: false,
       validator: 'HL7 FHIR validator (FHIR Quality Measure / MeasureReport profiles)',
       reason:
-        'Latest persisted FHIR MeasureReport, not validated against the MeasureReport ' +
-        'profiles. Not submission-ready until external validation passes.',
+        'FHIR summary MeasureReport from the SQL measure results, not validated against the ' +
+        'MeasureReport profiles. Not submission-ready until external validation passes.',
     },
     meta: {
-      measureCode: measure.measure_code,
+      measureCode,
       period,
       bound: { bounded: false },
       populations,

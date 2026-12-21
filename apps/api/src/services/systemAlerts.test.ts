@@ -122,39 +122,6 @@ describe('deriveSystemAlertIssues', () => {
     expect(missed).toMatchObject({ severity: 'warning' });
   });
 
-  it('raises a critical cql-engine-unavailable alert only when configured but unavailable', () => {
-    const configuredDown = healthFixture({
-      observability: {
-        ...healthFixture().observability,
-        cql_engine: { status: 'degraded', runtime_configured: true, available: false },
-      },
-    });
-    expect(
-      deriveSystemAlertIssues(configuredDown).some((issue) => issue.code === 'cql_engine_unavailable'),
-    ).toBe(true);
-
-    const unconfigured = healthFixture({
-      observability: {
-        ...healthFixture().observability,
-        cql_engine: { status: 'disabled', runtime_configured: false, available: false },
-      },
-    });
-    expect(
-      deriveSystemAlertIssues(unconfigured).some((issue) => issue.code === 'cql_engine_unavailable'),
-    ).toBe(false);
-  });
-
-  it('raises a qdm-bridge-blocked warning when bridge artifacts are missing', () => {
-    const health = healthFixture({
-      observability: {
-        ...healthFixture().observability,
-        qdm_bridge: { status: 'degraded', blocking_issues: 2 },
-      },
-    });
-    const blocked = deriveSystemAlertIssues(health).find((issue) => issue.code === 'qdm_bridge_blocked');
-    expect(blocked).toMatchObject({ severity: 'warning', component: 'qdm_bridge' });
-  });
-
   it('raises a health-degraded catch-all when a core service regresses', () => {
     const health = healthFixture({ database: { status: 'error', error: 'connection refused' } });
     const degraded = deriveSystemAlertIssues(health).find((issue) => issue.code === 'health_degraded');
@@ -394,8 +361,6 @@ function healthFixture(overrides: Partial<SystemHealth> = {}): SystemHealth {
       scheduler: { last_run_at: '2026-06-26T02:00:00.000Z', last_success_at: '2026-06-26T02:00:00.000Z', missed: false, hours_since_last_run: 6 },
       ehr_launch: { started_24h: 4, succeeded_24h: 4, failed_24h: 0, denied_24h: 0, success_rate_24h: 1 },
       bulk_import: { completed_24h: 4, failed_24h: 0, active: 0, failure_rate_24h: 0 },
-      cql_engine: { status: 'ok', runtime_configured: true, available: true },
-      qdm_bridge: { status: 'ok', blocking_issues: 0 },
     },
     ehr_tenants: {
       status: 'disabled',

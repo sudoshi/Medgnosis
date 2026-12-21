@@ -85,15 +85,6 @@ const ingestRun = {
   updatedAt: '2026-06-19T12:01:00Z',
 } satisfies EhrIngestRun;
 
-const qdmBridgeResult = {
-  resourcesSeen: 1,
-  resourcesNormalized: 1,
-  resourcesSkipped: 0,
-  resourcesFailed: 0,
-  eventsUpserted: 1,
-  errors: [],
-};
-
 const edwHydrationResult = {
   resourcesSeen: 1,
   resourcesHydrated: 1,
@@ -183,21 +174,12 @@ describe('syncSmartLaunchPatientContext', () => {
       status: 'final',
       code: { text: 'Blood pressure' },
     };
-    const existingQdmBridgeResult = {
-      ...qdmBridgeResult,
-      resourcesSeen: 1,
-      resourcesNormalized: 1,
-      eventsUpserted: 1,
-    };
     const fhirClient = {
       readResource: vi.fn(),
       search: vi.fn().mockResolvedValue({ resources: [observation], audit: {} }),
     };
     const startIngestRun = vi.fn().mockResolvedValue(ingestRun);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge: existingQdmBridgeResult,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
     const stageFhirResource = vi.fn().mockResolvedValue({ id: 101 });
     const hydrateStagedRunToEdw = vi.fn().mockResolvedValue(edwHydrationResult);
     mockSql.mockResolvedValueOnce([{ patient_id: 123 }]);
@@ -222,7 +204,6 @@ describe('syncSmartLaunchPatientContext', () => {
         errors: [],
       },
       edwHydration: edwHydrationResult,
-      qdmBridge: existingQdmBridgeResult,
       ingestRunId: ingestRun.id,
     });
     expect(fhirClient.readResource).not.toHaveBeenCalled();
@@ -252,12 +233,6 @@ describe('syncSmartLaunchPatientContext', () => {
       resourcesStaged: 1,
       resourcesUpdated: 0,
       errorCount: 0,
-      qdmBridge: {
-        enabled: true,
-        limit: 50,
-        sourceSystem: 'smart-launch-patient-context',
-        failOnError: false,
-      },
       metadata: expect.objectContaining({
         edwHydration: edwHydrationResult,
         contextResources: expect.objectContaining({ received: 1, staged: 1 }),
@@ -271,10 +246,7 @@ describe('syncSmartLaunchPatientContext', () => {
       search: vi.fn(),
     };
     const startIngestRun = vi.fn().mockResolvedValue(ingestRun);
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge: qdmBridgeResult,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
     const failIngestRun = vi.fn();
     const stageFhirResource = vi.fn().mockResolvedValue({ id: 99 });
     // Legacy patient reconciliation is delegated to the identity resolver
@@ -303,7 +275,6 @@ describe('syncSmartLaunchPatientContext', () => {
       localPatientId: 456,
       ingestRunId: ingestRun.id,
       stagedResourceId: 99,
-      qdmBridge: qdmBridgeResult,
     });
     expect(fhirClient.readResource).toHaveBeenCalledWith(
       tenant,
@@ -329,12 +300,6 @@ describe('syncSmartLaunchPatientContext', () => {
       resourcesStaged: 1,
       resourcesUpdated: 1,
       errorCount: 0,
-      qdmBridge: {
-        enabled: true,
-        limit: 50,
-        sourceSystem: 'smart-launch-patient-context',
-        failOnError: false,
-      },
     }));
     expect(failIngestRun).not.toHaveBeenCalled();
     expect(fhirClient.search).not.toHaveBeenCalled();
@@ -421,16 +386,7 @@ describe('syncSmartLaunchPatientContext', () => {
         .mockResolvedValueOnce({ resources: [medicationRequest], audit: {} }),
     };
     const startIngestRun = vi.fn().mockResolvedValue(ingestRun);
-    const contextQdmBridgeResult = {
-      ...qdmBridgeResult,
-      resourcesSeen: 3,
-      resourcesNormalized: 3,
-      eventsUpserted: 3,
-    };
-    const finishIngestRun = vi.fn().mockResolvedValue({
-      run: { ...ingestRun, status: 'succeeded' },
-      qdmBridge: contextQdmBridgeResult,
-    });
+    const finishIngestRun = vi.fn().mockResolvedValue({ ...ingestRun, status: 'succeeded' });
     const failIngestRun = vi.fn();
     const stageFhirResource = vi.fn().mockResolvedValue({ id: 99 });
     const contextEdwHydrationResult = {
@@ -481,7 +437,6 @@ describe('syncSmartLaunchPatientContext', () => {
         errors: [{ resourceType: 'Condition', message: 'Condition search denied' }],
       },
       edwHydration: contextEdwHydrationResult,
-      qdmBridge: contextQdmBridgeResult,
     });
     expect(fhirClient.search).toHaveBeenCalledTimes(4);
     expect(fhirClient.search).toHaveBeenCalledWith(
@@ -515,12 +470,6 @@ describe('syncSmartLaunchPatientContext', () => {
       resourcesReceived: 3,
       resourcesStaged: 3,
       errorCount: 1,
-      qdmBridge: {
-        enabled: true,
-        limit: 50,
-        sourceSystem: 'smart-launch-patient-context',
-        failOnError: false,
-      },
       metadata: expect.objectContaining({
         edwHydration: contextEdwHydrationResult,
         contextResources: expect.objectContaining({
@@ -552,10 +501,6 @@ describe('SMART patient sync launch context helpers', () => {
           ...edwHydrationResult,
           errors: [{ stagingId: 100, resourceType: 'Observation', resourceId: 'obs-2', message: 'missing patient' }],
         },
-        qdmBridge: {
-          ...qdmBridgeResult,
-          errors: [{ stagingId: 99, resourceType: 'Observation', resourceId: 'obs-1', message: 'bad code' }],
-        },
       },
     );
 
@@ -572,13 +517,6 @@ describe('SMART patient sync launch context helpers', () => {
         },
         errors: [{ stagingId: 100, resourceType: 'Observation', resourceId: 'obs-2', message: 'missing patient' }],
       },
-      qdmBridge: {
-        resourcesSeen: 1,
-        resourcesNormalized: 1,
-        resourcesFailed: 0,
-        eventsUpserted: 1,
-        errors: [{ stagingId: 99, resourceType: 'Observation', resourceId: 'obs-1', message: 'bad code' }],
-      },
     });
     expect(context).toMatchObject({
       localPatientId: 456,
@@ -586,10 +524,6 @@ describe('SMART patient sync launch context helpers', () => {
         status: 'imported',
         patientResourceId: 'pat-1',
         localPatientId: 456,
-        qdmBridge: expect.objectContaining({
-          resourcesSeen: 1,
-          eventsUpserted: 1,
-        }),
         edwHydration: expect.objectContaining({
           resourcesSeen: 1,
           rowsInserted: 1,

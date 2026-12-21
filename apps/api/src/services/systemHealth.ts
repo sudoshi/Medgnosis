@@ -18,8 +18,6 @@ import {
   type AuthProviderHealth,
 } from './auth/providerHealth.js';
 import { getEhrSyncAlertingStatus, type EhrSyncAlertingStatus } from './ehr/syncAlerts.js';
-import { fetchEngineCapability } from './fhir/cqlEngineClient.js';
-import { getCqlLoadRunState } from './cqlEngineLoader.js';
 import { fetchAetherisHealth, type AetherisSidecarHealth } from './aetherisClient.js';
 
 export type HealthStatus = 'ok' | 'degraded' | 'blocked' | 'error' | 'disabled';
@@ -34,47 +32,12 @@ export interface SystemHealth {
   scheduler: SchedulerHealth;
   migrations: MigrationHealth;
   observability: SystemObservability;
-  cql_engine: CqlEngineHealth;
   aetheris_engine?: AetherisSidecarHealth;
   ehr_tenants: EhrTenantReadiness;
   ehr_bulk: EhrBulkReadiness;
   ehr_sync_alerts: EhrSyncAlertingStatus;
   standards: StandardsReadiness;
   duration_ms: number;
-}
-
-/**
- * Operational readiness of the CQL clinical-reasoning sidecar plus evidence of
- * what has been loaded into it. Statuses:
- *   - disabled: CQL_ENGINE_URL is not configured (optional sidecar absent).
- *   - blocked:  configured but unreachable (/metadata probe failed) — CQL
- *               evaluation/loading cannot run.
- *   - degraded: reachable but no successful artifact load is recorded, or the
- *               last load failed — the engine has nothing to evaluate against.
- *   - ok:       reachable AND a successful load with bundle entries is recorded.
- * PHI-safe: only version, counts, and timestamps.
- */
-export interface CqlEngineHealth {
-  status: HealthStatus;
-  runtime_configured: boolean;
-  reachable: boolean;
-  version: string | null;
-  fhir_version: string | null;
-  url: string;
-  loaded: {
-    /** Distinct measure artifacts with an executable engine binding. */
-    artifacts: number;
-    /** Distinct patients represented by persisted CQL MeasureReport evidence. */
-    patients: number;
-    last_run_at: string | null;
-    last_success_at: string | null;
-    last_status: string | null;
-    last_engine_version: string | null;
-    last_bundle_entries: number | null;
-    last_loaded_resources: number | null;
-  };
-  issues: string[];
-  error?: string;
 }
 
 /**
@@ -162,15 +125,6 @@ export interface SystemObservability {
     failed_24h: number;
     active: number;
     failure_rate_24h: number | null;
-  };
-  cql_engine: {
-    status: HealthStatus;
-    runtime_configured: boolean;
-    available: boolean;
-  };
-  qdm_bridge: {
-    status: HealthStatus;
-    blocking_issues: number;
   };
 }
 
@@ -341,7 +295,7 @@ export interface StandardsReadiness {
 }
 
 export interface StandardsReadinessCheck {
-  key: 'cql' | 'fhir' | 'deqm';
+  key: 'fhir' | 'deqm';
   label: string;
   status: HealthStatus;
   runtime_configured: boolean;
@@ -487,7 +441,7 @@ const REPO_ROOT_CANDIDATES = Array.from(new Set([
 
 export async function getSystemHealth(): Promise<SystemHealth> {
   const startedAt = Date.now();
-  const [database, redis, solr, auth, workers, scheduler, migrations, cqlEngine, aetherisEngine, ehrTenants, ehrBulk, ehrSyncAlerts, standards] =
+  const [database, redis, solr, auth, workers, scheduler, migrations, aetherisEngine, ehrTenants, ehrBulk, ehrSyncAlerts, standards] =
     await Promise.all([
       getDatabaseHealth(),
       getRedisHealth(),
@@ -496,7 +450,6 @@ export async function getSystemHealth(): Promise<SystemHealth> {
       getWorkerQueueHealth(),
       getSchedulerHealth(),
       getMigrationHealth(),
-      getCqlEngineHealth(),
       fetchAetherisHealth(),
       getEhrTenantReadiness(),
       getEhrBulkReadiness(),
@@ -509,7 +462,6 @@ export async function getSystemHealth(): Promise<SystemHealth> {
     scheduler,
     ehrTenants,
     ehrBulk,
-    standards,
   });
 
   return {
@@ -522,7 +474,6 @@ export async function getSystemHealth(): Promise<SystemHealth> {
     scheduler,
     migrations,
     observability,
-    cql_engine: cqlEngine,
     aetheris_engine: aetherisEngine,
     ehr_tenants: ehrTenants,
     ehr_bulk: ehrBulk,
@@ -1244,27 +1195,6 @@ export async function getStandardsReadiness(): Promise<StandardsReadiness> {
   const validatorPath = process.env['VALIDATOR_JAR']?.trim() || 'validator_cli.jar';
   const checks = await Promise.all([
     buildStandardsCheck({
-      key: 'cql',
-      label: 'CQL Engine',
-      runtimeConfigured: Boolean(process.env['CQL_ENGINE_URL']?.trim()),
-      missingStatus: 'degraded',
-      unconfiguredStatus: 'disabled',
-      detailWhenReady: process.env['CQL_ENGINE_URL']?.trim()
-        ? `Runtime URL ${process.env['CQL_ENGINE_URL']!.trim()} configured`
-        : 'Smoke assets present; optional sidecar runtime URL is not configured',
-      commands: [
-        'bash scripts/cql-engine-smoke.sh',
-        'bash scripts/cql-realmeasure-smoke.sh',
-        'bash scripts/cql-qdm-smoke.sh',
-      ],
-      artifacts: [
-        'scripts/cql-engine-smoke.sh',
-        'scripts/cql-realmeasure-smoke.sh',
-        'scripts/cql-qdm-smoke.sh',
-        'docker/cql-engine/spike-bundle.json',
-      ],
-    }),
-    buildStandardsCheck({
       key: 'fhir',
       label: 'FHIR US Core / QI-Core',
       runtimeConfigured: true,
@@ -1302,119 +1232,6 @@ export async function getStandardsReadiness(): Promise<StandardsReadiness> {
     status: aggregateStandardsStatus(checks),
     checks,
     issues,
-  };
-}
-
-/**
- * CQL clinical-reasoning sidecar readiness + loaded-evidence rollup. Probes the
- * engine /metadata (version + reachability, null-safe), counts executable
- * artifact bindings and distinct patients with persisted CQL MeasureReport
- * evidence, and reads the last load-run state. Read-only; never loads or evaluates.
- */
-export async function getCqlEngineHealth(): Promise<CqlEngineHealth> {
-  const configuredUrl = process.env['CQL_ENGINE_URL']?.trim();
-  const url = configuredUrl || 'http://cql-engine:8080/fhir';
-
-  if (!configuredUrl) {
-    return {
-      status: 'disabled',
-      runtime_configured: false,
-      reachable: false,
-      version: null,
-      fhir_version: null,
-      url,
-      loaded: emptyCqlLoaded(),
-      issues: ['CQL_ENGINE_URL is not configured; CQL evaluation/loading is disabled'],
-    };
-  }
-
-  try {
-    const [capability, loadState, counts] = await Promise.all([
-      fetchEngineCapability(url),
-      getCqlLoadRunState(),
-      getCqlLoadedCounts(),
-    ]);
-
-    const issues: string[] = [];
-    if (!capability.reachable) {
-      issues.push(
-        `CQL engine /metadata is unreachable${capability.error ? ` (${capability.error})` : ''}`,
-      );
-    }
-    if (loadState.lastStatus === 'failed') {
-      issues.push('Most recent CQL artifact load failed');
-    }
-    if (capability.reachable && loadState.lastSuccessAt === null) {
-      issues.push('CQL engine is reachable but no successful artifact load is recorded');
-    }
-
-    const status: HealthStatus = !capability.reachable
-      ? 'blocked'
-      : loadState.lastStatus === 'failed' || loadState.lastSuccessAt === null
-        ? 'degraded'
-        : 'ok';
-
-    return {
-      status,
-      runtime_configured: true,
-      reachable: capability.reachable,
-      version: capability.version,
-      fhir_version: capability.fhirVersion,
-      url,
-      loaded: {
-        artifacts: counts.artifacts,
-        patients: counts.patients,
-        last_run_at: loadState.lastRunAt,
-        last_success_at: loadState.lastSuccessAt,
-        last_status: loadState.lastStatus,
-        last_engine_version: loadState.lastEngineVersion,
-        last_bundle_entries: loadState.lastBundleEntries,
-        last_loaded_resources: loadState.lastLoadedResources,
-      },
-      issues,
-    };
-  } catch (err) {
-    return {
-      status: 'error',
-      runtime_configured: true,
-      reachable: false,
-      version: null,
-      fhir_version: null,
-      url,
-      loaded: emptyCqlLoaded(),
-      issues: [errorMessage(err)],
-      error: errorMessage(err),
-    };
-  }
-}
-
-async function getCqlLoadedCounts(): Promise<{ artifacts: number; patients: number }> {
-  const [row] = await sql<{ artifacts: number | string | null; patients: number | string | null }[]>`
-    SELECT
-      (
-        SELECT COUNT(*)::int
-        FROM phm_edw.measure_artifact
-        WHERE ecqm_id IS NOT NULL AND status = 'active'
-      ) AS artifacts,
-      (
-        SELECT COUNT(DISTINCT COALESCE(patient_key::text, patient_id::text, patient_ref))::int
-        FROM phm_edw.measure_report_evidence
-        WHERE source <> 'sql_bundle'
-      ) AS patients
-  `;
-  return { artifacts: toNumber(row?.artifacts), patients: toNumber(row?.patients) };
-}
-
-function emptyCqlLoaded(): CqlEngineHealth['loaded'] {
-  return {
-    artifacts: 0,
-    patients: 0,
-    last_run_at: null,
-    last_success_at: null,
-    last_status: null,
-    last_engine_version: null,
-    last_bundle_entries: null,
-    last_loaded_resources: null,
   };
 }
 
@@ -1626,13 +1443,10 @@ function computeSystemObservability(input: {
   scheduler: SchedulerHealth;
   ehrTenants: EhrTenantReadiness;
   ehrBulk: EhrBulkReadiness;
-  standards: StandardsReadiness;
 }): SystemObservability {
-  const { workers, scheduler, ehrTenants, ehrBulk, standards } = input;
+  const { workers, scheduler, ehrTenants, ehrBulk } = input;
   const launch = ehrTenants.smart_launch;
   const launchFailed = launch.callbacks_failed_24h + launch.launches_denied_24h;
-  const cqlCheck = standards.checks.find((check) => check.key === 'cql');
-  const cqlStatus: HealthStatus = cqlCheck?.status ?? 'disabled';
 
   const workerQueueStatus: HealthStatus = workers.status === 'error'
     ? 'error'
@@ -1645,7 +1459,6 @@ function computeSystemObservability(input: {
   const sections: HealthStatus[] = [
     workerQueueStatus,
     scheduler.status,
-    cqlStatus,
     ehrTenants.status,
     ehrBulk.status,
   ];
@@ -1677,15 +1490,6 @@ function computeSystemObservability(input: {
       failed_24h: ehrBulk.bulk_jobs.failed_24h,
       active: ehrBulk.bulk_jobs.active,
       failure_rate_24h: failureRate(ehrBulk.bulk_jobs.failed_24h, ehrBulk.bulk_jobs.completed_24h),
-    },
-    cql_engine: {
-      status: cqlStatus,
-      runtime_configured: cqlCheck?.runtime_configured ?? false,
-      available: cqlStatus === 'ok',
-    },
-    qdm_bridge: {
-      status: cqlStatus,
-      blocking_issues: (cqlCheck?.artifacts.missing.length ?? 0),
     },
   };
 }

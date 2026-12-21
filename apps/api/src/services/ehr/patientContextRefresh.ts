@@ -14,16 +14,14 @@ import {
 } from './backendServices.js';
 import {
   failIngestRun as failIngestRunDefault,
-  finishIngestRunWithQdmBridge as finishIngestRunWithQdmBridgeDefault,
+  finishIngestRun as finishIngestRunDefault,
   startIngestRun as startIngestRunDefault,
   type EhrIngestRun,
-  type FinishEhrIngestRunResult,
 } from './ingestRuns.js';
 import {
   hydrateStagedRunToEdw as hydrateStagedRunToEdwDefault,
   type HydrateStagedRunToEdwResult,
 } from './edwHydration.js';
-import type { NormalizeStagedRunToQdmResult } from './qdmBridge.js';
 import {
   stageFhirResource as stageFhirResourceDefault,
 } from './resourceStaging.js';
@@ -52,7 +50,6 @@ const DEFAULT_MAX_PAGES = 5;
 const DEFAULT_TIMEOUT_MS = 20_000;
 const DEFAULT_RETRY_ATTEMPTS = 2;
 const DEFAULT_EDW_HYDRATION_LIMIT = 250;
-const DEFAULT_QDM_BRIDGE_LIMIT = 250;
 const REFRESH_SOURCE = 'smart-patient-context-refresh';
 
 export type SmartPatientContextRefreshStatus = 'skipped' | 'succeeded' | 'failed';
@@ -96,7 +93,6 @@ export interface RefreshSmartPatientContextResult {
   tokenMetadataId?: string;
   contextResources?: PatientContextRefreshSummary;
   edwHydration?: HydrateStagedRunToEdwResult;
-  qdmBridge?: NormalizeStagedRunToQdmResult;
   reason?: string;
   errorMessage?: string;
 }
@@ -106,7 +102,7 @@ interface RefreshSmartPatientContextDeps {
   requestBackendServiceToken?: typeof requestBackendServiceTokenDefault;
   fhirClient?: Pick<FhirClient, 'search'> & Partial<Pick<FhirClient, 'searchFromUrl'>>;
   startIngestRun?: typeof startIngestRunDefault;
-  finishIngestRun?: typeof finishIngestRunWithQdmBridgeDefault;
+  finishIngestRun?: typeof finishIngestRunDefault;
   failIngestRun?: typeof failIngestRunDefault;
   stageFhirResource?: typeof stageFhirResourceDefault;
   hydrateStagedRunToEdw?: typeof hydrateStagedRunToEdwDefault;
@@ -152,7 +148,7 @@ export async function refreshSmartPatientContext(
   const maxPages = boundedInteger(input.maxPages, DEFAULT_MAX_PAGES, 1, 20);
   const continuationDepth = boundedInteger(input.continuationDepth, 0, 0, 100);
   const startIngestRun = deps.startIngestRun ?? startIngestRunDefault;
-  const finishIngestRun = deps.finishIngestRun ?? finishIngestRunWithQdmBridgeDefault;
+  const finishIngestRun = deps.finishIngestRun ?? finishIngestRunDefault;
   const failIngestRun = deps.failIngestRun ?? failIngestRunDefault;
   const stageFhirResource = deps.stageFhirResource ?? stageFhirResourceDefault;
   const hydrateStagedRunToEdw = deps.hydrateStagedRunToEdw ?? hydrateStagedRunToEdwDefault;
@@ -212,7 +208,7 @@ export async function refreshSmartPatientContext(
         })
       : null;
 
-    const finished = await finishIngestRun({
+    await finishIngestRun({
       id: ingestRun.id,
       orgId,
       ehrTenantId,
@@ -228,12 +224,6 @@ export async function refreshSmartPatientContext(
         contextResources: summary,
         edwHydration,
       },
-      qdmBridge: {
-        enabled: true,
-        limit: DEFAULT_QDM_BRIDGE_LIMIT,
-        sourceSystem: REFRESH_SOURCE,
-        failOnError: false,
-      },
     });
 
     return {
@@ -245,7 +235,6 @@ export async function refreshSmartPatientContext(
       tokenMetadataId: tokenResult.tokenMetadata?.id,
       contextResources: summary,
       edwHydration: edwHydration ?? undefined,
-      qdmBridge: finishResultQdmBridge(finished),
     };
   } catch (err) {
     const errorMessage = messageFromError(err, 'SMART patient-context refresh failed');
@@ -482,16 +471,6 @@ async function safeFailIngestRun(
   } catch {
     // Preserve the original refresh failure for the worker/job caller.
   }
-}
-
-function finishResultQdmBridge(
-  result: FinishEhrIngestRunResult | EhrIngestRun,
-): NormalizeStagedRunToQdmResult | undefined {
-  return isFinishResult(result) ? result.qdmBridge ?? undefined : undefined;
-}
-
-function isFinishResult(value: FinishEhrIngestRunResult | EhrIngestRun): value is FinishEhrIngestRunResult {
-  return typeof value === 'object' && value !== null && 'run' in value && 'qdmBridge' in value;
 }
 
 function supportedResourceTypes(value: readonly string[] | undefined): string[] {

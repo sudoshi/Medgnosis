@@ -5,16 +5,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 
-const { mockSql, mockLatest, mockEval } = vi.hoisted(() => ({
+const { mockSql, mockBuildSqlMeasureReport } = vi.hoisted(() => ({
   mockSql: vi.fn(),
-  mockLatest: vi.fn(),
-  mockEval: vi.fn(),
+  mockBuildSqlMeasureReport: vi.fn(),
 }));
 vi.mock('@medgnosis/db', () => ({ sql: mockSql }));
-vi.mock('../../services/measureReportStore.js', () => ({ latestMeasureReport: mockLatest }));
-vi.mock('../../services/fhir/cqlEngineClient.js', () => ({ evaluateMeasure: mockEval }));
+vi.mock('../../services/measureExports.js', async () => {
+  const actual = await vi.importActual<typeof import('../../services/measureExports.js')>(
+    '../../services/measureExports.js',
+  );
+  return { ...actual, buildSqlMeasureReport: mockBuildSqlMeasureReport };
+});
 
 import measureOps from './measureOps.js';
+import { MeasureExportError } from '../../services/measureExports.js';
 
 const REPORT = { resourceType: 'MeasureReport', status: 'complete', measure: 'CMS122FHIR' };
 
@@ -31,59 +35,38 @@ async function buildApp(): Promise<FastifyInstance> {
 beforeEach(() => vi.clearAllMocks());
 
 describe('GET /Measure/:id/$evaluate-measure', () => {
-  it('returns the latest persisted MeasureReport when present', async () => {
-    mockLatest.mockResolvedValueOnce({ report: REPORT });
+  it('returns the summary MeasureReport built from the SQL measure results', async () => {
+    mockBuildSqlMeasureReport.mockResolvedValueOnce({ report: REPORT });
     const app = await buildApp();
 
-    const res = await app.inject({ method: 'GET', url: '/Measure/CMS122v12/$evaluate-measure' });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/Measure/CMS122v12/$evaluate-measure?periodStart=2026-01-01&periodEnd=2026-12-31',
+    });
 
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ resourceType: 'MeasureReport' });
-    expect(res.headers['x-measure-source']).toBe('persisted');
-    expect(mockEval).not.toHaveBeenCalled();
+    expect(res.headers['x-measure-source']).toBe('sql');
+    expect(mockBuildSqlMeasureReport).toHaveBeenCalledWith('CMS122v12', {
+      start: '2026-01-01',
+      end: '2026-12-31',
+    });
     await app.close();
   });
 
-  it('proxies a live engine evaluation via the binding when nothing is persisted', async () => {
-    mockLatest.mockResolvedValueOnce(null);
-    mockSql.mockResolvedValueOnce([
-      { ecqm_id: 'CMS122FHIR', period_start: '2024-01-01', period_end: '2024-12-31' },
-    ]);
-    mockEval.mockResolvedValueOnce(REPORT);
+  it('404s with an OperationOutcome when the measure has no SQL results', async () => {
+    mockBuildSqlMeasureReport.mockRejectedValueOnce(
+      new MeasureExportError('NO_MEASURE_RESULTS', 'No SQL measure results for measure CMS122v12'),
+    );
     const app = await buildApp();
 
     const res = await app.inject({ method: 'GET', url: '/Measure/CMS122v12/$evaluate-measure' });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.headers['x-measure-source']).toBe('engine');
-    const [, engineId, params] = mockEval.mock.calls[0]!;
-    expect(engineId).toBe('CMS122FHIR');
-    expect(params).toMatchObject({ periodStart: '2024-01-01', reportType: 'population' });
-    await app.close();
-  });
-
-  it('404s with an OperationOutcome when there is no report and no binding', async () => {
-    mockLatest.mockResolvedValueOnce(null);
-    mockSql.mockResolvedValueOnce([]);
-    const app = await buildApp();
-
-    const res = await app.inject({ method: 'GET', url: '/Measure/CMS999v1/$evaluate-measure' });
 
     expect(res.statusCode).toBe(404);
-    expect(res.json()).toMatchObject({ resourceType: 'OperationOutcome' });
-    await app.close();
-  });
-
-  it('502s with an OperationOutcome when the engine evaluation fails', async () => {
-    mockLatest.mockResolvedValueOnce(null);
-    mockSql.mockResolvedValueOnce([{ ecqm_id: 'CMS122FHIR', period_start: null, period_end: null }]);
-    mockEval.mockRejectedValueOnce(new Error('engine down'));
-    const app = await buildApp();
-
-    const res = await app.inject({ method: 'GET', url: '/Measure/CMS122v12/$evaluate-measure' });
-
-    expect(res.statusCode).toBe(502);
-    expect(res.json()).toMatchObject({ resourceType: 'OperationOutcome' });
+    expect(res.json()).toMatchObject({
+      resourceType: 'OperationOutcome',
+      issue: [{ code: 'not-found', diagnostics: 'No SQL measure results for measure CMS122v12' }],
+    });
     await app.close();
   });
 });

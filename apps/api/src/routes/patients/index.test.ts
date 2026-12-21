@@ -114,10 +114,10 @@ describe('patient route authorization', () => {
     ).toBe(true);
     expect(
       mockSql.mock.calls.some(([strings]) => strings.join('').includes('measure_promotion_config')),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       mockSql.mock.calls.some(([strings]) =>
-        strings.join('').includes("fmr.source = COALESCE(NULLIF(mpc.authoritative_source, ''), 'sql_bundle')"),
+        strings.join('').includes("fmr.source = 'sql_bundle'"),
       ),
     ).toBe(true);
     expect(

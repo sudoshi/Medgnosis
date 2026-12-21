@@ -3,14 +3,9 @@
 // =============================================================================
 
 import { sql } from '@medgnosis/db';
-import {
-  normalizeStagedRunToQdm,
-  type NormalizeStagedRunToQdmResult,
-} from './qdmBridge.js';
 
 export type EhrIngestRunMode = 'incremental' | 'backfill' | 'bulk' | 'manual';
 export type EhrIngestRunStatus = 'running' | 'succeeded' | 'failed' | 'canceled';
-export type EhrIngestRunQdmReplayStatus = 'not_ready' | 'ready' | 'replayed' | 'failed';
 export type JsonObject = Record<string, unknown>;
 
 export interface EhrIngestRunOperationalSummary {
@@ -30,13 +25,6 @@ export interface EhrIngestRunOperationalSummary {
   continuationPagesRemaining: number | null;
   edwResourcesHydrated: number | null;
   edwResourcesFailed: number | null;
-  qdmReplayStatus: EhrIngestRunQdmReplayStatus;
-  canReplayQdm: boolean;
-  qdmResourcesSeen: number | null;
-  qdmResourcesNormalized: number | null;
-  qdmResourcesFailed: number | null;
-  qdmEventsUpserted: number | null;
-  qdmLastReplayedAt: string | null;
 }
 
 export interface EhrIngestRun {
@@ -81,7 +69,6 @@ export interface FinishEhrIngestRunInput {
   resourcesUpdated?: number;
   errorCount?: number;
   metadata?: JsonObject;
-  qdmBridge?: FinishEhrIngestRunQdmBridgeOptions;
 }
 
 export interface FailEhrIngestRunInput extends FinishEhrIngestRunInput {
@@ -95,26 +82,6 @@ export interface ListEhrIngestRunsInput {
   mode?: EhrIngestRunMode;
   resourceType?: string;
   limit?: number;
-}
-
-export interface FinishEhrIngestRunQdmBridgeOptions {
-  enabled: boolean;
-  limit?: number;
-  sourceSystem?: string;
-  failOnError?: boolean;
-}
-
-export interface FinishEhrIngestRunResult {
-  run: EhrIngestRun;
-  qdmBridge: NormalizeStagedRunToQdmResult | null;
-}
-
-export interface RecordEhrIngestRunQdmReplayInput {
-  id: string;
-  ehrTenantId: number;
-  result: NormalizeStagedRunToQdmResult;
-  limit?: number;
-  sourceSystem?: string;
 }
 
 interface EhrIngestRunRow {
@@ -213,24 +180,12 @@ function buildIngestRunOperationalSummary(run: EhrIngestRunCore): EhrIngestRunOp
   const bulkImport = metadataRecord(metadata, 'bulkImport');
   const manifest = metadataRecord(metadata, 'manifest');
   const edwHydration = metadataRecord(metadata, 'edwHydration') ?? metadataRecord(bulkImport, 'edwHydration');
-  const qdmBridge = metadataRecord(metadata, 'qdmBridge');
-  const qdmReplay = metadataRecord(metadata, 'qdmReplay');
-  const qdmResourcesFailed = metadataNumber(qdmBridge, 'resourcesFailed');
-  const qdmResourcesNormalized = metadataNumber(qdmBridge, 'resourcesNormalized');
-  const qdmReplayStatus = ingestRunQdmStatus({
-    run,
-    qdmBridge,
-    qdmResourcesFailed,
-    qdmResourcesNormalized,
-    qdmLastReplayedAt: metadataString(qdmReplay, 'replayedAt'),
-  });
-  const canReplayQdm = run.status !== 'running' && run.resourcesStaged > 0;
 
   return {
-    source: metadataString(metadata, 'source') ?? metadataString(qdmReplay, 'sourceSystem') ?? 'ehr-ingest',
-    recommendedAction: ingestRunRecommendedAction({ run, qdmReplayStatus, canReplayQdm, edwHydration }),
+    source: metadataString(metadata, 'source') ?? 'ehr-ingest',
+    recommendedAction: ingestRunRecommendedAction({ run, edwHydration }),
     durationMs: durationMs(run.startedAt, run.finishedAt),
-    hasErrors: run.errorCount > 0 || run.errors.length > 0 || (qdmResourcesFailed ?? 0) > 0 || (metadataNumber(edwHydration, 'resourcesFailed') ?? 0) > 0,
+    hasErrors: run.errorCount > 0 || run.errors.length > 0 || (metadataNumber(edwHydration, 'resourcesFailed') ?? 0) > 0,
     completionRatio: ratio(run.resourcesStaged, run.resourcesReceived),
     updateRatio: ratio(run.resourcesUpdated, run.resourcesStaged),
     bulkJobId: metadataString(metadata, 'bulkJobId'),
@@ -243,58 +198,25 @@ function buildIngestRunOperationalSummary(run: EhrIngestRunCore): EhrIngestRunOp
     continuationPagesRemaining: metadataRecordArrayLength(contextResources, 'remainingNextUrls'),
     edwResourcesHydrated: metadataNumber(edwHydration, 'resourcesHydrated'),
     edwResourcesFailed: metadataNumber(edwHydration, 'resourcesFailed'),
-    qdmReplayStatus,
-    canReplayQdm,
-    qdmResourcesSeen: metadataNumber(qdmBridge, 'resourcesSeen'),
-    qdmResourcesNormalized,
-    qdmResourcesFailed,
-    qdmEventsUpserted: metadataNumber(qdmBridge, 'eventsUpserted'),
-    qdmLastReplayedAt: metadataString(qdmReplay, 'replayedAt'),
   };
-}
-
-function ingestRunQdmStatus(input: {
-  run: EhrIngestRunCore;
-  qdmBridge: JsonObject | null;
-  qdmResourcesFailed: number | null;
-  qdmResourcesNormalized: number | null;
-  qdmLastReplayedAt: string | null;
-}): EhrIngestRunQdmReplayStatus {
-  if (input.run.resourcesStaged === 0) return 'not_ready';
-  if ((input.qdmResourcesFailed ?? 0) > 0) return 'failed';
-  if (input.qdmBridge || input.qdmLastReplayedAt || input.qdmResourcesNormalized !== null) return 'replayed';
-  return 'ready';
 }
 
 function ingestRunRecommendedAction(input: {
   run: EhrIngestRunCore;
-  qdmReplayStatus: EhrIngestRunQdmReplayStatus;
-  canReplayQdm: boolean;
   edwHydration: JsonObject | null;
 }): string {
   const edwResourcesFailed = metadataNumber(input.edwHydration, 'resourcesFailed') ?? 0;
   if (input.run.status === 'running') {
-    return 'Monitor ingest progress before replaying downstream normalization.';
+    return 'Monitor ingest progress; results appear in the warehouse when the run finishes.';
   }
   if (input.run.status === 'failed') {
-    return input.canReplayQdm
-      ? 'Review ingest errors, then replay QDM normalization if staged resources are trustworthy.'
-      : 'Review ingest errors and rerun the source workflow after fixing the upstream issue.';
-  }
-  if (input.qdmReplayStatus === 'failed') {
-    return 'Review QDM replay errors, then rerun QDM normalization for the ingest run.';
+    return 'Review ingest errors and rerun the source workflow after fixing the upstream issue.';
   }
   if (edwResourcesFailed > 0) {
     return 'Review EDW hydration errors before relying on downstream patient detail.';
   }
-  if (input.canReplayQdm && input.qdmReplayStatus === 'ready') {
-    return 'Replay QDM normalization for staged resources.';
-  }
   if (input.run.resourcesReceived > 0 && input.run.resourcesStaged === 0) {
     return 'Review staging filters or upstream payload eligibility before retrying.';
-  }
-  if (input.run.resourcesStaged > 0 && input.qdmReplayStatus === 'replayed') {
-    return 'Ingest, staging, and QDM replay have completed; review downstream evidence if needed.';
   }
   return 'No operator action is currently required.';
 }
@@ -387,28 +309,11 @@ export async function startIngestRun(input: StartEhrIngestRunInput): Promise<Ehr
 }
 
 export async function finishIngestRun(input: FinishEhrIngestRunInput): Promise<EhrIngestRun> {
-  return finishIngestRunWithQdmBridge(input).then((result) => result.run);
-}
-
-export async function finishIngestRunWithQdmBridge(
-  input: FinishEhrIngestRunInput,
-): Promise<FinishEhrIngestRunResult> {
   const resourcesReceived = countOrNull(input.resourcesReceived);
   const resourcesStaged = countOrNull(input.resourcesStaged);
   const resourcesUpdated = countOrNull(input.resourcesUpdated);
   const errorCount = countOrNull(input.errorCount);
-  const qdmBridgeResult = await maybeNormalizeQdm(input);
-  const qdmBridgeErrorCount = qdmBridgeResult?.resourcesFailed ?? 0;
-  const persistedErrorCount =
-    errorCount === null
-      ? (qdmBridgeErrorCount > 0 ? qdmBridgeErrorCount : null)
-      : errorCount + qdmBridgeErrorCount;
-  const metadata = qdmBridgeResult
-    ? {
-        ...(input.metadata ?? {}),
-        qdmBridge: qdmBridgeResult,
-      }
-    : (input.metadata ?? {});
+  const metadata = input.metadata ?? {};
 
   const rows = await sql<EhrIngestRunRow[]>`
     UPDATE phm_edw.ehr_ingest_run
@@ -417,7 +322,7 @@ export async function finishIngestRunWithQdmBridge(
         resources_received = COALESCE(${resourcesReceived}::integer, resources_received),
         resources_staged = COALESCE(${resourcesStaged}::integer, resources_staged),
         resources_updated = COALESCE(${resourcesUpdated}::integer, resources_updated),
-        error_count = COALESCE(${persistedErrorCount}::integer, error_count),
+        error_count = COALESCE(${errorCount}::integer, error_count),
         error_message = NULL,
         metadata = metadata || ${sql.json(asSqlJson(metadata))},
         updated_at = NOW()
@@ -441,10 +346,7 @@ export async function finishIngestRunWithQdmBridge(
               created_at::text AS created_at,
               updated_at::text AS updated_at
   `;
-  return {
-    run: requireReturnedRun(rows, 'finish'),
-    qdmBridge: qdmBridgeResult,
-  };
+  return requireReturnedRun(rows, 'finish');
 }
 
 export async function failIngestRun(input: FailEhrIngestRunInput): Promise<EhrIngestRun> {
@@ -489,49 +391,6 @@ export async function failIngestRun(input: FailEhrIngestRunInput): Promise<EhrIn
   return requireReturnedRun(rows, 'fail');
 }
 
-export async function recordQdmReplayResult(input: RecordEhrIngestRunQdmReplayInput): Promise<EhrIngestRun> {
-  const replayedAt = new Date().toISOString();
-  const metadata = {
-    qdmBridge: input.result,
-    qdmReplay: {
-      replayedAt,
-      limit: input.limit ?? null,
-      sourceSystem: input.sourceSystem ?? 'ehr-admin-qdm-replay',
-      resourcesSeen: input.result.resourcesSeen,
-      resourcesNormalized: input.result.resourcesNormalized,
-      resourcesFailed: input.result.resourcesFailed,
-      eventsUpserted: input.result.eventsUpserted,
-    },
-  };
-
-  const rows = await sql<EhrIngestRunRow[]>`
-    UPDATE phm_edw.ehr_ingest_run
-    SET metadata = metadata || ${sql.json(asSqlJson(metadata))},
-        updated_at = NOW()
-    WHERE id = ${input.id}::uuid
-      AND ehr_tenant_id = ${input.ehrTenantId}
-    RETURNING id::text AS id,
-              org_id,
-              ehr_tenant_id,
-              resource_type,
-              mode,
-              status,
-              requested_since::text AS requested_since,
-              started_at::text AS started_at,
-              finished_at::text AS finished_at,
-              resources_received,
-              resources_staged,
-              resources_updated,
-              error_count,
-              error_message,
-              errors,
-              metadata,
-              created_at::text AS created_at,
-              updated_at::text AS updated_at
-  `;
-  return requireReturnedRun(rows, 'record QDM replay');
-}
-
 export async function listIngestRuns(input: ListEhrIngestRunsInput): Promise<EhrIngestRun[]> {
   const status = input.status ?? null;
   const mode = input.mode ?? null;
@@ -567,26 +426,6 @@ export async function listIngestRuns(input: ListEhrIngestRunsInput): Promise<Ehr
   `;
 
   return rows.map(mapIngestRun);
-}
-
-async function maybeNormalizeQdm(
-  input: FinishEhrIngestRunInput,
-): Promise<NormalizeStagedRunToQdmResult | null> {
-  if (input.qdmBridge?.enabled !== true) return null;
-
-  const result = await normalizeStagedRunToQdm({
-    ingestRunId: input.id,
-    ehrTenantId: input.ehrTenantId,
-    orgId: input.orgId,
-    limit: input.qdmBridge.limit,
-    sourceSystem: input.qdmBridge.sourceSystem,
-  });
-
-  if (input.qdmBridge.failOnError === true && result.resourcesFailed > 0) {
-    throw new Error(`QDM normalization failed for ${result.resourcesFailed} staged FHIR resource(s)`);
-  }
-
-  return result;
 }
 
 function boundedLimit(value: number | undefined): number {
