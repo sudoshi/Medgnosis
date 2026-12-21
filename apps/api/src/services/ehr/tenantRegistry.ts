@@ -332,15 +332,15 @@ export async function upsertTenant(input: UpsertEhrTenantInput): Promise<EhrTena
   if (existingId) {
     const rows = await sql<EhrTenantRow[]>`
       UPDATE phm_edw.ehr_tenant
-      SET org_id = ${input.orgId ?? null},
+      SET org_id = CASE WHEN ${input.orgId === undefined} THEN org_id ELSE ${input.orgId ?? null}::bigint END,
           vendor = ${input.vendor},
           name = ${input.name},
           environment = ${input.environment},
           fhir_base_url = ${input.fhirBaseUrl},
-          smart_config_url = ${input.smartConfigUrl ?? null},
-          issuer = ${input.issuer ?? null},
-          audience = ${input.audience ?? null},
-          status = ${input.status ?? 'draft'},
+          smart_config_url = CASE WHEN ${input.smartConfigUrl === undefined} THEN smart_config_url ELSE ${input.smartConfigUrl ?? null} END,
+          issuer = CASE WHEN ${input.issuer === undefined} THEN issuer ELSE ${input.issuer ?? null} END,
+          audience = CASE WHEN ${input.audience === undefined} THEN audience ELSE ${input.audience ?? null} END,
+          status = COALESCE(${input.status ?? null}, status),
           updated_at = NOW()
       WHERE id = ${existingId}
       RETURNING id, org_id, vendor, name, environment, fhir_base_url, smart_config_url,
@@ -409,6 +409,9 @@ export async function upsertClientRegistration(
   const authMethod = input.authMethod ?? defaultAuthMethod(input.clientType);
   const approvalStatus = input.approvalStatus ?? 'draft';
   const approvalEvidence = sql.json(asSqlJson(input.approvalEvidence ?? {}));
+  // An update keeps any stored value the caller omitted. Secret/key references are
+  // never returned to the browser, so an edit form cannot resend them; overwriting
+  // would silently break token exchange.
 
   const rows = await sql<EhrClientRegistrationRow[]>`
     INSERT INTO phm_edw.ehr_client_registration
@@ -439,20 +442,20 @@ export async function upsertClientRegistration(
     DO UPDATE SET
       client_type       = EXCLUDED.client_type,
       client_id         = EXCLUDED.client_id,
-      client_secret_ref = EXCLUDED.client_secret_ref,
-      jwks_url          = EXCLUDED.jwks_url,
-      private_key_ref   = EXCLUDED.private_key_ref,
-      redirect_uris     = EXCLUDED.redirect_uris,
-      launch_url        = EXCLUDED.launch_url,
-      scopes_requested  = EXCLUDED.scopes_requested,
-      scopes_granted    = EXCLUDED.scopes_granted,
-      auth_method       = EXCLUDED.auth_method,
-      profile_id        = EXCLUDED.profile_id,
-      profile_version   = EXCLUDED.profile_version,
-      portal_app_id     = EXCLUDED.portal_app_id,
-      approval_status   = EXCLUDED.approval_status,
-      approval_evidence = EXCLUDED.approval_evidence,
-      enabled           = EXCLUDED.enabled,
+      client_secret_ref = CASE WHEN ${input.clientSecretRef === undefined} THEN ehr_client_registration.client_secret_ref ELSE EXCLUDED.client_secret_ref END,
+      jwks_url          = CASE WHEN ${input.jwksUrl === undefined} THEN ehr_client_registration.jwks_url ELSE EXCLUDED.jwks_url END,
+      private_key_ref   = CASE WHEN ${input.privateKeyRef === undefined} THEN ehr_client_registration.private_key_ref ELSE EXCLUDED.private_key_ref END,
+      redirect_uris     = CASE WHEN ${input.redirectUris === undefined} THEN ehr_client_registration.redirect_uris ELSE EXCLUDED.redirect_uris END,
+      launch_url        = CASE WHEN ${input.launchUrl === undefined} THEN ehr_client_registration.launch_url ELSE EXCLUDED.launch_url END,
+      scopes_requested  = CASE WHEN ${input.scopesRequested === undefined} THEN ehr_client_registration.scopes_requested ELSE EXCLUDED.scopes_requested END,
+      scopes_granted    = CASE WHEN ${input.scopesGranted === undefined} THEN ehr_client_registration.scopes_granted ELSE EXCLUDED.scopes_granted END,
+      auth_method       = CASE WHEN ${input.authMethod === undefined} THEN ehr_client_registration.auth_method ELSE EXCLUDED.auth_method END,
+      profile_id        = CASE WHEN ${input.profileId === undefined} THEN ehr_client_registration.profile_id ELSE EXCLUDED.profile_id END,
+      profile_version   = CASE WHEN ${input.profileVersion === undefined} THEN ehr_client_registration.profile_version ELSE EXCLUDED.profile_version END,
+      portal_app_id     = CASE WHEN ${input.portalAppId === undefined} THEN ehr_client_registration.portal_app_id ELSE EXCLUDED.portal_app_id END,
+      approval_status   = CASE WHEN ${input.approvalStatus === undefined} THEN ehr_client_registration.approval_status ELSE EXCLUDED.approval_status END,
+      approval_evidence = CASE WHEN ${input.approvalEvidence === undefined} THEN ehr_client_registration.approval_evidence ELSE EXCLUDED.approval_evidence END,
+      enabled           = CASE WHEN ${input.enabled === undefined} THEN ehr_client_registration.enabled ELSE EXCLUDED.enabled END,
       updated_at        = NOW()
     RETURNING id, ehr_tenant_id, client_type, client_slot, client_id, client_secret_ref, jwks_url,
               private_key_ref, redirect_uris, launch_url, scopes_requested, scopes_granted,

@@ -148,6 +148,54 @@ describe('upsertTenant', () => {
   });
 });
 
+/** The boolean bound into `CASE WHEN <flag> THEN <stored column>` for one column. */
+function keepFlag(call: unknown[], storedColumn: string): unknown {
+  const strings = call[0] as TemplateStringsArray;
+  const index = strings.findIndex((_, i) => strings[i + 1]?.trimStart().startsWith(`THEN ${storedColumn} `));
+  if (index < 0) throw new Error(`no keep-on-omit CASE for ${storedColumn}`);
+  return call[index + 1];
+}
+
+describe('upsert keeps stored values the caller omitted', () => {
+  it('does not reset tenant status, issuer, audience or org on an edit that omits them', async () => {
+    mockSql.mockResolvedValueOnce([{ ...tenantRow, status: 'active' }]);
+
+    await upsertTenant({
+      id: 42,
+      vendor: 'epic',
+      name: 'Renamed',
+      environment: 'sandbox',
+      fhirBaseUrl: 'https://fhir.example.test/r4',
+      smartConfigUrl: null,
+    });
+
+    const call = mockSql.mock.calls[0]!;
+    expect(keepFlag(call, 'issuer')).toBe(true);
+    expect(keepFlag(call, 'audience')).toBe(true);
+    expect(keepFlag(call, 'org_id')).toBe(true);
+    // An explicit null still clears.
+    expect(keepFlag(call, 'smart_config_url')).toBe(false);
+    expect(call.slice(1)).toContain(null);
+  });
+
+  it('keeps secret/key references, approval and enabled state when an edit omits them', async () => {
+    mockSql.mockResolvedValueOnce([clientRow]);
+
+    await upsertClientRegistration({
+      ehrTenantId: 42,
+      clientType: 'backend_services',
+      clientId: 'backend-client',
+      scopesRequested: 'system/Patient.rs',
+    });
+
+    const call = mockSql.mock.calls[0]!;
+    for (const column of ['private_key_ref', 'client_secret_ref', 'approval_status', 'approval_evidence', 'enabled']) {
+      expect(keepFlag(call, `ehr_client_registration.${column}`)).toBe(true);
+    }
+    expect(keepFlag(call, 'ehr_client_registration.scopes_requested')).toBe(false);
+  });
+});
+
 describe('listTenants / getTenant', () => {
   it('lists tenants with optional vendor/environment/status filters', async () => {
     mockSql.mockResolvedValueOnce([tenantRow]);

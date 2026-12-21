@@ -202,34 +202,70 @@ Exit: tests for A1–A9 ✅; Playwright cockpit commit spec asserts the veto pat
 labels ✅; prod smoke on one real (non-archetype) patient ✅ (patient 5001, 597 ms;
 CKM `assumed_optional`, screening `needs_history`, surfaced A11).
 
-### Phase B — Restore admin capability lost in the console rebuild (P0/P1)
+### Phase B — Admin console: restore, retire, remove (P0/P1)
 
-APIs exist and are tested; this phase is UI wiring only.
+**Re-audit 2026-12-20.** Old tabs made 57 distinct API calls and the new console makes 72. The losses
+were concentrated in two areas:
+- **Measure Governance:** promotion settings, the SQL-vs-CQL drift dossier and worklist, the QDM bridge
+  and per-measure deck evidence. The rebuild (`44bb485`) had kept these; `70c15d2` (the 399-measure
+  library) removed them.
+- **EHR tenants:** tenant registration and editing had been broken since the rebuild. The form posted
+  a flat body, so the server always returned 400. The SMART and backend-services client fields were
+  also gone.
 
-- [ ] **B1 Measure Governance** (`clinical/MeasureGovernancePage.tsx`):
-  - promotion configs + promote-to-CQL (dry-run, then confirm);
-  - semantic-drift dossier/worklist with review state, assignee, comments;
-  - QDM bridge status, runs, and issue triage (`PATCH /admin/qdm-bridge/issues/:id/triage`);
-  - per-measure `/measures/:code/dossier` deck evidence.
+Users, OIDC, audit, system health (now split across Runtime, Alerting and Conformance), identity
+review and ETL run all carried over.
 
-  Port from `MeasureGovernanceTab.tsx`, restyled onto the console primitives.
-- [ ] **B2 Clinical Interop** (`platform/ClinicalInteropPage.tsx`):
-  - Bulk import replay, failed-file resume, job cancel, Bulk-job QDM replay;
-  - Bulk schedule create/edit;
-  - FHIR endpoint create/edit/delete;
-  - tenant `POST /discover`, `test-connection`, `capabilities`, `patient-context-refresh`,
-    `onboarding-profile`.
-- [ ] **B3 Warehouse:** re-add refresh-mat-views (`POST /admin/refresh-mat-views`) and
-  refresh-measures.
-- [ ] **B4 Admin E2E contract:** extend `admin-release-smoke.spec.ts` to assert every
-  mutation control above is present and posts to the right endpoint. This catches the next
-  rebuild regression.
-- [ ] **B5 Delete dead code** once B1–B4 land: `AdminPage.tsx`; the old tabs `DashboardTab`,
-  `UsersTab`, `AuthProvidersTab`, `SystemHealthTab`, `MeasureGovernanceTab`, `FhirTab`,
-  `EhrIntegrationsTab`, `EtlTab`, `AuditTab` and their tests; `DashboardPage.tsx` +
-  `pages/dashboard/*` (`MOCK_SCHEDULE`); `/patients/:id/classic`. Migrate Abby's legacy
-  `ADMIN_TABS` names to the 15-page registry. Before deletion, run `git log` on the worktree
-  merge-base to confirm the deletions (sweep-regression rule).
+**Owner decisions 2026-12-20**
+1. **Eliminate drift.** It is a regulator concern, not a clinician one; the scope question is open (B1).
+2. Restore full tenant/client registration.
+3. Beta scope for Bulk Data is left to engineering.
+4. Retire legacy FHIR endpoints.
+5. Retire the mat-view refresh.
+6. Never-wired APIs: explanation requested (B6).
+7. Delete legacy code, and adopt replace-then-remove as a core practice (`CLAUDE.md` rule 5).
+
+- [ ] **B1 Eliminate semantic drift.** Remove the drift dossier, worklist, review/assignee/comments
+  routes and services (`measureSemanticDriftDossier.ts`, about 2.3k lines), their tests and mocks, and
+  the drift references in QDM bridge ops and the roadmap ledger. Migrations 078/093 tables keep their
+  data until a confirmed drop migration.
+  **Open:** does this also retire CQL promotion (SQL stays the sole authoritative evaluator) and the
+  nightly QDM/CQL shadow refresh? The answer decides whether QDM bridge status and issue triage
+  return to the console.
+- [x] **B2 EHR tenant registration (done 2026-12-20):**
+  - New `TenantRegistrationDrawer` and a pure `tenantForm.ts` produce the nested body; editing sends
+    the tenant id.
+  - SMART launch client fields: client ID, auth method, scopes, redirect URIs, launch URL, enabled.
+  - Backend-services client fields: client ID, auth method, scopes, JWKS URL, key and secret
+    references, enabled.
+  - Server upsert now keeps any stored value the request omits, so an edit no longer resets status,
+    issuer, org, key references, approval or enabled state.
+  - E2E contract test asserts the body shape.
+- [ ] **B3 Bulk Data (beta scope):**
+  - Restore job cancel (`POST …/bulk-jobs/:id/cancel`); it is a safety control on a running EHR job.
+  - Keep manual system export.
+  - Defer schedule creation and import replay/resume until a live tenant needs continuous sync.
+- [ ] **B4 Retire legacy FHIR endpoints:**
+  - Remove the "Legacy FHIR" Interop section, `/admin/fhir-endpoints` routes, `FhirTab`, types and mocks.
+  - `phm_edw.fhir_endpoint` holds three seeded rows shown as real integrations (Memorial Hermann
+    "connected · 42,350 patients", Geisinger, Cleveland Clinic). The drop migration needs owner
+    confirmation.
+- [ ] **B5 Retire mat-view refresh** (`POST /admin/refresh-mat-views`). "Run ETL" and the nightly
+  job already refresh the views and measure results.
+- [ ] **B6 Never-wired APIs** (OMOP person/condition/measurement export, `/admin/analytics/overview`,
+  `refresh-measures`, tenant `capabilities` / `onboarding-profile` / `test-connection` /
+  `patient-context-refresh`): wire, retire, or keep per the owner's answer.
+- [ ] **B7 HFE:** the ingest-run inspector renders raw JSON (`JSON.stringify(selectedRun)`); replace it
+  with a labelled summary.
+- [ ] **B8 Admin E2E contract:** every admin mutation control is asserted present and posting to the
+  right endpoint with the right body shape. Mocks validate request bodies, not just paths.
+- [ ] **B9 Delete legacy code** (approved):
+  - `AdminPage.tsx`, the 11 old `*Tab.tsx` files and their tests.
+  - `DashboardPage.tsx` + `pages/dashboard/*` (`MOCK_SCHEDULE`) and `/patients/:id/classic`.
+  - First extract the pieces live pages still import: `IdentityReviewTab` exports used by
+    `IdentityStewardshipPage`, and `RoadmapTab` used by `ReleaseInfoPage`.
+  - Migrate Abby's legacy `ADMIN_TABS` aliases to the 15-page registry.
+  - Follow the parity and deletion checks in `CLAUDE.md` rule 5.
 
 ### Phase C — Broken wiring & ops hygiene (P1, one small branch)
 

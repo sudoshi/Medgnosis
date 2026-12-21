@@ -55,6 +55,10 @@ Per `aetheris/UBUNTU_MIGRATION_HANDOFF.md` & `aetheris/docs/ARCHITECTURE_AND_DEV
 
 ---
 
+### 2.4 Replace, Then Remove (No Dead Code)
+
+Superseded or retired features are deleted, not left unrouted. Capability parity is proven first: diff the old and new API calls and controls, and record every deliberate retirement in the active plan. Retirement removes code, never data; tables are dropped only by a separately confirmed migration. The §6 matrix preserves *capabilities*, not legacy files. See `CLAUDE.md` rule 5.
+
 ## 3. Repository & System Inventory
 
 | Path | Role & Current State |

@@ -228,4 +228,33 @@ test.describe('Admin release smoke', () => {
     expect(mutations.some((m) => m.path.endsWith('/diagnostics'))).toBe(false);
     expect(unhandledApiRequests).toEqual([]);
   });
+
+  test('EHR tenant registration posts the nested body the API parses', async ({ page }) => {
+    const unhandledApiRequests: string[] = [];
+    const upserts: unknown[] = [];
+
+    await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
+    await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
+    await page.route(/\/api\/v1\/ehr\/admin\/tenants$/, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      upserts.push(route.request().postDataJSON() as unknown);
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) });
+    });
+
+    await page.goto('/admin/platform/interop');
+    await page.getByRole('button', { name: 'Register' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Epic Sandbox', exact: true }).click();
+    await page.getByRole('button', { name: 'Save Tenant' }).click();
+    await expect.poll(() => upserts.length).toBe(1);
+    expect(upserts[0]).toMatchObject({
+      tenant: { vendor: 'epic', environment: 'sandbox', name: 'Epic Interconnect Sandbox' },
+    });
+    expect(upserts[0]).not.toHaveProperty('tenant.id');
+
+    await page.getByRole('button', { name: 'Edit Tenant' }).click();
+    await page.getByRole('button', { name: 'Save Tenant' }).click();
+    await expect.poll(() => upserts.length).toBe(2);
+    expect(upserts[1]).toHaveProperty('tenant.id');
+    expect(unhandledApiRequests).toEqual([]);
+  });
 });

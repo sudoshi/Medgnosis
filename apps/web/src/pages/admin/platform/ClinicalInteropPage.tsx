@@ -21,39 +21,28 @@ import {
   Plus,
   Radio,
   RefreshCw,
-  Save,
   Server,
-  Zap,
 } from 'lucide-react';
 import { api, apiErrorMessage } from '../../../services/api.js';
 import { useToast } from '../../../stores/ui.js';
 import { fmtDateTime, StatusBadge } from '../helpers.js';
 import { AdminActionGuard } from '../components/AdminActionGuard.js';
 import { InspectorDrawer } from '../components/InspectorDrawer.js';
+import { TenantRegistrationDrawer } from './TenantRegistrationDrawer.js';
 import { QueryError } from '../../../components/QueryError.js';
 import type {
   EhrBulkJob,
   EhrBulkSchedule,
-  EhrEnvironment,
   EhrIngestRun,
   EhrTenant,
   EhrTenantDetail,
   EhrTenantReadinessEvidence,
   EhrTenantSyncStatus,
-  EhrVendor,
   FhirEndpoint,
 } from '../types.js';
 import type { ExternalIntegrationItem } from '../types/platform.js';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -65,40 +54,6 @@ import {
 
 type InteropSection = 'tenants' | 'external-feeds' | 'legacy-fhir';
 type TenantSubTab = 'readiness' | 'sync' | 'bulk' | 'ingest';
-
-const VENDOR_PRESETS: ReadonlyArray<{
-  label: string;
-  vendor: EhrVendor;
-  environment: EhrEnvironment;
-  displayName: string;
-  fhirBaseUrl: string;
-  smartConfigUrl: string;
-}> = [
-  {
-    label: 'Epic Sandbox',
-    vendor: 'epic',
-    environment: 'sandbox',
-    displayName: 'Epic Interconnect Sandbox',
-    fhirBaseUrl: 'https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4',
-    smartConfigUrl: 'https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4/.well-known/smart-configuration',
-  },
-  {
-    label: 'Oracle Health (Cerner)',
-    vendor: 'oracle_cerner',
-    environment: 'sandbox',
-    displayName: 'Oracle Health Sandbox R4',
-    fhirBaseUrl: 'https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d',
-    smartConfigUrl: 'https://fhir-open.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d/.well-known/smart-configuration',
-  },
-  {
-    label: 'SMART Health IT',
-    vendor: 'smart_generic',
-    environment: 'sandbox',
-    displayName: 'SMART Health IT R4',
-    fhirBaseUrl: 'https://r4.smarthealthit.org',
-    smartConfigUrl: 'https://r4.smarthealthit.org/.well-known/smart-configuration',
-  },
-];
 
 export function ClinicalInteropPage() {
   const toast = useToast();
@@ -115,20 +70,10 @@ export function ClinicalInteropPage() {
   const [section, setSection] = useState<InteropSection>(initialSection);
   const [tenantTab, setTenantTab] = useState<TenantSubTab>('readiness');
   const [selectedTenantId, setSelectedTenantId] = useState<number | null>(null);
-  const [tenantDrawerOpen, setTenantDrawerOpen] = useState(false);
-  const [editingTenant, setEditingTenant] = useState<EhrTenant | null>(null);
+  const [tenantDrawer, setTenantDrawer] = useState<'closed' | 'create' | 'edit'>('closed');
   const [selectedRun, setSelectedRun] = useState<EhrIngestRun | null>(null);
   const [hl7Sample, setHl7Sample] = useState('');
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
-
-  // Tenant form state (supports both Create and Edit!)
-  const [formTenantKey, setFormTenantKey] = useState('');
-  const [formDisplayName, setFormDisplayName] = useState('');
-  const [formVendor, setFormVendor] = useState<EhrVendor>('epic');
-  const [formEnv, setFormEnv] = useState<EhrEnvironment>('sandbox');
-  const [formFhirUrl, setFormFhirUrl] = useState('');
-  const [formSmartUrl, setFormSmartUrl] = useState('');
-  const [formIssuer, setFormIssuer] = useState('');
 
   // Queries
   const tenantsQ = useQuery({
@@ -197,47 +142,6 @@ export function ClinicalInteropPage() {
   });
 
   // Mutations
-  const openCreateTenant = () => {
-    setEditingTenant(null);
-    setFormTenantKey('');
-    setFormDisplayName('');
-    setFormVendor('epic');
-    setFormEnv('sandbox');
-    setFormFhirUrl('');
-    setFormSmartUrl('');
-    setFormIssuer('');
-    setTenantDrawerOpen(true);
-  };
-
-  const openEditTenant = (t: EhrTenant) => {
-    setEditingTenant(t);
-    setFormTenantKey(String(t.id));
-    setFormDisplayName(t.name);
-    setFormVendor(t.vendor);
-    setFormEnv(t.environment);
-    setFormFhirUrl(t.fhirBaseUrl);
-    setFormSmartUrl(t.smartConfigUrl ?? '');
-    setFormIssuer(t.issuer ?? '');
-    setTenantDrawerOpen(true);
-  };
-
-  const upsertTenantMut = useMutation({
-    mutationFn: () =>
-      api.post('/ehr/admin/tenants', {
-        name: formDisplayName.trim(),
-        vendor: formVendor,
-        environment: formEnv,
-        fhirBaseUrl: formFhirUrl.trim(),
-        smartConfigUrl: formSmartUrl.trim() || undefined,
-        issuer: formIssuer.trim() || undefined,
-      }),
-    onSuccess: () => {
-      toast.success(editingTenant ? 'Tenant updated' : 'EHR tenant registered');
-      setTenantDrawerOpen(false);
-      void qc.invalidateQueries({ queryKey: ['ehr', 'admin'] });
-    },
-    onError: (err) => toast.error(apiErrorMessage(err, 'Failed to save tenant')),
-  });
 
   const diagnosticsMut = useMutation({
     mutationFn: () => api.post(`/ehr/admin/tenants/${selectedTenantId}/discover`, {}),
@@ -368,7 +272,7 @@ export function ClinicalInteropPage() {
               <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
                 Tenant Registry ({tenants.length})
               </span>
-              <Button size="sm" onClick={openCreateTenant} className="h-6 px-2 text-[11px] gap-1">
+              <Button size="sm" onClick={() => setTenantDrawer('create')} className="h-6 px-2 text-[11px] gap-1">
                 <Plus size={11} />
                 <span>Register</span>
               </Button>
@@ -425,7 +329,7 @@ export function ClinicalInteropPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5 shrink-0">
-                    <Button size="sm" variant="secondary" className="h-7 px-2 text-[11px]" onClick={() => openEditTenant(selectedTenant)}>
+                    <Button size="sm" variant="secondary" className="h-7 px-2 text-[11px]" onClick={() => setTenantDrawer('edit')}>
                       Edit Tenant
                     </Button>
                     <Button
@@ -880,116 +784,11 @@ export function ClinicalInteropPage() {
         </div>
       )}
 
-      {/* Register / Edit EHR Tenant Drawer (Fixes Oracle 'oracle_cerner' enum & Edit population) */}
-      <InspectorDrawer
-        open={tenantDrawerOpen}
-        onClose={() => setTenantDrawerOpen(false)}
-        eyebrow="Vendor-Neutral EHR Registry"
-        title={editingTenant ? `Edit Tenant: ${editingTenant.name}` : 'Register EHR Tenant'}
-        subtitle="Configure FHIR R4 base URL and SMART discovery metadata (secrets stay env-referenced)."
-      >
-        {!editingTenant && (
-          <div className="space-y-1.5">
-            <div className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-dim">
-              Vendor Presets
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {VENDOR_PRESETS.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => {
-                    setFormVendor(p.vendor);
-                    setFormEnv(p.environment);
-                    setFormDisplayName(p.displayName);
-                    setFormTenantKey(`${p.vendor}-${p.environment}`);
-                    setFormFhirUrl(p.fhirBaseUrl);
-                    setFormSmartUrl(p.smartConfigUrl);
-                  }}
-                  className="neo-btn py-0.5 px-2 text-[10.5px]"
-                >
-                  <Zap size={10} className="text-info" />
-                  <span>{p.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            upsertTenantMut.mutate();
-          }}
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="text-xs text-dim">Tenant Key *</span>
-              <Input
-                value={formTenantKey}
-                onChange={(e) => setFormTenantKey(e.target.value)}
-                required
-                className="font-data text-xs"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-dim">Display Name *</span>
-              <Input
-                value={formDisplayName}
-                onChange={(e) => setFormDisplayName(e.target.value)}
-                required
-                className="text-xs"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-dim">Vendor</span>
-              <Select value={formVendor} onValueChange={(v) => setFormVendor(v as EhrVendor)}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="epic">Epic</SelectItem>
-                  <SelectItem value="oracle_cerner">Oracle Health (Cerner)</SelectItem>
-                  <SelectItem value="smart_generic">SMART Generic</SelectItem>
-                  <SelectItem value="hapi">HAPI FHIR</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-dim">Environment</span>
-              <Select value={formEnv} onValueChange={(v) => setFormEnv(v as EhrEnvironment)}>
-                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sandbox">Sandbox</SelectItem>
-                  <SelectItem value="staging">Staging</SelectItem>
-                  <SelectItem value="production">Production</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-          </div>
-          <label className="block space-y-1">
-            <span className="text-xs text-dim">FHIR Base URL *</span>
-            <Input type="url" value={formFhirUrl} onChange={(e) => setFormFhirUrl(e.target.value)} required className="font-data text-xs" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-dim">SMART Configuration URL</span>
-            <Input type="url" value={formSmartUrl} onChange={(e) => setFormSmartUrl(e.target.value)} className="font-data text-xs" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-xs text-dim">Issuer URI</span>
-            <Input value={formIssuer} onChange={(e) => setFormIssuer(e.target.value)} className="font-data text-xs" />
-          </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" size="sm" onClick={() => setTenantDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" size="sm" disabled={upsertTenantMut.isPending} className="gap-1.5">
-              <Save size={12} />
-              <span>{upsertTenantMut.isPending ? 'Saving...' : 'Save Tenant'}</span>
-            </Button>
-          </div>
-        </form>
-      </InspectorDrawer>
+      <TenantRegistrationDrawer
+        open={tenantDrawer !== 'closed'}
+        onClose={() => setTenantDrawer('closed')}
+        editing={tenantDrawer === 'edit' ? (detailQ.data?.data ?? null) : null}
+      />
 
       {/* Ingest Run Inspector Drawer */}
       <InspectorDrawer
