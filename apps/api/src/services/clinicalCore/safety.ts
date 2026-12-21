@@ -229,10 +229,13 @@ export function evaluateSafetyHazards(ctx: PatientSafetyContext): CockpitSafetyH
 }
 
 /** Layer 4 Hard Pharmacologic Safety Veto (zero-override). */
+export type ProposedRoute = 'oral' | 'topical' | 'subcutaneous';
+
 export function checkProposedDrugSafety(
   ctx: PatientSafetyContext,
   proposedIngredient: string,
   dailyDoseMg = 0,
+  options: { route?: ProposedRoute } = {},
 ): string[] {
   const violations: string[] = [];
   const ing = proposedIngredient.trim().toLowerCase();
@@ -261,7 +264,8 @@ export function checkProposedDrugSafety(
     }
   }
 
-  if (drugClass === 'NSAID' && egfr != null && egfr < 60) {
+  // Topical NSAIDs are the KDIGO-preferred substitute in CKD; only systemic routes are nephrotoxic.
+  if (drugClass === 'NSAID' && options.route !== 'topical' && egfr != null && egfr < 60) {
     violations.push(
       `NEPHROTOXIC_VETO: Oral NSAID '${proposedIngredient}' contraindicated in CKD (eGFR ${egfr}).`,
     );

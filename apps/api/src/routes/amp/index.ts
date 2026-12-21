@@ -7,6 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { ampDispositionSchema } from '@medgnosis/shared';
 import { ampRoi } from '../../services/ampEngine.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function ampRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -57,7 +58,7 @@ export default async function ampRoutes(fastify: FastifyInstance): Promise<void>
   });
 
   // POST /amp/:id/disposition — record outreach outcome (declined is counted)
-  fastify.post<{ Params: { id: string } }>('/:id/disposition', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/:id/disposition', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = ampDispositionSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ success: false, error: { code: 'VALIDATION_ERROR', message: 'invalid disposition' } });

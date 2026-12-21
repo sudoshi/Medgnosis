@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import pino from 'pino';
-import { logRedactionOptions, REDACTION_CENSOR, sanitizeForTelemetry } from './redaction.js';
+import { logRedactionOptions, logSerializers, redactUrl, REDACTION_CENSOR, sanitizeForTelemetry } from './redaction.js';
 import { sentryBeforeSend } from './sentry.js';
 
 describe('observability redaction', () => {
@@ -138,5 +138,28 @@ describe('observability redaction', () => {
       patientRef: REDACTION_CENSOR,
       auth: { clientSecret: REDACTION_CENSOR },
     });
+  });
+});
+
+describe('request url redaction', () => {
+  it('masks a WebSocket access token in the logged url', () => {
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2lnbmF0dXJl';
+    const logged = logSerializers.req({ method: 'GET', url: `/ws?token=${jwt}`, ip: '127.0.0.1' });
+
+    expect(logged.url).not.toContain(jwt);
+    expect(logged.url).toBe(`/ws?token=${encodeURIComponent(REDACTION_CENSOR)}`);
+    expect(logged.method).toBe('GET');
+  });
+
+  it('keeps non-sensitive params and paths untouched', () => {
+    expect(redactUrl('/api/v1/alerts?acknowledged=false&per_page=15')).toBe('/api/v1/alerts?acknowledged=false&per_page=15');
+    expect(redactUrl('/health')).toBe('/health');
+  });
+
+  it('masks access_token, patient_id and mrn but not page', () => {
+    const out = redactUrl('/x?access_token=abc&page=2&patient_id=1005799&mrn=SYN-1');
+
+    expect(out).not.toMatch(/abc|1005799|SYN-1/);
+    expect(out).toContain('page=2');
   });
 });

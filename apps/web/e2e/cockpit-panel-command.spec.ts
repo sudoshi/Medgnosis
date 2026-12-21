@@ -41,7 +41,8 @@ test.describe('Tier 1 Panel Command Cockpit', () => {
     await page.keyboard.press('s');
     const drawer = page.getByLabel('Care-Team To-Do and Delegation Inspector');
     await expect(drawer).toBeVisible();
-    await expect(drawer).toContainText('Host EHR Connected · FHIR R4 Auto-Mapped');
+    await expect(drawer).toContainText('Not sent to EHR');
+    await expect(drawer).not.toContainText('Host EHR Connected');
 
     // Enforce HFE guardrail: ZERO raw FHIR JSON payloads in clinician drawer
     const drawerText = await drawer.innerText();
@@ -54,8 +55,9 @@ test.describe('Tier 1 Panel Command Cockpit', () => {
     if (await stageOptimal.isVisible()) {
       await stageOptimal.click();
     }
-    await drawer.getByRole('button', { name: /Dispatch/i }).click();
-    await expect(drawer.getByText(/Dispatched/i)).toBeVisible();
+    await drawer.getByRole('button', { name: /Log \d+ Protocol/i }).click();
+    await expect(drawer.getByText(/Logged 1 standing-order protocol/i)).toBeVisible();
+    await expect(drawer.getByText(/no EHR tasks were created/i)).toBeVisible();
 
     // Close drawer via Esc
     await page.keyboard.press('Escape');

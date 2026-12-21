@@ -6,7 +6,7 @@
 import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { placeOrderSchema, placeOrderBatchSchema } from '@medgnosis/shared';
-import { getActorScope, requirePatientAccess } from '../../utils/authz.js';
+import { getActorScope, requirePatientAccess, requirePatientWrite } from '../../utils/authz.js';
 import { DEFAULT_FULFILLMENT_MODE, evaluateWritebackGate } from './writeback.js';
 
 // ─── FHIR ServiceRequest builder ─────────────────────────────────────────────
@@ -407,7 +407,7 @@ export default async function orderRoutes(fastify: FastifyInstance): Promise<voi
   // =========================================================================
   // POST /orders/place — Place a clinical order + generate FHIR ServiceRequest
   // =========================================================================
-  fastify.post('/place', async (request, reply) => {
+  fastify.post('/place', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parseResult = placeOrderSchema.safeParse(request.body);
     if (!parseResult.success) {
       return reply.status(400).send({
@@ -534,7 +534,7 @@ export default async function orderRoutes(fastify: FastifyInstance): Promise<voi
   // =========================================================================
   // POST /orders/place-batch — Place multiple orders at once ("Order All")
   // =========================================================================
-  fastify.post('/place-batch', async (request, reply) => {
+  fastify.post('/place-batch', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parseResult = placeOrderBatchSchema.safeParse(request.body);
     if (!parseResult.success) {
       return reply.status(400).send({

@@ -4,6 +4,7 @@
 
 import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function alertRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -50,7 +51,7 @@ export default async function alertRoutes(fastify: FastifyInstance): Promise<voi
 
   // POST /alerts/:id/acknowledge
   fastify.post<{ Params: { id: string } }>(
-    '/:id/acknowledge',
+    '/:id/acknowledge', { preHandler: requirePatientWrite },
     async (request, reply) => {
       const { id } = request.params;
 

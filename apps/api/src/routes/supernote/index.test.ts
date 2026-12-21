@@ -12,6 +12,9 @@ const { mockAuditLog, mockAssemble, mockFinalize } = vi.hoisted(() => ({
   mockFinalize: vi.fn(),
 }));
 
+// requirePatientWrite lives in utils/authz.js, which imports the db client.
+vi.mock('@medgnosis/db', () => ({ sql: vi.fn(async () => []) }));
+
 vi.mock('../../services/superNote.js', () => ({
   assembleSuperNote: mockAssemble,
   finalizeSuperNote: mockFinalize,

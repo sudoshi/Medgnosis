@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { finderDismissSchema } from '@medgnosis/shared';
 import { applyBulk, type BulkAction, type PlanEntry } from '../../services/problemListService.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 interface CandidateRow {
   candidate_id: number;
@@ -74,7 +75,7 @@ export default async function populationFinderRoutes(fastify: FastifyInstance): 
   }
 
   // POST /population-finder/:id/accept — apply via bulk-load utility
-  fastify.post<{ Params: { id: string } }>('/:id/accept', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/:id/accept', { preHandler: requirePatientWrite }, async (request, reply) => {
     const candidate = await loadCandidate(request.params.id);
     if (!candidate) {
       return reply.status(404).send({ success: false, error: { code: 'NOT_FOUND', message: 'Candidate not found' } });
@@ -116,7 +117,7 @@ export default async function populationFinderRoutes(fastify: FastifyInstance): 
   });
 
   // POST /population-finder/:id/reject
-  fastify.post<{ Params: { id: string } }>('/:id/reject', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/:id/reject', { preHandler: requirePatientWrite }, async (request, reply) => {
     const actor = request.user.email ?? request.user.sub;
     const [updated] = await sql<{ candidate_id: number }[]>`
       UPDATE phm_edw.population_finder_candidate
@@ -132,7 +133,7 @@ export default async function populationFinderRoutes(fastify: FastifyInstance): 
   });
 
   // POST /population-finder/:id/dismiss — "does not have X" (permanent) or snooze (+12mo)
-  fastify.post<{ Params: { id: string } }>('/:id/dismiss', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/:id/dismiss', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = finderDismissSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ success: false, error: { code: 'VALIDATION_ERROR', message: 'reason must be does_not_have or snooze' } });

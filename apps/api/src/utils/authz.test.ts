@@ -6,7 +6,13 @@ const { mockSql } = vi.hoisted(() => ({ mockSql: vi.fn() }));
 
 vi.mock('@medgnosis/db', () => ({ sql: mockSql }));
 
-import { getActorScope, NO_PANEL_PROVIDER_ID, requirePatientAccess, scopedProviderId } from './authz.js';
+import {
+  getActorScope,
+  NO_PANEL_PROVIDER_ID,
+  requirePatientAccess,
+  requirePatientWrite,
+  scopedProviderId,
+} from './authz.js';
 
 function requestFor(user: Partial<JwtPayload>): FastifyRequest {
   return { user: { sub: 'u', email: 'u@example.test', org_id: '', ...user } } as unknown as FastifyRequest;
@@ -60,5 +66,27 @@ describe('provider panel scope', () => {
 
     expect(allowed).toBe(false);
     expect(reply.statusCode).toBe(403);
+  });
+});
+
+describe('clinical write permission', () => {
+  it.each(['provider', 'care_coordinator', 'admin', 'super_admin'] as const)('lets %s change clinical data', async (role) => {
+    const reply = replyStub();
+
+    await requirePatientWrite(requestFor({ role }), reply);
+
+    expect(reply.statusCode).toBeUndefined();
+    expect(reply.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses the read-only analyst role with 403', async () => {
+    const reply = replyStub();
+
+    await requirePatientWrite(requestFor({ role: 'analyst' }), reply);
+
+    expect(reply.statusCode).toBe(403);
+    expect(reply.send).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, error: expect.objectContaining({ code: 'FORBIDDEN' }) }),
+    );
   });
 });

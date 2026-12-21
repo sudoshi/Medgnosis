@@ -75,12 +75,12 @@ export function PanelDelegationDrawer({
       onSuccess: (resp) => {
         const msg =
           resp.data?.handoffSummary ??
-          `Dispatched ${stagedProtocols.length} protocols across ${totalPatients} patients.`;
+          `Logged ${stagedProtocols.length} protocols across ${totalPatients} patients (no EHR tasks created).`;
         setHandoffBanner(msg);
-        toast.success('Care-team standing protocols dispatched');
+        toast.success('Care-team protocols logged');
       },
       onError: () => {
-        toast.error('Failed to dispatch care-team protocols');
+        toast.error('Failed to log care-team protocols');
       },
     });
   };
@@ -98,7 +98,7 @@ export function PanelDelegationDrawer({
               <span className="beacon optimal pulse" aria-hidden="true" />
               <div>
                 <div className="text-[9.5px] font-extrabold tracking-[0.09em] uppercase text-info">
-                  Care-Team Delegation Queue · Automated Host EHR Sync
+                  Care-Team Delegation Queue · Medgnosis audit log only
                 </div>
                 <h2 className="text-sm font-bold text-bright">
                   Population Action To-Do &amp; Morning Huddle Brief
@@ -107,9 +107,9 @@ export function PanelDelegationDrawer({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="fhir-silent-pill">
-                <span className="beacon optimal" aria-hidden="true" />
-                <span>Host EHR Connected · FHIR R4 Auto-Mapped</span>
+              <span className="fhir-silent-pill" title="Delegations are recorded in Medgnosis; no EHR tasks are created.">
+                <span className="beacon caution" aria-hidden="true" />
+                <span>Not sent to EHR</span>
               </span>
               <button type="button" onClick={handleCopyBrief} className="neo-btn">
                 <ClipboardCopy size={12} aria-hidden="true" />
@@ -269,8 +269,8 @@ export function PanelDelegationDrawer({
                   <Send size={12} aria-hidden="true" />
                   <span>
                     {delegateMut.isPending
-                      ? 'Dispatching…'
-                      : `Dispatch ${chosen.length} Protocol${chosen.length === 1 ? '' : 's'} (${totalPatients} pts)`}
+                      ? 'Logging…'
+                      : `Log ${chosen.length} Protocol${chosen.length === 1 ? '' : 's'} (${totalPatients} pts)`}
                   </span>
                 </button>
               </div>

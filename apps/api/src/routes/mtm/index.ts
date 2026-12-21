@@ -6,6 +6,7 @@
 import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { nextMtmStatus, type MtmStatus } from '../../services/mtmReferral.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function mtmRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -38,7 +39,7 @@ export default async function mtmRoutes(fastify: FastifyInstance): Promise<void>
   });
 
   // POST /mtm/:id/advance — advance the state machine (atGoal supplied by reviewer)
-  fastify.post<{ Params: { id: string }; Body: { at_goal?: boolean } }>('/:id/advance', async (request, reply) => {
+  fastify.post<{ Params: { id: string }; Body: { at_goal?: boolean } }>('/:id/advance', { preHandler: requirePatientWrite }, async (request, reply) => {
     const atGoal = (request.body as { at_goal?: boolean })?.at_goal === true;
 
     const [current] = await sql<{ mtm_status: MtmStatus }[]>`

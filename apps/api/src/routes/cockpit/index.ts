@@ -11,7 +11,12 @@ import type {
   CockpitDelegateRequest,
   CockpitTodoCommitRequest,
 } from '@medgnosis/shared';
-import { requirePatientAccess, scopedProviderId } from '../../utils/authz.js';
+import {
+  NO_PANEL_PROVIDER_ID,
+  requirePatientAccess,
+  requirePatientWrite,
+  scopedProviderId,
+} from '../../utils/authz.js';
 import {
   ARCHETYPE_MRN_BY_SLUG,
   loadPatientCockpitFromDb,
@@ -23,6 +28,10 @@ import {
   simulatePanelBatch,
 } from '../../services/clinicalCore/panelCommand.js';
 import { checkProposedDrugSafety } from '../../services/clinicalCore/safety.js';
+import {
+  therapiesForInterventions,
+  type ProposedTherapy,
+} from '../../services/clinicalCore/interventionTherapies.js';
 import {
   buildLocalDeterministicSynthesis,
   requestAetherisSnapshotSynthesis,
@@ -99,7 +108,7 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
   });
 
   // POST /cockpit/panel/delegate — Audited care-team delegation commit
-  fastify.post('/panel/delegate', async (request, reply) => {
+  fastify.post('/panel/delegate', { preHandler: requirePatientWrite }, async (request, reply) => {
     const providerId = scopedProviderId(request);
     const body = (request.body ?? {}) as CockpitDelegateRequest;
     const protocolIds = Array.isArray(body.protocolIds)
@@ -137,7 +146,7 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
         protocolCount: chosen.length,
         impactedPatients,
         huddleBrief: sim.huddleBrief,
-        handoffSummary: `Dispatched ${chosen.length} standing-order protocol${chosen.length === 1 ? '' : 's'} covering ${impactedPatients} patients to care-team workqueues (FHIR R4 Task sync ready).`,
+        handoffSummary: `Logged ${chosen.length} standing-order protocol${chosen.length === 1 ? '' : 's'} covering ${impactedPatients} patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).`,
       },
     };
   });
@@ -199,7 +208,7 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
   });
 
   // POST /cockpit/patients/:id/commit-todo — Pre-commit Layer 4 Safety Gate + Audited EHR Commit
-  fastify.post<{ Params: { id: string } }>('/patients/:id/commit-todo', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/patients/:id/commit-todo', { preHandler: requirePatientWrite }, async (request, reply) => {
     const resolvedId = await resolveCockpitPatientId(request.params.id);
     if (!resolvedId) {
       return reply.status(404).send({
@@ -220,17 +229,43 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
       });
     }
 
-    const body = (request.body ?? {}) as CockpitTodoCommitRequest;
+    const body = (request.body ?? {}) as Partial<CockpitTodoCommitRequest>;
     const stagedConditions = Array.isArray(body.stagedConditions) ? body.stagedConditions : [];
-    const activeInterventions = Array.isArray(body.activeInterventions)
-      ? body.activeInterventions.filter((x): x is string => typeof x === 'string')
-      : [];
-    const stagedPrevention = Array.isArray(body.stagedPrevention)
-      ? body.stagedPrevention.filter((x): x is string => typeof x === 'string')
-      : [];
-    const proposedTherapies = Array.isArray(body.proposedTherapies) ? body.proposedTherapies : [];
+    const activeInterventions = stringList(body.activeInterventions);
+    const stagedPrevention = stringList(body.stagedPrevention);
+    const clientTherapies = Array.isArray(body.proposedTherapies) ? body.proposedTherapies : [];
 
-    // Layer 4 Hard Pharmacologic Safety Gate — NEVER bypassed
+    // Everything committed must be something the server itself derived for this
+    // patient. Client-supplied codes, names, or intervention ids are never trusted.
+    const knownInterventions = new Set(cockpit.interventions.map((i) => i.id));
+    const knownPrevention = new Set(cockpit.preventionItems.map((p) => p.id));
+    const unlistedById = new Map(cockpit.unlistedConditions.map((c) => [c.conditionId, c]));
+    const stagedConditionIds = [
+      ...new Set(stagedConditions.map((c) => String((c as { conditionId?: unknown })?.conditionId ?? ''))),
+    ];
+
+    const unknownItems = [
+      ...activeInterventions.filter((id) => !knownInterventions.has(id)),
+      ...stagedPrevention.filter((id) => !knownPrevention.has(id)),
+      ...stagedConditionIds.filter((id) => !unlistedById.has(id)),
+    ];
+    const { therapies: mappedTherapies, unmapped } = therapiesForInterventions(
+      activeInterventions.filter((id) => knownInterventions.has(id)),
+    );
+    if (unknownItems.length > 0 || unmapped.length > 0) {
+      return reply.status(422).send({
+        success: false,
+        error: {
+          code: 'UNVERIFIABLE_ITEMS',
+          message:
+            'One or more staged items are not part of the current cockpit for this patient and cannot be safety-checked. Refresh the patient and stage again.',
+        },
+      });
+    }
+
+    // Layer 4 Hard Pharmacologic Safety Gate — NEVER bypassed. Runs on the
+    // server-side therapy mapping of every staged intervention, plus any
+    // therapies the client proposed explicitly.
     const latestObs: Record<string, number> = {};
     const obsSeries: Record<string, number[]> = {};
     for (const panel of cockpit.organPanels) {
@@ -252,17 +287,26 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
       knownEvidenceRefs: new Set<string>(),
     };
 
+    const therapiesToCheck: ProposedTherapy[] = [
+      ...mappedTherapies,
+      ...clientTherapies
+        .filter((rx): rx is { ingredient: string; dailyDoseMg?: number } =>
+          typeof rx?.ingredient === 'string' && rx.ingredient.trim() !== '',
+        )
+        .map((rx) => ({ ingredient: rx.ingredient, dailyDoseMg: rx.dailyDoseMg })),
+    ];
     const vetoReasons: string[] = [];
-    for (const rx of proposedTherapies) {
-      if (typeof rx?.ingredient === 'string' && rx.ingredient.trim()) {
-        vetoReasons.push(...checkProposedDrugSafety(safetyCtx, rx.ingredient, rx.dailyDoseMg ?? 0));
-      }
+    for (const rx of therapiesToCheck) {
+      vetoReasons.push(
+        ...checkProposedDrugSafety(safetyCtx, rx.ingredient, rx.dailyDoseMg ?? 0, { route: rx.route }),
+      );
     }
 
     const auditId = randomUUID();
     if (vetoReasons.length > 0) {
       await request.auditLog('cockpit_gate_veto', 'cockpit_patient', undefined, {
         veto_count: vetoReasons.length,
+        therapies_checked: therapiesToCheck.length,
         has_allergy_veto: vetoReasons.some((v) => v.includes('ALLERGY_VETO')),
         has_renal_veto: vetoReasons.some((v) => v.includes('RENAL_CAP_VETO')),
         has_hyperkalemia_veto: vetoReasons.some((v) => v.includes('HYPERKALEMIA_VETO')),
@@ -279,43 +323,54 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
           auditId,
           conditionsAdded: 0,
           ordersStaged: 0,
+          ehrSync: 'not_sent',
           verification: { status: 'vetoed', vetoReasons },
           apSynthesis: '',
           patientAvs: '',
-          handoffSummary: 'Commit blocked by Layer 4 Safety Gate.',
+          handoffSummary: 'Commit blocked by Layer 4 Safety Gate. Nothing was saved.',
         },
       });
     }
 
-    // Persist newly accepted unlisted conditions into phm_edw.condition_diagnosis (idempotent)
-    let conditionsAdded = 0;
-    const providerId = scopedProviderId(request) ?? 2816;
-    for (const cond of stagedConditions) {
-      if (!cond.icd10 || !cond.name) continue;
-      const existingCond = await sql<Array<{ condition_id: number }>>`
-        SELECT condition_id FROM phm_edw.condition
-        WHERE condition_code = ${cond.icd10}
-        LIMIT 1
-      `;
-      let conditionId = existingCond[0]?.condition_id;
-      if (!conditionId) {
-        const [created] = await sql<Array<{ condition_id: number }>>`
-          INSERT INTO phm_edw.condition (
-            condition_code, condition_name, code_system, description, active_ind, effective_start_date
-          )
-          VALUES (${cond.icd10}, ${cond.name}, 'ICD-10', ${cond.name}, 'Y', CURRENT_DATE)
-          RETURNING condition_id
-        `;
-        conditionId = created.condition_id;
-      }
+    // Persist accepted, server-derived unlisted conditions with provenance in one
+    // transaction. Provider is recorded only when the user is bound to one.
+    const scopedProvider = scopedProviderId(request);
+    const providerId =
+      scopedProvider !== undefined && scopedProvider !== NO_PANEL_PROVIDER_ID ? scopedProvider : null;
+    const userId = request.user.sub;
+    const accepted = stagedConditionIds.map((id) => unlistedById.get(id)!);
 
-      const alreadyOnList = await sql<Array<{ condition_diagnosis_id: number }>>`
-        SELECT condition_diagnosis_id FROM phm_edw.condition_diagnosis
-        WHERE patient_id = ${resolvedId} AND condition_id = ${conditionId} AND active_ind = 'Y'
-        LIMIT 1
-      `;
-      if (!alreadyOnList[0]) {
-        await sql`
+    const conditionsAdded = await sql.begin(async (transaction) => {
+      // postgres.js TransactionSql drops the call signature in its types; same
+      // cast as services/problemListService.ts.
+      const tx = transaction as unknown as typeof sql;
+      let added = 0;
+      for (const cond of accepted) {
+        const existingCond = await tx<Array<{ condition_id: number }>>`
+          SELECT condition_id FROM phm_edw.condition
+          WHERE condition_code = ${cond.icd10}
+          LIMIT 1
+        `;
+        let conditionId = existingCond[0]?.condition_id;
+        if (!conditionId) {
+          const [created] = await tx<Array<{ condition_id: number }>>`
+            INSERT INTO phm_edw.condition (
+              condition_code, condition_name, code_system, description, active_ind, effective_start_date
+            )
+            VALUES (${cond.icd10}, ${cond.name}, 'ICD-10', ${cond.name}, 'Y', CURRENT_DATE)
+            RETURNING condition_id
+          `;
+          conditionId = created.condition_id;
+        }
+
+        const alreadyOnList = await tx<Array<{ condition_diagnosis_id: number }>>`
+          SELECT condition_diagnosis_id FROM phm_edw.condition_diagnosis
+          WHERE patient_id = ${resolvedId} AND condition_id = ${conditionId} AND active_ind = 'Y'
+          LIMIT 1
+        `;
+        if (alreadyOnList[0]) continue;
+
+        const [dx] = await tx<Array<{ condition_diagnosis_id: number }>>`
           INSERT INTO phm_edw.condition_diagnosis (
             patient_id, provider_id, condition_id, diagnosis_type, diagnosis_status,
             onset_date, primary_indicator, active_ind, effective_start_date
@@ -324,22 +379,39 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
             ${resolvedId}, ${providerId}, ${conditionId}, 'CHRONIC', 'ACTIVE',
             CURRENT_DATE, 'N', 'Y', CURRENT_DATE
           )
+          RETURNING condition_diagnosis_id
         `;
-        conditionsAdded++;
+        await tx`
+          INSERT INTO public.cockpit_problem_list_provenance (
+            condition_diagnosis_id, patient_id, derived_condition_id, icd10_code, snomed_code,
+            confidence, evidence_tags, guideline, entered_by_user_id, entered_by_provider_id, audit_id
+          )
+          VALUES (
+            ${dx.condition_diagnosis_id}, ${resolvedId}, ${cond.conditionId}, ${cond.icd10},
+            ${cond.snomed || null}, ${cond.confidence}, ${tx.json(cond.evidenceTags)}, ${cond.guideline},
+            ${userId}, ${providerId}, ${auditId}
+          )
+        `;
+        added++;
       }
-    }
+      return added;
+    });
 
     const sim = simulatePatientInterventions(cockpit, activeInterventions);
     const ordersStaged = activeInterventions.length + stagedPrevention.length;
 
     // PHI-safe aggregate audit only
     await request.auditLog('cockpit_todo_commit', 'cockpit_patient', undefined, {
+      audit_id: auditId,
       conditions_added: conditionsAdded,
       interventions_staged: activeInterventions.length,
       prevention_staged: stagedPrevention.length,
+      therapies_checked: therapiesToCheck.length,
       verification_status: 'passed',
+      ehr_sync: 'not_sent',
     });
 
+    const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
     return {
       success: true,
       data: {
@@ -347,10 +419,14 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
         auditId,
         conditionsAdded,
         ordersStaged,
+        ehrSync: 'not_sent',
         verification: { status: 'passed', vetoReasons: [] },
         apSynthesis: sim.apSynthesis,
         patientAvs: sim.patientAvs,
-        handoffSummary: `Committed ${conditionsAdded} problem-list addition${conditionsAdded === 1 ? '' : 's'} and staged ${ordersStaged} evidence-based action${ordersStaged === 1 ? '' : 's'} (Layer 4 verified · EHR FHIR R4 synced).`,
+        handoffSummary:
+          `Saved ${plural(conditionsAdded, 'problem-list addition')} to Medgnosis and carried ` +
+          `${plural(ordersStaged, 'staged action')} into the encounter plan (Layer 4 checked ` +
+          `${plural(therapiesToCheck.length, 'therapy')}). Not sent to the EHR — place orders there.`,
       },
     };
   });
@@ -434,4 +510,8 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
     reply.raw.end();
     return reply;
   });
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
 }

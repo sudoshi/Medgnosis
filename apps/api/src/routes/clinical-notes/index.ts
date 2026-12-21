@@ -14,7 +14,7 @@ import { config } from '../../config.js';
 import { generateCompletion } from '../../services/llmClient.js';
 import { aiGateMiddleware } from '../../middleware/aiGate.js';
 import { getPatientClinicalContext } from '../../services/patientContext.js';
-import { requirePatientAccess } from '../../utils/authz.js';
+import { requirePatientAccess, requirePatientWrite } from '../../utils/authz.js';
 
 export default async function clinicalNoteRoutes(
   fastify: FastifyInstance,
@@ -23,7 +23,7 @@ export default async function clinicalNoteRoutes(
   fastify.addHook('preHandler', fastify.authenticate);
 
   // POST /clinical-notes — Create a new draft note
-  fastify.post('/', async (request, reply) => {
+  fastify.post('/', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parseResult = clinicalNoteCreateSchema.safeParse(request.body);
     if (!parseResult.success) {
       return reply.status(400).send({
@@ -93,7 +93,7 @@ export default async function clinicalNoteRoutes(
 
   // PATCH /clinical-notes/:noteId — Update SOAP sections (auto-save)
   fastify.patch<{ Params: { noteId: string } }>(
-    '/:noteId',
+    '/:noteId', { preHandler: requirePatientWrite },
     async (request, reply) => {
       const { noteId } = request.params;
 
@@ -198,7 +198,7 @@ export default async function clinicalNoteRoutes(
 
   // POST /clinical-notes/:noteId/finalize — Lock and sign the note
   fastify.post<{ Params: { noteId: string } }>(
-    '/:noteId/finalize',
+    '/:noteId/finalize', { preHandler: requirePatientWrite },
     async (request, reply) => {
       const { noteId } = request.params;
 
@@ -242,7 +242,7 @@ export default async function clinicalNoteRoutes(
 
   // POST /clinical-notes/:noteId/amend — Amend a finalized note
   fastify.post<{ Params: { noteId: string } }>(
-    '/:noteId/amend',
+    '/:noteId/amend', { preHandler: requirePatientWrite },
     async (request, reply) => {
       const { noteId } = request.params;
       const body = request.body as { reason?: string };
@@ -301,7 +301,7 @@ export default async function clinicalNoteRoutes(
 
   // DELETE /clinical-notes/:noteId — Soft-delete (drafts only)
   fastify.delete<{ Params: { noteId: string } }>(
-    '/:noteId',
+    '/:noteId', { preHandler: requirePatientWrite },
     async (request, reply) => {
       const { noteId } = request.params;
 

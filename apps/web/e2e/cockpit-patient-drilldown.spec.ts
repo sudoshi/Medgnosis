@@ -64,16 +64,18 @@ test.describe('Tier 2 Patient Organ-Synthesis Cockpit', () => {
     await page.keyboard.press('s');
     const drawer = page.getByLabel('Clinical To-Do and EHR Staging Drawer');
     await expect(drawer).toBeVisible();
-    await expect(drawer).toContainText('Host EHR Connected · FHIR R4 Auto-Mapped');
+    await expect(drawer).toContainText('Saved in Medgnosis · not sent to EHR');
+    await expect(drawer).not.toContainText('Host EHR Connected');
 
     const drawerText = await drawer.innerText();
     expect(drawerText).not.toContain('"resourceType"');
     expect(drawerText).not.toContain('"Condition"');
     expect(drawerText).not.toContain('"ServiceRequest"');
 
-    // Commit staged actions to EHR
-    await drawer.getByRole('button', { name: /Commit .* Actions to EHR/i }).click();
-    await expect(drawer.getByText(/Committed 1 problem-list addition/i)).toBeVisible();
+    // Save staged actions (Medgnosis only; nothing is sent to the EHR)
+    await drawer.getByRole('button', { name: /Save .* Actions to Medgnosis/i }).click();
+    await expect(drawer.getByText(/Saved 1 problem-list addition/i)).toBeVisible();
+    await expect(drawer.getByText(/Not sent to the EHR/i)).toBeVisible();
 
     // Close drawer via Esc, then verify the single global Abby AI top-bar button opens the slide-over
     await page.keyboard.press('Escape');

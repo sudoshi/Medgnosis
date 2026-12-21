@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { bulkProblemActionSchema } from '@medgnosis/shared';
 import { applyBulk, type BulkAction } from '../../services/problemListService.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function problemListRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -47,7 +48,7 @@ export default async function problemListRoutes(fastify: FastifyInstance): Promi
   });
 
   // POST /problem-list/bulk?dry_run=true — apply curation actions
-  fastify.post('/bulk', async (request, reply) => {
+  fastify.post('/bulk', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = bulkProblemActionSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({

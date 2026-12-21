@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { protocolEnrollSchema } from '@medgnosis/shared';
 import { expiryDate } from '../../services/autoOrders.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function autoOrdersRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -45,7 +46,7 @@ export default async function autoOrdersRoutes(fastify: FastifyInstance): Promis
   });
 
   // POST /auto-orders/enrollments — enroll a patient (pending co-sign)
-  fastify.post('/enrollments', async (request, reply) => {
+  fastify.post('/enrollments', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = protocolEnrollSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ success: false, error: { code: 'VALIDATION_ERROR', message: 'patient_id and protocol_id required' } });
@@ -64,7 +65,7 @@ export default async function autoOrdersRoutes(fastify: FastifyInstance): Promis
   });
 
   // POST /auto-orders/enrollments/:id/cosign — provider co-sign → active, 5yr standing
-  fastify.post<{ Params: { id: string } }>('/enrollments/:id/cosign', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/enrollments/:id/cosign', { preHandler: requirePatientWrite }, async (request, reply) => {
     const actor = request.user.email ?? request.user.sub;
     const today = new Date().toISOString().slice(0, 10);
     const [row] = await sql<{ enrollment_id: number }[]>`
@@ -81,7 +82,7 @@ export default async function autoOrdersRoutes(fastify: FastifyInstance): Promis
   });
 
   // POST /auto-orders/enrollments/:id/disenroll
-  fastify.post<{ Params: { id: string } }>('/enrollments/:id/disenroll', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/enrollments/:id/disenroll', { preHandler: requirePatientWrite }, async (request, reply) => {
     const [row] = await sql<{ enrollment_id: number }[]>`
       UPDATE phm_edw.protocol_enrollment
       SET status = 'disenrolled'

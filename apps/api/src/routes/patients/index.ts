@@ -9,7 +9,7 @@ import { sql } from '@medgnosis/db';
 import { patientSearchSchema, patientCreateSchema } from '@medgnosis/shared';
 import { getSolrClient } from '../../plugins/solr.js';
 import { buildSearchCoreQuery } from '@medgnosis/solr';
-import { requirePatientAccess, scopedProviderId } from '../../utils/authz.js';
+import { requirePatientAccess, requirePatientWrite, scopedProviderId } from '../../utils/authz.js';
 
 export default async function patientRoutes(fastify: FastifyInstance): Promise<void> {
   // All patient routes require authentication
@@ -838,7 +838,7 @@ export default async function patientRoutes(fastify: FastifyInstance): Promise<v
   );
 
   // POST /patients — Create patient
-  fastify.post('/', async (request, reply) => {
+  fastify.post('/', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parseResult = patientCreateSchema.safeParse(request.body);
     if (!parseResult.success) {
       return reply.status(400).send({

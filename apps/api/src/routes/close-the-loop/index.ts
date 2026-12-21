@@ -8,7 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from '@medgnosis/db';
 import { loopResolveSchema } from '@medgnosis/shared';
 import { computeOutcomeMetrics, parseWindowDays } from '../../services/outcomeTracking.js';
-import { scopedProviderId } from '../../utils/authz.js';
+import { requirePatientWrite, scopedProviderId } from '../../utils/authz.js';
 
 function boundedInt(raw: string | undefined, fallback: number, max: number): number {
   const parsed = Number.parseInt(raw ?? '', 10);
@@ -98,7 +98,7 @@ export default async function closeTheLoopRoutes(fastify: FastifyInstance): Prom
   });
 
   // POST /close-the-loop/:id/resolve — document a terminal disposition
-  fastify.post<{ Params: { id: string } }>('/:id/resolve', async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/:id/resolve', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = loopResolveSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({

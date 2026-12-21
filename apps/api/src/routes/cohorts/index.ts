@@ -13,6 +13,7 @@ import {
   summarizeCohortCounts,
   type CohortCriteria,
 } from '../../services/cohortFlags.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function cohortRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -101,7 +102,7 @@ export default async function cohortRoutes(fastify: FastifyInstance): Promise<vo
   });
 
   // POST /cohorts/message — closed-loop specialist → PCP
-  fastify.post('/message', async (request, reply) => {
+  fastify.post('/message', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = cohortMessageSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid message' } });
@@ -138,7 +139,7 @@ export default async function cohortRoutes(fastify: FastifyInstance): Promise<vo
   });
 
   // POST /cohorts/message/:id/resolve — PCP documents the disposition (closes the loop)
-  fastify.post<{ Params: { id: string }; Body: { disposition?: string } }>('/message/:id/resolve', async (request, reply) => {
+  fastify.post<{ Params: { id: string }; Body: { disposition?: string } }>('/message/:id/resolve', { preHandler: requirePatientWrite }, async (request, reply) => {
     const disposition = (request.body as { disposition?: string })?.disposition ?? 'Acknowledged';
     const actor = request.user.email ?? request.user.sub;
     const [row] = await sql<{ message_id: number }[]>`

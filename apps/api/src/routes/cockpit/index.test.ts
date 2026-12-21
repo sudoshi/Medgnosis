@@ -13,6 +13,8 @@ const {
   mockRequirePatientAccess,
   mockScopedProviderId,
   mockRequestAetherisSynthesis,
+  mockSql,
+  mockTx,
 } = vi.hoisted(() => ({
   mockResolvePatientId: vi.fn(),
   mockLoadPatientCockpit: vi.fn(),
@@ -20,14 +22,23 @@ const {
   mockRequirePatientAccess: vi.fn(),
   mockScopedProviderId: vi.fn(),
   mockRequestAetherisSynthesis: vi.fn(),
+  mockSql: vi.fn(async () => [] as unknown[]),
+  mockTx: vi.fn(async () => [] as unknown[]),
 }));
 
-vi.mock('@medgnosis/db', () => ({
-  sql: vi.fn(async () => []),
-}));
+vi.mock('@medgnosis/db', () => {
+  const tx = Object.assign(mockTx, { json: (v: unknown) => v });
+  const sql = Object.assign(mockSql, {
+    json: (v: unknown) => v,
+    begin: async (cb: (t: typeof tx) => Promise<unknown>) => cb(tx),
+  });
+  return { sql };
+});
 
 vi.mock('../../utils/authz.js', () => ({
+  NO_PANEL_PROVIDER_ID: -1,
   requirePatientAccess: mockRequirePatientAccess,
+  requirePatientWrite: async () => undefined,
   scopedProviderId: mockScopedProviderId,
 }));
 
@@ -86,7 +97,23 @@ const samplePatientCockpit: CockpitPatientResponse = {
   medications: [],
   allergies: [{ id: 'alg-1', substance: 'Lisinopril (cough)', drugClass: 'ACEI', reaction: 'cough', severity: 'moderate' }],
   listedConditions: [],
-  unlistedConditions: [],
+  unlistedConditions: [
+    {
+      conditionId: 'unl-ckd3a',
+      name: 'Chronic kidney disease, stage 3a',
+      icd10: 'N18.31',
+      snomed: '700378005',
+      severity: 'critical',
+      confidence: 96,
+      guideline: 'KDIGO 2024',
+      hcc: 'HCC 329',
+      summary: 'eGFR < 60 on 3 results > 90 days apart',
+      evidenceTags: ['egfr-54'],
+      linkedAnalytes: ['egfr'],
+      recommendedAction: 'Add to problem list',
+      disposition: 'pending',
+    },
+  ],
   safetyHazards: [],
   silentDrifts: [],
   extractedFacts: [],
@@ -134,7 +161,19 @@ const samplePatientCockpit: CockpitPatientResponse = {
     cockcroftGault: 65,
     prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9 },
   },
-  preventionItems: [],
+  preventionItems: [
+    {
+      id: 'prev-crc',
+      category: 'general',
+      title: 'Colorectal cancer screening',
+      authority: 'USPSTF',
+      grade: 'A',
+      status: 'overdue',
+      tone: 'caution',
+      detail: 'No colonoscopy on file',
+      recommendedOrder: 'FIT',
+    },
+  ],
   interventions: [
     {
       id: 'int-sglt2i',
@@ -145,6 +184,16 @@ const samplePatientCockpit: CockpitPatientResponse = {
       impactSummary: 'uACR -36%',
       linkedAnalytes: ['egfr', 'uacr'],
       deltas: { hba1c: -0.6 },
+    },
+    {
+      id: 'int-stop-nsaid',
+      title: 'Discontinue OTC NSAID -> Topical Diclofenac',
+      category: 'safety',
+      guideline: 'KDIGO 2024 / ACR',
+      description: 'Breaks triple whammy',
+      impactSummary: 'eGFR +4.5',
+      linkedAnalytes: ['egfr'],
+      deltas: { egfr: 4.5 },
     },
   ],
   progressNotes: [],
@@ -373,5 +422,95 @@ describe('Cockpit API Routes', () => {
     expect(sse.body).toContain('event: synthesis');
     expect(sse.body).toContain('Verified MedGemma synthesis');
     expect(sse.body).toContain('event: done');
+  });
+  it('runs the safety gate on server-mapped therapies even when the client sends none', async () => {
+    const auditSpy = vi.fn(async () => undefined);
+    mockLoadPatientCockpit.mockResolvedValue({
+      ...samplePatientCockpit,
+      allergies: [{ id: 'alg-2', substance: 'Empagliflozin (rash)', drugClass: 'SGLT2I', reaction: 'rash', severity: 'moderate' }],
+    });
+    const app = await buildTestApp(auditSpy);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/patients/1005799/commit-todo',
+      payload: { stagedConditions: [], activeInterventions: ['int-sglt2i'], stagedPrevention: [] },
+    });
+
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('SAFETY_GATE_VETO');
+    expect(res.json().data.verification.vetoReasons.join(' ')).toContain('ALLERGY_VETO');
+    expect(mockTx).not.toHaveBeenCalled();
+  });
+
+  it('does not veto the topical NSAID substitute in CKD', async () => {
+    const app = await buildTestApp();
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/patients/1005799/commit-todo',
+      payload: { stagedConditions: [], activeInterventions: ['int-stop-nsaid'], stagedPrevention: [] },
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.verification.status).toBe('passed');
+  });
+
+  it.each([
+    ['an intervention', { activeInterventions: ['int-made-up'] }],
+    ['a prevention item', { stagedPrevention: ['prev-made-up'] }],
+    ['a condition', { stagedConditions: [{ conditionId: 'unl-made-up', icd10: 'Z00.00', name: 'Invented' }] }],
+  ])('refuses %s the server did not derive for this patient', async (_label, extra) => {
+    const app = await buildTestApp();
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/patients/1005799/commit-todo',
+      payload: { stagedConditions: [], activeInterventions: [], stagedPrevention: [], ...extra },
+    });
+
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('UNVERIFIABLE_ITEMS');
+    expect(mockTx).not.toHaveBeenCalled();
+  });
+
+  it('writes the server-derived code with provenance, ignores client codes, and never invents a provider', async () => {
+    mockScopedProviderId.mockReturnValue(undefined);
+    mockTx
+      .mockResolvedValueOnce([{ condition_id: 77 }]) // existing condition master row
+      .mockResolvedValueOnce([]) // not already on the problem list
+      .mockResolvedValueOnce([{ condition_diagnosis_id: 9001 }]) // condition_diagnosis insert
+      .mockResolvedValueOnce([]); // provenance insert
+    const app = await buildTestApp();
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/patients/1005799/commit-todo',
+      payload: {
+        stagedConditions: [{ conditionId: 'unl-ckd3a', icd10: 'Z00.00', name: 'Client-supplied name' }],
+        activeInterventions: [],
+        stagedPrevention: [],
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json().data;
+    expect(body.conditionsAdded).toBe(1);
+    expect(body.ehrSync).toBe('not_sent');
+    expect(body.handoffSummary).toContain('Not sent to the EHR');
+    expect(body.handoffSummary).not.toMatch(/synced/i);
+
+    const values = mockTx.mock.calls.flatMap((call) => call.slice(1) as unknown[]);
+    expect(values).toContain('N18.31');
+    expect(values).not.toContain('Z00.00');
+    expect(values).not.toContain('Client-supplied name');
+    expect(values).not.toContain(2816);
+
+    const diagnosisInsert = mockTx.mock.calls[2]!;
+    expect((diagnosisInsert[0] as string[]).join('?')).toContain('INSERT INTO phm_edw.condition_diagnosis');
+    expect(diagnosisInsert.slice(1)).toContain(null);
+    const provenanceInsert = mockTx.mock.calls[3]!;
+    expect((provenanceInsert[0] as string[]).join('?')).toContain('cockpit_problem_list_provenance');
+    expect(provenanceInsert.slice(1)).toEqual(expect.arrayContaining([9001, 'unl-ckd3a', 'N18.31', 'u-1']));
   });
 });

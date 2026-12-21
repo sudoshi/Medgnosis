@@ -577,7 +577,7 @@ export async function mockAuthenticatedShellApis(page: Page): Promise<void> {
       protocolCount: 1,
       impactedPatients: 14,
       huddleBrief: 'Morning huddle brief',
-      handoffSummary: 'Dispatched 1 protocol covering 14 patients.',
+      handoffSummary: 'Logged 1 standing-order protocol covering 14 patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).',
     }));
   });
 
@@ -1722,7 +1722,7 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
         protocolCount: 1,
         impactedPatients: 14,
         huddleBrief: 'Morning huddle brief',
-        handoffSummary: 'Dispatched 1 protocol covering 14 patients.',
+        handoffSummary: 'Logged 1 standing-order protocol covering 14 patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).',
       }));
     }
 
@@ -1751,10 +1751,12 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
         auditId: 'audit-commit-1',
         conditionsAdded: 1,
         ordersStaged: 2,
+        ehrSync: 'not_sent',
         verification: { status: 'passed', vetoReasons: [] },
         apSynthesis: 'ASSESSMENT & PLAN — Committed.',
         patientAvs: 'Summary for Ehr.',
-        handoffSummary: 'Committed 1 problem-list addition and staged 2 actions (Layer 4 verified).',
+        handoffSummary:
+          'Saved 1 problem-list addition to Medgnosis and carried 2 staged actions into the encounter plan (Layer 4 checked 1 therapy). Not sent to the EHR — place orders there.',
       }));
     }
 
@@ -2473,7 +2475,7 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         protocolCount: 1,
         impactedPatients: 14,
         huddleBrief: 'Morning huddle brief',
-        handoffSummary: 'Dispatched 1 protocol covering 14 patients.',
+        handoffSummary: 'Logged 1 standing-order protocol covering 14 patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).',
       }));
     }
 
@@ -2502,10 +2504,12 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         auditId: 'audit-commit-1',
         conditionsAdded: 1,
         ordersStaged: 2,
+        ehrSync: 'not_sent',
         verification: { status: 'passed', vetoReasons: [] },
         apSynthesis: 'ASSESSMENT & PLAN — Committed.',
         patientAvs: 'Summary for Ehr.',
-        handoffSummary: 'Committed 1 problem-list addition and staged 2 actions (Layer 4 verified).',
+        handoffSummary:
+          'Saved 1 problem-list addition to Medgnosis and carried 2 staged actions into the encounter plan (Layer 4 checked 1 therapy). Not sent to the EHR — place orders there.',
       }));
     }
 

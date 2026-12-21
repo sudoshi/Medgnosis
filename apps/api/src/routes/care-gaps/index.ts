@@ -7,7 +7,7 @@ import { sql } from '@medgnosis/db';
 import { careGapUpdateSchema } from '@medgnosis/shared';
 import { getSolrClient } from '../../plugins/solr.js';
 import { buildSearchCoreQuery } from '@medgnosis/solr';
-import { scopedProviderId } from '../../utils/authz.js';
+import { requirePatientWrite, scopedProviderId } from '../../utils/authz.js';
 
 export default async function careGapRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -109,7 +109,7 @@ export default async function careGapRoutes(fastify: FastifyInstance): Promise<v
   });
 
   // PATCH /care-gaps/:id — Update care gap status
-  fastify.patch<{ Params: { id: string } }>('/:id', async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/:id', { preHandler: requirePatientWrite }, async (request, reply) => {
     const { id } = request.params;
     const parseResult = careGapUpdateSchema.safeParse(request.body);
     if (!parseResult.success) {

@@ -17,7 +17,7 @@ import errorHandlerPlugin from './plugins/error-handler.js';
 import websocketPlugin from './plugins/websocket.js';
 import solrPlugin from './plugins/solr.js';
 import { registerRoutes } from './routes/index.js';
-import { logRedactionOptions } from './observability/redaction.js';
+import { logRedactionOptions, logSerializers } from './observability/redaction.js';
 import { initSentry } from './observability/sentry.js';
 import { buildHelmetOptions, shouldRegisterSwagger } from './security/http.js';
 
@@ -27,6 +27,8 @@ export async function buildApp() {
   const fastify = Fastify({
     logger: {
       level: config.isDev ? 'debug' : 'info',
+      // Mask sensitive query params (e.g. /ws?token=<JWT>) in the logged url.
+      serializers: logSerializers,
       // Pino pretty-print in development
       ...(config.isDev
         ? {

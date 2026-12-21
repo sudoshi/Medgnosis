@@ -5,6 +5,7 @@
 import type { FastifyInstance } from 'fastify';
 import { superNoteFinalizeSchema } from '@medgnosis/shared';
 import { assembleSuperNote, finalizeSuperNote, type ApEntry } from '../../services/superNote.js';
+import { requirePatientWrite } from '../../utils/authz.js';
 
 export default async function superNoteRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -19,7 +20,7 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
   });
 
   // POST /supernote/:patientId/finalize — write the note + code the A&P diagnoses
-  fastify.post<{ Params: { patientId: string } }>('/:patientId/finalize', async (request, reply) => {
+  fastify.post<{ Params: { patientId: string } }>('/:patientId/finalize', { preHandler: requirePatientWrite }, async (request, reply) => {
     const parsed = superNoteFinalizeSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({

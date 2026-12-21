@@ -101,3 +101,50 @@ function redactSensitiveString(value: string): string {
     .replace(EMAIL_PATTERN, REDACTION_CENSOR)
     .replace(SSN_PATTERN, REDACTION_CENSOR);
 }
+
+/**
+ * Masks the values of sensitive query parameters in a request URL. Pino path
+ * redaction covers req.query.*, but the request log line also carries the raw
+ * url string (e.g. the WebSocket upgrade `/ws?token=<JWT>`).
+ */
+export function redactUrl(url: string): string {
+  const q = url.indexOf('?');
+  if (q === -1) return url;
+  const query = url
+    .slice(q + 1)
+    .split('&')
+    .map((pair) => {
+      const eq = pair.indexOf('=');
+      if (eq === -1) return pair;
+      let key = pair.slice(0, eq);
+      try {
+        key = decodeURIComponent(key);
+      } catch {
+        // keep the raw key; a malformed escape is not a reason to leak the value
+      }
+      return isSensitiveKey(key) ? `${pair.slice(0, eq)}=${encodeURIComponent(REDACTION_CENSOR)}` : pair;
+    })
+    .join('&');
+  return `${url.slice(0, q)}?${query}`;
+}
+
+interface SerializableRequest {
+  method: string;
+  url: string;
+  host?: string;
+  ip?: string;
+  socket?: { remotePort?: number };
+}
+
+/** Fastify logger serializers: the default request shape, with the url redacted. */
+export const logSerializers = {
+  req(request: SerializableRequest) {
+    return {
+      method: request.method,
+      url: redactUrl(request.url),
+      host: request.host,
+      remoteAddress: request.ip,
+      remotePort: request.socket?.remotePort,
+    };
+  },
+};

@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from '@medgnosis/db';
+import { hasPermission } from '../services/auth/permissions.js';
 
 export interface ActorScope {
   providerId: number | undefined;
@@ -125,4 +126,20 @@ export async function requirePatientAccess(
 
   await reply.status(403).send(forbiddenBody(format));
   return false;
+}
+
+/**
+ * Route-level preHandler for clinical writes (care gaps, notes, orders, problem
+ * list, cockpit commits, worklist dispositions). Runs after the route file's
+ * authenticate hook; read-only roles such as analyst are refused.
+ */
+export async function requirePatientWrite(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  if (hasPermission(request.user.role, 'patients:write')) return;
+  await reply.status(403).send({
+    success: false,
+    error: {
+      code: 'FORBIDDEN',
+      message: "Permission 'patients:write' is required to change clinical data",
+    },
+  });
 }

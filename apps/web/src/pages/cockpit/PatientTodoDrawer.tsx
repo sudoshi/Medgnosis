@@ -252,7 +252,7 @@ export function PatientTodoDrawer({ cockpit, simulation }: PatientTodoDrawerProp
         onSuccess: (resp) => {
           const summary =
             resp.data?.handoffSummary ??
-            `Committed ${totalStaged} clinical actions to host EHR.`;
+            `Saved ${totalStaged} clinical actions in Medgnosis (not sent to the EHR).`;
           setHandoffBanner(summary);
           toast.success('Clinical To-Do committed and audited');
         },
@@ -295,9 +295,9 @@ export function PatientTodoDrawer({ cockpit, simulation }: PatientTodoDrawerProp
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="fhir-silent-pill">
-                <span className="beacon optimal" aria-hidden="true" />
-                <span>Host EHR Connected · FHIR R4 Auto-Mapped</span>
+              <span className="fhir-silent-pill" title="Commits are saved in Medgnosis only. Place orders in the EHR.">
+                <span className="beacon caution" aria-hidden="true" />
+                <span>Saved in Medgnosis · not sent to EHR</span>
               </span>
               <button
                 type="button"
@@ -572,8 +572,8 @@ export function PatientTodoDrawer({ cockpit, simulation }: PatientTodoDrawerProp
                   <Send size={12} aria-hidden="true" />
                   <span>
                     {commitMut.isPending
-                      ? 'Verifying & Committing...'
-                      : `Commit ${totalStaged} Actions to EHR`}
+                      ? 'Safety-checking & saving...'
+                      : `Save ${totalStaged} Actions to Medgnosis`}
                   </span>
                 </button>
               </div>

@@ -410,6 +410,8 @@ export interface CockpitTodoCommitResponse {
   auditId: string;
   conditionsAdded: number;
   ordersStaged: number;
+  /** Cockpit commits are saved in Medgnosis only; nothing is written to the host EHR. */
+  ehrSync: 'not_sent';
   verification: {
     status: 'passed' | 'vetoed';
     vetoReasons: string[];
