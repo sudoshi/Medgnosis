@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { QueryError } from '../components/QueryError.js';
 import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
+import { ConditionRegisterPanel } from '../components/coding/ConditionRegisterPanel.js';
 import {
   useHccCapture,
   useEmDistribution,
@@ -32,7 +33,7 @@ import {
   type VbcScenarioCategory,
 } from '../hooks/useCoding.js';
 
-type CodingTab = 'scenarios' | 'providers' | 'v28';
+type CodingTab = 'scenarios' | 'register' | 'providers' | 'v28';
 type CategoryFilter = 'all' | VbcScenarioCategory;
 
 const CATEGORY_LABEL: Record<VbcScenarioCategory, { label: string; chip: string }> = {
@@ -155,6 +156,7 @@ export function CodingPage() {
               {(
                 [
                   ['scenarios', 'Revenue & Quality Scenarios'],
+                  ['register', '81-Condition Register'],
                   ['providers', 'Provider Capture & E&M'],
                   ['v28', 'V28 & Missed HCCs'],
                 ] as [CodingTab, string][]
@@ -466,6 +468,8 @@ export function CodingPage() {
       )}
 
       {/* TAB 2: Provider Capture Leaderboard & E&M Distribution */}
+      {activeTab === 'register' && <ConditionRegisterPanel />}
+
       {activeTab === 'providers' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
           <section className="xl:col-span-7 neo-surface p-0 overflow-hidden">

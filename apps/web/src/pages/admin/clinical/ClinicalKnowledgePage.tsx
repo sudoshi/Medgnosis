@@ -13,6 +13,7 @@ import { MetricCard, fmtDate } from '../helpers.js';
 import { AdminActionGuard } from '../components/AdminActionGuard.js';
 import { InspectorDrawer } from '../components/InspectorDrawer.js';
 import { QueryError } from '../../../components/QueryError.js';
+import { ConditionRegisterPanel } from '../../../components/coding/ConditionRegisterPanel.js';
 import type { ClinicalKnowledgeSummary } from '../types/governance.js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-type KnowledgeTab = 'rules' | 'bundles' | 'risk-models' | 'protocols';
+type KnowledgeTab = 'rules' | 'bundles' | 'register' | 'risk-models' | 'protocols';
 
 export function ClinicalKnowledgePage() {
   const toast = useToast();
@@ -175,6 +176,7 @@ export function ClinicalKnowledgePage() {
           {([
             ['rules', 'Temporal Rules'],
             ['bundles', '45 Disease Bundles'],
+            ['register', '81-Condition Register (V28)'],
             ['risk-models', 'Risk Models'],
             ['protocols', 'Protocols & Cohorts'],
           ] as const).map(([id, label]) => (
@@ -205,6 +207,7 @@ export function ClinicalKnowledgePage() {
               <span>Recompute Risk Models</span>
             </Button>
           )}
+          {tab !== 'register' && (
           <div className="relative w-60">
             <Search size={13} className="absolute left-2.5 top-2 text-ghost" aria-hidden="true" />
             <Input
@@ -214,8 +217,11 @@ export function ClinicalKnowledgePage() {
               className="pl-8 h-7 text-xs"
             />
           </div>
+          )}
         </div>
       </div>
+
+      {tab === 'register' && <ConditionRegisterPanel fillViewport />}
 
       {tab === 'rules' && (
         <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">

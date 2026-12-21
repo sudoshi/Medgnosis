@@ -1,0 +1,1145 @@
+[
+  {
+    "ref_id": "AASLD_HCC2023",
+    "citation": "Singal AG, Llovet JM, Yarchoan M, et al. AASLD Practice Guidance on prevention, diagnosis, and treatment of hepatocellular carcinoma. Hepatology. 2023;78(6):1922-1965.",
+    "ref_type": "Journal article",
+    "pmid": "37199193",
+    "doi": "10.1097/HEP.0000000000000466",
+    "source": "PubMed",
+    "used_by": "GI-01"
+  },
+  {
+    "ref_id": "ACR_GIOP2022",
+    "citation": "Humphrey MB, Russell L, Danila MI, et al. 2022 American College of Rheumatology Guideline for the Prevention and Treatment of Glucocorticoid-Induced Osteoporosis. Arthritis Care Res (Hoboken). 2023;75(12):2405-2419.",
+    "ref_type": "Practice Guideline",
+    "pmid": "37884467",
+    "doi": "10.1002/acr.25240",
+    "source": "PubMed",
+    "used_by": "IM-04"
+  },
+  {
+    "ref_id": "ACR_GOUT2020",
+    "citation": "FitzGerald JD, Dalbeth N, Mikuls T, et al. 2020 American College of Rheumatology Guideline for the Management of Gout. Arthritis Care Res (Hoboken). 2020;72(6):744-760.",
+    "ref_type": "Practice Guideline",
+    "pmid": "32391934",
+    "doi": "10.1002/acr.24180",
+    "source": "PubMed",
+    "used_by": "IM-07"
+  },
+  {
+    "ref_id": "ACR_RA2021",
+    "citation": "Fraenkel L, Bathon JM, England BR, et al. 2021 American College of Rheumatology Guideline for the Treatment of Rheumatoid Arthritis. Arthritis Care Res (Hoboken). 2021;73(7):924-939.",
+    "ref_type": "Practice Guideline; Systematic Review",
+    "pmid": "34101387",
+    "doi": "10.1002/acr.24596",
+    "source": "PubMed",
+    "used_by": "IM-01, IM-02"
+  },
+  {
+    "ref_id": "ADA_NEURO",
+    "citation": "Pop-Busui R, Boulton AJ, Feldman EL, et al. Diabetic Neuropathy: A Position Statement by the American Diabetes Association. Diabetes Care. 2017;40(1):136-154.",
+    "ref_type": "Review",
+    "pmid": "27999003",
+    "doi": "10.2337/dc16-2042",
+    "source": "PubMed",
+    "used_by": "MT-03"
+  },
+  {
+    "ref_id": "ADEYEMI2019",
+    "citation": "Adeyemi A, Delhougne G. Incidence and Economic Burden of Intertrochanteric Fracture: A Medicare Claims Database Analysis. JB JS Open Access. 2019;4(1):e0045.",
+    "ref_type": "Journal article",
+    "pmid": "31161153",
+    "doi": "10.2106/JBJS.OA.18.00045",
+    "source": "PubMed",
+    "used_by": "IM-06"
+  },
+  {
+    "ref_id": "AFGL2023",
+    "citation": "Joglar JA, Chung MK, Armbruster AL, et al. 2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines. Circulation. 2024;149(1):e1-e156.",
+    "ref_type": "Practice Guideline",
+    "pmid": "38033089",
+    "doi": "10.1161/CIR.0000000000001193",
+    "source": "PubMed",
+    "used_by": "CV-03, CV-04"
+  },
+  {
+    "ref_id": "AGA_EPI2023",
+    "citation": "Whitcomb DC, Buchner AM, Forsmark CE. AGA Clinical Practice Update on the Epidemiology, Evaluation, and Management of Exocrine Pancreatic Insufficiency: Expert Review. Gastroenterology. 2023;165(5):1292-1301.",
+    "ref_type": "Practice Guideline; Review",
+    "pmid": "37737818",
+    "doi": "10.1053/j.gastro.2023.07.007",
+    "source": "PubMed",
+    "used_by": "GI-09"
+  },
+  {
+    "ref_id": "AGA_IDA2020",
+    "citation": "Ko CW, Siddique SM, Patel A, et al. AGA Clinical Practice Guidelines on the Gastrointestinal Evaluation of Iron Deficiency Anemia. Gastroenterology. 2020;159(3):1085-1094.",
+    "ref_type": "Practice Guideline",
+    "pmid": "32810434",
+    "doi": "10.1053/j.gastro.2020.06.046",
+    "source": "PubMed",
+    "used_by": "GI-10"
+  },
+  {
+    "ref_id": "AMJAD2018",
+    "citation": "Amjad H, Roth DL, Sheehan OC, et al. Underdiagnosis of Dementia: an Observational Study of Patterns in Diagnosis and Awareness in US Older Adults. J Gen Intern Med. 2018;33(7):1131-1138.",
+    "ref_type": "Observational Study",
+    "pmid": "29508259",
+    "doi": "10.1007/s11606-018-4377-y",
+    "source": "PubMed",
+    "used_by": "BN-04"
+  },
+  {
+    "ref_id": "AMPLIFYEXT",
+    "citation": "Agnelli G, Buller HR, Cohen A, et al. Apixaban for extended treatment of venous thromboembolism. N Engl J Med. 2013;368(8):699-708.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "23216615",
+    "doi": "10.1056/NEJMoa1207541",
+    "source": "PubMed",
+    "used_by": "CV-05"
+  },
+  {
+    "ref_id": "ARCHER2012",
+    "citation": "Archer J, Bower P, Gilbody S, et al. Collaborative care for depression and anxiety problems. Cochrane Database Syst Rev. 2012;10(10):CD006525.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "23076925",
+    "doi": "10.1002/14651858.CD006525.pub2",
+    "source": "PubMed",
+    "used_by": "BN-01"
+  },
+  {
+    "ref_id": "ASH_ITP2019",
+    "citation": "Neunert C, Terrell DR, Arnold DM, et al. American Society of Hematology 2019 guidelines for immune thrombocytopenia. Blood Adv. 2019;3(23):3829-3866.",
+    "ref_type": "Guideline; Historical Article",
+    "pmid": "31794604",
+    "doi": "10.1182/bloodadvances.2019000966",
+    "source": "PubMed",
+    "used_by": "IM-12"
+  },
+  {
+    "ref_id": "ATTRACT",
+    "citation": "Maurer MS, Schwartz JH, Gundapaneni B, et al. Tafamidis Treatment for Patients with Transthyretin Amyloid Cardiomyopathy. N Engl J Med. 2018;379(11):1007-1016.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "30145929",
+    "doi": "10.1056/NEJMoa1805689",
+    "source": "PubMed",
+    "used_by": "MT-12"
+  },
+  {
+    "ref_id": "BASS2010",
+    "citation": "Bass NM, Mullen KD, Sanyal A, et al. Rifaximin treatment in hepatic encephalopathy. N Engl J Med. 2010;362(12):1071-81.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "20335583",
+    "doi": "10.1056/NEJMoa0907893",
+    "source": "PubMed",
+    "used_by": "GI-03"
+  },
+  {
+    "ref_id": "BAVENO7",
+    "citation": "de Franchis R, Bosch J, Garcia-Tsao G, et al. Baveno VII - Renewing consensus in portal hypertension. J Hepatol. 2022;76(4):959-974.",
+    "ref_type": "Consensus Statement; Review",
+    "pmid": "35120736",
+    "doi": "10.1016/j.jhep.2021.12.022",
+    "source": "PubMed",
+    "used_by": "GI-01, GI-02"
+  },
+  {
+    "ref_id": "BILEZ2022",
+    "citation": "Bilezikian JP, Khan AA, Silverberg SJ, et al. Evaluation and Management of Primary Hyperparathyroidism: Summary Statement and Guidelines from the Fifth International Workshop. J Bone Miner Res. 2022;37(11):2293-2314.",
+    "ref_type": "Systematic Review",
+    "pmid": "36245251",
+    "doi": "10.1002/jbmr.4677",
+    "source": "PubMed",
+    "used_by": "MT-09"
+  },
+  {
+    "ref_id": "BORNSTEIN",
+    "citation": "Bornstein SR, Allolio B, Arlt W, et al. Diagnosis and Treatment of Primary Adrenal Insufficiency: An Endocrine Society Clinical Practice Guideline. J Clin Endocrinol Metab. 2016;101(2):364-89.",
+    "ref_type": "Practice Guideline; Review",
+    "pmid": "26760044",
+    "doi": "10.1210/jc.2015-1710",
+    "source": "PubMed",
+    "used_by": "MT-10"
+  },
+  {
+    "ref_id": "CALM",
+    "citation": "Colombel JF, Panaccione R, Bossuyt P, et al. Effect of tight control management on Crohn's disease (CALM): a multicentre, randomised, controlled phase 3 trial. Lancet. 2017;390(10114):2779-2789.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "29096949",
+    "doi": "10.1016/S0140-6736(17)32641-7",
+    "source": "PubMed",
+    "used_by": "GI-08"
+  },
+  {
+    "ref_id": "CANMAT2018",
+    "citation": "Yatham LN, Kennedy SH, Parikh SV, et al. Canadian Network for Mood and Anxiety Treatments (CANMAT) and International Society for Bipolar Disorders (ISBD) 2018 guidelines for the management of patients with bipolar disorder. Bipolar Disord. 2018;20(2):97-170.",
+    "ref_type": "Practice Guideline",
+    "pmid": "29536616",
+    "doi": "10.1111/bdi.12609",
+    "source": "PubMed",
+    "used_by": "BN-02"
+  },
+  {
+    "ref_id": "CIPRIANI2013",
+    "citation": "Cipriani A, Hawton K, Stockton S, et al. Lithium in the prevention of suicide in mood disorders: updated systematic review and meta-analysis. BMJ. 2013;346:f3646.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "23814104",
+    "doi": "10.1136/bmj.f3646",
+    "source": "PubMed",
+    "used_by": "BN-02"
+  },
+  {
+    "ref_id": "COMPASS",
+    "citation": "Eikelboom JW, Connolly SJ, Bosch J, et al. Rivaroxaban with or without Aspirin in Stable Cardiovascular Disease. N Engl J Med. 2017;377(14):1319-1330.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "28844192",
+    "doi": "10.1056/NEJMoa1709118",
+    "source": "PubMed",
+    "used_by": "CV-07"
+  },
+  {
+    "ref_id": "CREDENCE",
+    "citation": "Perkovic V, Jardine MJ, Neal B, et al. Canagliflozin and Renal Outcomes in Type 2 Diabetes and Nephropathy. N Engl J Med. 2019;380(24):2295-2306.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "30990260",
+    "doi": "10.1056/NEJMoa1811744",
+    "source": "PubMed",
+    "used_by": "RN-02, RN-05"
+  },
+  {
+    "ref_id": "CYTOPV",
+    "citation": "Marchioli R, Finazzi G, Specchia G, et al. Cardiovascular events and intensity of treatment in polycythemia vera. N Engl J Med. 2013;368(1):22-33.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "23216616",
+    "doi": "10.1056/NEJMoa1208500",
+    "source": "PubMed",
+    "used_by": "IM-08"
+  },
+  {
+    "ref_id": "DAPACKD",
+    "citation": "Heerspink HJL, Stef\u00e1nsson BV, Correa-Rotter R, et al. Dapagliflozin in Patients with Chronic Kidney Disease. N Engl J Med. 2020;383(15):1436-1446.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "32970396",
+    "doi": "10.1056/NEJMoa2024816",
+    "source": "PubMed",
+    "used_by": "RN-01, RN-02"
+  },
+  {
+    "ref_id": "DAPAHF",
+    "citation": "McMurray JJV, Solomon SD, Inzucchi SE, et al. Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction. N Engl J Med. 2019;381(21):1995-2008.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "31535829",
+    "doi": "10.1056/NEJMoa1911303",
+    "source": "PubMed",
+    "used_by": "CV-02"
+  },
+  {
+    "ref_id": "DELIVER",
+    "citation": "Solomon SD, McMurray JJV, Claggett B, et al. Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction. N Engl J Med. 2022;387(12):1089-1098.",
+    "ref_type": "Randomized Controlled Trial",
+    "pmid": "36027570",
+    "doi": "10.1056/NEJMoa2206286",
+    "source": "PubMed",
+    "used_by": "CV-01"
+  },
+  {
+    "ref_id": "DPP",
+    "citation": "Knowler WC, Barrett-Connor E, Fowler SE, et al. Reduction in the incidence of type 2 diabetes with lifestyle intervention or metformin. N Engl J Med. 2002;346(6):393-403.",
+    "ref_type": "Clinical Trial; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "11832527",
+    "doi": "10.1056/NEJMoa012512",
+    "source": "PubMed",
+    "used_by": "MT-06"
+  },
+  {
+    "ref_id": "DRS8",
+    "citation": ". Photocoagulation treatment of proliferative diabetic retinopathy. Clinical application of Diabetic Retinopathy Study (DRS) findings, DRS Report Number 8. The Diabetic Retinopathy Study Research Group. Ophthalmology. 1981;88(7):583-600.",
+    "ref_type": "Clinical Trial; Randomized Controlled Trial",
+    "pmid": "7196564",
+    "doi": null,
+    "source": "PubMed",
+    "used_by": "MT-02"
+  },
+  {
+    "ref_id": "EAGLES",
+    "citation": "Anthenelli RM, Benowitz NL, West R, et al. Neuropsychiatric safety and efficacy of varenicline, bupropion, and nicotine patch in smokers with and without psychiatric disorders (EAGLES): a double-blind, randomised, placebo-controlled clinical trial. Lancet. 2016;387(10037):2507-20.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "27116918",
+    "doi": "10.1016/S0140-6736(16)30272-0",
+    "source": "PubMed",
+    "used_by": "PU-06"
+  },
+  {
+    "ref_id": "EBCTCG2011",
+    "citation": "Early Breast Cancer Trialists' Collaborative Group (EBCTCG), Davies C, Godwin J, et al. Relevance of breast cancer hormone receptors and other factors to the efficacy of adjuvant tamoxifen: patient-level meta-analysis of randomised trials. Lancet. 2011;378(9793):771-84.",
+    "ref_type": "Meta-Analysis",
+    "pmid": "21802721",
+    "doi": "10.1016/S0140-6736(11)60993-8",
+    "source": "PubMed",
+    "used_by": "ON-01"
+  },
+  {
+    "ref_id": "EINSTEINCHOICE",
+    "citation": "Weitz JI, Lensing AWA, Prins MH, et al. Rivaroxaban or Aspirin for Extended Treatment of Venous Thromboembolism. N Engl J Med. 2017;376(13):1211-1222.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "28316279",
+    "doi": "10.1056/NEJMoa1700518",
+    "source": "PubMed",
+    "used_by": "CV-05"
+  },
+  {
+    "ref_id": "EMPAKIDNEY",
+    "citation": "The EMPA-KIDNEY Collaborative Group, Herrington WG, Staplin N, et al. Empagliflozin in Patients with Chronic Kidney Disease. N Engl J Med. 2023;388(2):117-127.",
+    "ref_type": "Randomized Controlled Trial",
+    "pmid": "36331190",
+    "doi": "10.1056/NEJMoa2204233",
+    "source": "PubMed",
+    "used_by": "RN-01"
+  },
+  {
+    "ref_id": "EMPPRES",
+    "citation": "Anker SD, Butler J, Filippatos G, et al. Empagliflozin in Heart Failure with a Preserved Ejection Fraction. N Engl J Med. 2021;385(16):1451-1461.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "34449189",
+    "doi": "10.1056/NEJMoa2107038",
+    "source": "PubMed",
+    "used_by": "CV-01"
+  },
+  {
+    "ref_id": "ESSENCE",
+    "citation": "Sanyal AJ, Newsome PN, Kliers I, et al. Phase 3 Trial of Semaglutide in Metabolic Dysfunction-Associated Steatohepatitis. N Engl J Med. 2025;392(21):2089-2099.",
+    "ref_type": "Randomized Controlled Trial; Clinical Trial, Phase III; Multicenter Study",
+    "pmid": "40305708",
+    "doi": "10.1056/NEJMoa2413258",
+    "source": "PubMed",
+    "used_by": "GI-06"
+  },
+  {
+    "ref_id": "EULAR_SLE2023",
+    "citation": "Fanouriakis A, Kostopoulou M, Andersen J, et al. EULAR recommendations for the management of systemic lupus erythematosus: 2023 update. Ann Rheum Dis. 2024;83(1):15-29.",
+    "ref_type": "Journal article",
+    "pmid": "37827694",
+    "doi": "10.1136/ard-2023-224762",
+    "source": "PubMed",
+    "used_by": "IM-03"
+  },
+  {
+    "ref_id": "FIDELIO",
+    "citation": "Bakris GL, Agarwal R, Anker SD, et al. Effect of Finerenone on Chronic Kidney Disease Outcomes in Type 2 Diabetes. N Engl J Med. 2020;383(23):2219-2229.",
+    "ref_type": "Clinical Trial, Phase III; Randomized Controlled Trial",
+    "pmid": "33264825",
+    "doi": "10.1056/NEJMoa2025845",
+    "source": "PubMed",
+    "used_by": "RN-02, RN-05"
+  },
+  {
+    "ref_id": "FIT1996",
+    "citation": "Black DM, Cummings SR, Karpf DB, et al. Randomised trial of effect of alendronate on risk of fracture in women with existing vertebral fractures. Fracture Intervention Trial Research Group. Lancet. 1996;348(9041):1535-41.",
+    "ref_type": "Clinical Trial; Randomized Controlled Trial",
+    "pmid": "8950879",
+    "doi": "10.1016/s0140-6736(96)07088-2",
+    "source": "PubMed",
+    "used_by": "IM-05"
+  },
+  {
+    "ref_id": "FOURIER",
+    "citation": "Sabatine MS, Giugliano RP, Keech AC, et al. Evolocumab and Clinical Outcomes in Patients with Cardiovascular Disease. N Engl J Med. 2017;376(18):1713-1722.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "28304224",
+    "doi": "10.1056/NEJMoa1615664",
+    "source": "PubMed",
+    "used_by": "CV-08"
+  },
+  {
+    "ref_id": "GLIM",
+    "citation": "Cederholm T, Jensen GL, Correia MITD, et al. GLIM criteria for the diagnosis of malnutrition - A consensus report from the global clinical nutrition community. Clin Nutr. 2019;38(1):1-9.",
+    "ref_type": "Consensus Statement",
+    "pmid": "30181091",
+    "doi": "10.1016/j.clnu.2018.08.002",
+    "source": "PubMed",
+    "used_by": "MT-08"
+  },
+  {
+    "ref_id": "GROSSE2016",
+    "citation": "Grosse SD, Nelson RE, Nyarko KA, et al. The economic burden of incident venous thromboembolism in the United States: A review of estimated attributable healthcare costs. Thromb Res. 2016;137:3-10.",
+    "ref_type": "Research Support, U.S. Gov't, Non-P.H.S.; Review",
+    "pmid": "26654719",
+    "doi": "10.1016/j.thromres.2015.11.033",
+    "source": "PubMed",
+    "used_by": "CV-05"
+  },
+  {
+    "ref_id": "HALT138",
+    "citation": "Smith MR, Egerdie B, Hern\u00e1ndez Toriz N, et al. Denosumab in men receiving androgen-deprivation therapy for prostate cancer. N Engl J Med. 2009;361(8):745-55.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "19671656",
+    "doi": "10.1056/NEJMoa0809003",
+    "source": "PubMed",
+    "used_by": "ON-02"
+  },
+  {
+    "ref_id": "HARMS2019",
+    "citation": "Harms MH, van Buuren HR, Corpechot C, et al. Ursodeoxycholic acid therapy and liver transplant-free survival in patients with primary biliary cholangitis. J Hepatol. 2019;71(2):357-365.",
+    "ref_type": "Journal article",
+    "pmid": "30980847",
+    "doi": "10.1016/j.jhep.2019.04.001",
+    "source": "PubMed",
+    "used_by": "GI-07"
+  },
+  {
+    "ref_id": "HART2007",
+    "citation": "Hart RG, Pearce LA, Aguilar MI. Meta-analysis: antithrombotic therapy to prevent stroke in patients who have nonvalvular atrial fibrillation. Ann Intern Med. 2007;146(12):857-67.",
+    "ref_type": "Meta-Analysis",
+    "pmid": "17577005",
+    "doi": "10.7326/0003-4819-146-12-200706190-00007",
+    "source": "PubMed",
+    "used_by": "CV-03"
+  },
+  {
+    "ref_id": "HBV_GL2018",
+    "citation": "Terrault NA, Lok ASF, McMahon BJ, et al. Update on prevention, diagnosis, and treatment of chronic hepatitis B: AASLD 2018 hepatitis B guidance. Hepatology. 2018;67(4):1560-1599.",
+    "ref_type": "Practice Guideline",
+    "pmid": "29405329",
+    "doi": "10.1002/hep.29800",
+    "source": "PubMed",
+    "used_by": "GI-05"
+  },
+  {
+    "ref_id": "HCV_GL2023",
+    "citation": "Bhattacharya D, Aronsohn A, Price J, et al. Hepatitis C Guidance 2023 Update: AASLD-IDSA Recommendations for Testing, Managing, and Treating Hepatitis C Virus Infection. Clin Infect Dis. 2023;.",
+    "ref_type": "Journal article",
+    "pmid": "37229695",
+    "doi": "10.1093/cid/ciad319",
+    "source": "PubMed",
+    "used_by": "GI-04"
+  },
+  {
+    "ref_id": "HE_COST_REVIEW",
+    "citation": "Bloom PP, Tapper EB. The Use of Administrative Data to Investigate the Population Burden of Hepatic Encephalopathy. J Clin Med. 2020;9(11).",
+    "ref_type": "Review",
+    "pmid": "33182743",
+    "doi": "10.3390/jcm9113620",
+    "source": "PubMed",
+    "used_by": "GI-01, GI-03"
+  },
+  {
+    "ref_id": "HE_GL2014",
+    "citation": "Vilstrup H, Amodio P, Bajaj J, et al. Hepatic encephalopathy in chronic liver disease: 2014 Practice Guideline by the American Association for the Study of Liver Diseases and the European Association for the Study of the Liver. Hepatology. 2014;60(2):715-35.",
+    "ref_type": "Practice Guideline",
+    "pmid": "25042402",
+    "doi": "10.1002/hep.27210",
+    "source": "PubMed",
+    "used_by": "GI-03"
+  },
+  {
+    "ref_id": "HFGL2022",
+    "citation": "Heidenreich PA, Bozkurt B, Aguilar D, et al. 2022 AHA/ACC/HFSA Guideline for the Management of Heart Failure: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines. Circulation. 2022;145(18):e895-e1032.",
+    "ref_type": "Review; Practice Guideline",
+    "pmid": "35363499",
+    "doi": "10.1161/CIR.0000000000001063",
+    "source": "PubMed",
+    "used_by": "CV-01, CV-02"
+  },
+  {
+    "ref_id": "HORIZON",
+    "citation": "Black DM, Delmas PD, Eastell R, et al. Once-yearly zoledronic acid for treatment of postmenopausal osteoporosis. N Engl J Med. 2007;356(18):1809-22.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "17476007",
+    "doi": "10.1056/NEJMoa067312",
+    "source": "PubMed",
+    "used_by": "IM-06"
+  },
+  {
+    "ref_id": "HTNGL2025",
+    "citation": "Writing Committee Members*, Jones DW, Ferdinand KC, et al. 2025 AHA/ACC/AANP/AAPA/ABC/ACCP/ACPM/AGS/AMA/ASPC/NMA/PCNA/SGIM Guideline for the Prevention, Detection, Evaluation and Management of High Blood Pressure in Adults: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines. Circulation. 2025;152(11):e114-e218.",
+    "ref_type": "Practice Guideline",
+    "pmid": "40811497",
+    "doi": "10.1161/CIR.0000000000001356",
+    "source": "PubMed",
+    "used_by": "CV-09"
+  },
+  {
+    "ref_id": "HUNDEMER",
+    "citation": "Hundemer GL, Curhan GC, Yozamp N, et al. Cardiometabolic outcomes and mortality in medically treated primary aldosteronism: a retrospective cohort study. Lancet Diabetes Endocrinol. 2018;6(1):51-59.",
+    "ref_type": "Journal article",
+    "pmid": "29129576",
+    "doi": "10.1016/S2213-8587(17)30367-4",
+    "source": "PubMed",
+    "used_by": "MT-11"
+  },
+  {
+    "ref_id": "IMPACTCOPD",
+    "citation": "Lipson DA, Barnhart F, Brealey N, et al. Once-Daily Single-Inhaler Triple versus Dual Therapy in Patients with COPD. N Engl J Med. 2018;378(18):1671-1680.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "29668352",
+    "doi": "10.1056/NEJMoa1713901",
+    "source": "PubMed",
+    "used_by": "PU-01"
+  },
+  {
+    "ref_id": "IMPACTDEP",
+    "citation": "Un\u00fctzer J, Katon W, Callahan CM, et al. Collaborative care management of late-life depression in the primary care setting: a randomized controlled trial. JAMA. 2002;288(22):2836-45.",
+    "ref_type": "Clinical Trial; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "12472325",
+    "doi": "10.1001/jama.288.22.2836",
+    "source": "PubMed",
+    "used_by": "BN-01"
+  },
+  {
+    "ref_id": "INPULSIS",
+    "citation": "Richeldi L, du Bois RM, Raghu G, et al. Efficacy and safety of nintedanib in idiopathic pulmonary fibrosis. N Engl J Med. 2014;370(22):2071-82.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "24836310",
+    "doi": "10.1056/NEJMoa1402584",
+    "source": "PubMed",
+    "used_by": "PU-04"
+  },
+  {
+    "ref_id": "IPSSR",
+    "citation": "Greenberg PL, Tuechler H, Schanz J, et al. Revised international prognostic scoring system for myelodysplastic syndromes. Blood. 2012;120(12):2454-65.",
+    "ref_type": "Journal article",
+    "pmid": "22740453",
+    "doi": "10.1182/blood-2012-03-420489",
+    "source": "PubMed",
+    "used_by": "IM-09"
+  },
+  {
+    "ref_id": "IWCLL2018",
+    "citation": "Hallek M, Cheson BD, Catovsky D, et al. iwCLL guidelines for diagnosis, indications for treatment, response assessment, and supportive management of CLL. Blood. 2018;131(25):2745-2760.",
+    "ref_type": "Journal article",
+    "pmid": "29540348",
+    "doi": "10.1182/blood-2017-09-806398",
+    "source": "PubMed",
+    "used_by": "IM-11"
+  },
+  {
+    "ref_id": "IWGDF",
+    "citation": "Schaper NC, van Netten JJ, Apelqvist J, et al. Practical guidelines on the prevention and management of diabetes-related foot disease (IWGDF 2023 update). Diabetes Metab Res Rev. 2024;40(3):e3657.",
+    "ref_type": "Journal article",
+    "pmid": "37243927",
+    "doi": "10.1002/dmrr.3657",
+    "source": "PubMed",
+    "used_by": "MT-03, MT-04, ON-04"
+  },
+  {
+    "ref_id": "JENNINGS2019",
+    "citation": "Jennings LA, Laffan AM, Schlissel AC, et al. Health Care Utilization and Cost Outcomes of a Comprehensive Dementia Care Program for Medicare Beneficiaries. JAMA Intern Med. 2019;179(2):161-166.",
+    "ref_type": "Journal article",
+    "pmid": "30575846",
+    "doi": "10.1001/jamainternmed.2018.5579",
+    "source": "PubMed",
+    "used_by": "BN-04"
+  },
+  {
+    "ref_id": "JONAS2014",
+    "citation": "Jonas DE, Amick HR, Feltner C, et al. Pharmacotherapy for adults with alcohol use disorders in outpatient settings: a systematic review and meta-analysis. JAMA. 2014;311(18):1889-900.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "24825644",
+    "doi": "10.1001/jama.2014.3628",
+    "source": "PubMed",
+    "used_by": "BN-05"
+  },
+  {
+    "ref_id": "KANNER2018",
+    "citation": "Kanner AM, Ashman E, Gloss D, et al. Practice guideline update summary: Efficacy and tolerability of the new antiepileptic drugs I: Treatment of new-onset epilepsy: Report of the Guideline Development, Dissemination, and Implementation Subcommittee of the American Academy of Neurology and the American Epilepsy Society. Neurology. 2018;91(2):74-81.",
+    "ref_type": "Practice Guideline",
+    "pmid": "29898971",
+    "doi": "10.1212/WNL.0000000000005755",
+    "source": "PubMed",
+    "used_by": "BN-07"
+  },
+  {
+    "ref_id": "KDIGO2024",
+    "citation": "Kidney Disease: Improving Global Outcomes (KDIGO) CKD Work Group. KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease. Kidney Int. 2024;105(4S):S117-S314.",
+    "ref_type": "Practice Guideline",
+    "pmid": "38490803",
+    "doi": "10.1016/j.kint.2023.10.018",
+    "source": "PubMed",
+    "used_by": "RN-01, RN-02, RN-03, RN-04, RN-05, RN-08"
+  },
+  {
+    "ref_id": "KDIGO_MBD",
+    "citation": "Kidney Disease: Improving Global Outcomes (KDIGO) CKD-MBD Update Work Group. KDIGO 2017 Clinical Practice Guideline Update for the Diagnosis, Evaluation, Prevention, and Treatment of Chronic Kidney Disease-Mineral and Bone Disorder (CKD-MBD). Kidney Int Suppl (2011). 2017;7(1):1-59.",
+    "ref_type": "Journal article",
+    "pmid": "30675420",
+    "doi": "10.1016/j.kisu.2017.04.001",
+    "source": "PubMed",
+    "used_by": "RN-09"
+  },
+  {
+    "ref_id": "KITTLESON",
+    "citation": "Writing Committee, Kittleson MM, Ruberg FL, et al. 2023 ACC Expert Consensus Decision Pathway on Comprehensive Multidisciplinary Care for the Patient With Cardiac Amyloidosis: A Report of the American College of Cardiology Solution Set Oversight Committee. J Am Coll Cardiol. 2023;81(11):1076-1126.",
+    "ref_type": "Practice Guideline; Consensus Statement",
+    "pmid": "36697326",
+    "doi": "10.1016/j.jacc.2022.11.022",
+    "source": "PubMed",
+    "used_by": "MT-12"
+  },
+  {
+    "ref_id": "KYLE2002",
+    "citation": "Kyle RA, Therneau TM, Rajkumar SV, et al. A long-term study of prognosis in monoclonal gammopathy of undetermined significance. N Engl J Med. 2002;346(8):564-9.",
+    "ref_type": "Journal article",
+    "pmid": "11856795",
+    "doi": "10.1056/NEJMoa01133202",
+    "source": "PubMed",
+    "used_by": "IM-10"
+  },
+  {
+    "ref_id": "LAMPRECHT",
+    "citation": "Lamprecht B, Soriano JB, Studnicka M, et al. Determinants of underdiagnosis of COPD in national and international surveys. Chest. 2015;148(4):971-985.",
+    "ref_type": "Journal article",
+    "pmid": "25950276",
+    "doi": "10.1378/chest.14-2535",
+    "source": "PubMed",
+    "used_by": "PU-01"
+  },
+  {
+    "ref_id": "LAROCHELLE2018",
+    "citation": "Larochelle MR, Bernson D, Land T, et al. Medication for Opioid Use Disorder After Nonfatal Opioid Overdose and Association With Mortality: A Cohort Study. Ann Intern Med. 2018;169(3):137-145.",
+    "ref_type": "Journal article",
+    "pmid": "29913516",
+    "doi": "10.7326/M17-3107",
+    "source": "PubMed",
+    "used_by": "BN-06"
+  },
+  {
+    "ref_id": "LEUCHT2012",
+    "citation": "Leucht S, Tardy M, Komossa K, et al. Antipsychotic drugs versus placebo for relapse prevention in schizophrenia: a systematic review and meta-analysis. Lancet. 2012;379(9831):2063-71.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "22560607",
+    "doi": "10.1016/S0140-6736(12)60239-6",
+    "source": "PubMed",
+    "used_by": "BN-03"
+  },
+  {
+    "ref_id": "MAESTRO",
+    "citation": "Harrison SA, Bedossa P, Guy CD, et al. A Phase 3, Randomized, Controlled Trial of Resmetirom in NASH with Liver Fibrosis. N Engl J Med. 2024;390(6):497-509.",
+    "ref_type": "Clinical Trial, Phase III; Randomized Controlled Trial",
+    "pmid": "38324483",
+    "doi": "10.1056/NEJMoa2309000",
+    "source": "PubMed",
+    "used_by": "GI-06"
+  },
+  {
+    "ref_id": "MASLD_GL2023",
+    "citation": "Rinella ME, Neuschwander-Tetri BA, Siddiqui MS, et al. AASLD Practice Guidance on the clinical assessment and management of nonalcoholic fatty liver disease. Hepatology. 2023;77(5):1797-1835.",
+    "ref_type": "Journal article",
+    "pmid": "36727674",
+    "doi": "10.1097/HEP.0000000000000323",
+    "source": "PubMed",
+    "used_by": "GI-06"
+  },
+  {
+    "ref_id": "MENSA",
+    "citation": "Ortega HG, Liu MC, Pavord ID, et al. Mepolizumab treatment in patients with severe eosinophilic asthma. N Engl J Med. 2014;371(13):1198-207.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "25199059",
+    "doi": "10.1056/NEJMoa1403290",
+    "source": "PubMed",
+    "used_by": "PU-03"
+  },
+  {
+    "ref_id": "NOTT",
+    "citation": ". Continuous or nocturnal oxygen therapy in hypoxemic chronic obstructive lung disease: a clinical trial. Nocturnal Oxygen Therapy Trial Group. Ann Intern Med. 1980;93(3):391-8.",
+    "ref_type": "Clinical Trial; Randomized Controlled Trial",
+    "pmid": "6776858",
+    "doi": "10.7326/0003-4819-93-3-391",
+    "source": "PubMed",
+    "used_by": "PU-02"
+  },
+  {
+    "ref_id": "NOURISH",
+    "citation": "Deutz NE, Matheson EM, Matarese LE, et al. Readmission and mortality in malnourished, older, hospitalized adults treated with a specialized oral nutritional supplement: A randomized clinical trial. Clin Nutr. 2016;35(1):18-26.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "26797412",
+    "doi": "10.1016/j.clnu.2015.12.010",
+    "source": "PubMed",
+    "used_by": "MT-08"
+  },
+  {
+    "ref_id": "OMEARA2012",
+    "citation": "O'Meara S, Cullum N, Nelson EA, et al. Compression for venous leg ulcers. Cochrane Database Syst Rev. 2012;11(11):CD000265.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "23152202",
+    "doi": "10.1002/14651858.CD000265.pub3",
+    "source": "PubMed",
+    "used_by": "ON-09"
+  },
+  {
+    "ref_id": "PA2025",
+    "citation": "Adler GK, Stowasser M, Correa RR, et al. Primary Aldosteronism: An Endocrine Society Clinical Practice Guideline. J Clin Endocrinol Metab. 2025;110(9):2453-2495.",
+    "ref_type": "Practice Guideline",
+    "pmid": "40658480",
+    "doi": "10.1210/clinem/dgaf284",
+    "source": "PubMed",
+    "used_by": "MT-11"
+  },
+  {
+    "ref_id": "PADGL2024",
+    "citation": "Gornik HL, Aronow HD, Goodney PP, et al. 2024 ACC/AHA/AACVPR/APMA/ABC/SCAI/SVM/SVN/SVS/SIR/VESS Guideline for the Management of Lower Extremity Peripheral Artery Disease: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines. Circulation. 2024;149(24):e1313-e1410.",
+    "ref_type": "Practice Guideline; Review",
+    "pmid": "38743805",
+    "doi": "10.1161/CIR.0000000000001251",
+    "source": "PubMed",
+    "used_by": "MT-05, CV-07"
+  },
+  {
+    "ref_id": "PARADIGM",
+    "citation": "McMurray JJ, Packer M, Desai AS, et al. Angiotensin-neprilysin inhibition versus enalapril in heart failure. N Engl J Med. 2014;371(11):993-1004.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "25176015",
+    "doi": "10.1056/NEJMoa1409077",
+    "source": "PubMed",
+    "used_by": "CV-02"
+  },
+  {
+    "ref_id": "PARKER2024",
+    "citation": "Parker ED, Lin J, Mahoney T, et al. Economic Costs of Diabetes in the U.S. in 2022. Diabetes Care. 2024;47(1):26-43.",
+    "ref_type": "Review",
+    "pmid": "37909353",
+    "doi": "10.2337/dci23-0085",
+    "source": "PubMed",
+    "used_by": "MT-06"
+  },
+  {
+    "ref_id": "PBC_GL2018",
+    "citation": "Lindor KD, Bowlus CL, Boyer J, et al. Primary Biliary Cholangitis: 2018 Practice Guidance from the American Association for the Study of Liver Diseases. Hepatology. 2019;69(1):394-419.",
+    "ref_type": "Practice Guideline",
+    "pmid": "30070375",
+    "doi": "10.1002/hep.30145",
+    "source": "PubMed",
+    "used_by": "GI-07"
+  },
+  {
+    "ref_id": "PHGL2022",
+    "citation": "Humbert M, Kovacs G, Hoeper MM, et al. 2022 ESC/ERS Guidelines for the diagnosis and treatment of pulmonary hypertension. Eur Heart J. 2022;43(38):3618-3731.",
+    "ref_type": "Journal article",
+    "pmid": "36017548",
+    "doi": "10.1093/eurheartj/ehac237",
+    "source": "PubMed",
+    "used_by": "CV-06"
+  },
+  {
+    "ref_id": "POSSIN2019",
+    "citation": "Possin KL, Merrilees JJ, Dulaney S, et al. Effect of Collaborative Dementia Care via Telephone and Internet on Quality of Life, Caregiver Well-being, and Health Care Use: The Care Ecosystem Randomized Clinical Trial. JAMA Intern Med. 2019;179(12):1658-1667.",
+    "ref_type": "Randomized Controlled Trial; Pragmatic Clinical Trial",
+    "pmid": "31566651",
+    "doi": "10.1001/jamainternmed.2019.4101",
+    "source": "PubMed",
+    "used_by": "BN-04"
+  },
+  {
+    "ref_id": "PREDESCI",
+    "citation": "Villanueva C, Albillos A, Genesc\u00e0 J, et al. \u03b2 blockers to prevent decompensation of cirrhosis in patients with clinically significant portal hypertension (PREDESCI): a randomised, double-blind, placebo-controlled, multicentre trial. Lancet. 2019;393(10181):1597-1608.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "30910320",
+    "doi": "10.1016/S0140-6736(18)31875-0",
+    "source": "PubMed",
+    "used_by": "GI-01, GI-02"
+  },
+  {
+    "ref_id": "PRINGSHEIM2021",
+    "citation": "Pringsheim T, Day GS, Smith DB, et al. Dopaminergic Therapy for Motor Symptoms in Early Parkinson Disease Practice Guideline Summary: A Report of the AAN Guideline Subcommittee. Neurology. 2021;97(20):942-957.",
+    "ref_type": "Journal article",
+    "pmid": "34782410",
+    "doi": "10.1212/WNL.0000000000012868",
+    "source": "PubMed",
+    "used_by": "BN-08"
+  },
+  {
+    "ref_id": "PUHAN2016",
+    "citation": "Puhan MA, Gimeno-Santos E, Cates CJ, et al. Pulmonary rehabilitation following exacerbations of chronic obstructive pulmonary disease. Cochrane Database Syst Rev. 2016;12(12):CD005305.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "27930803",
+    "doi": "10.1002/14651858.CD005305.pub4",
+    "source": "PubMed",
+    "used_by": "PU-01"
+  },
+  {
+    "ref_id": "RAEGRANT2018",
+    "citation": "Rae-Grant A, Day GS, Marrie RA, et al. Practice guideline recommendations summary: Disease-modifying therapies for adults with multiple sclerosis: Report of the Guideline Development, Dissemination, and Implementation Subcommittee of the American Academy of Neurology. Neurology. 2018;90(17):777-788.",
+    "ref_type": "Journal article",
+    "pmid": "29686116",
+    "doi": "10.1212/WNL.0000000000005347",
+    "source": "PubMed",
+    "used_by": "BN-09"
+  },
+  {
+    "ref_id": "REVEAL_DX",
+    "citation": "Tangri N, Peach EJ, Franz\u00e9n S, et al. Patient Management and Clinical Outcomes Associated with a Recorded Diagnosis of Stage 3 Chronic Kidney Disease: The REVEAL-CKD Study. Adv Ther. 2023;40(6):2869-2885.",
+    "ref_type": "Observational Study",
+    "pmid": "37133647",
+    "doi": "10.1007/s12325-023-02482-5",
+    "source": "PubMed",
+    "used_by": "RN-01"
+  },
+  {
+    "ref_id": "REVEAL_US",
+    "citation": "Tangri N, Moriyama T, Schneider MP, et al. Prevalence of undiagnosed stage 3 chronic kidney disease in France, Germany, Italy, Japan and the USA: results from the multinational observational REVEAL-CKD study. BMJ Open. 2023;13(5):e067386.",
+    "ref_type": "Observational Study",
+    "pmid": "37217263",
+    "doi": "10.1136/bmjopen-2022-067386",
+    "source": "PubMed",
+    "used_by": "RN-01"
+  },
+  {
+    "ref_id": "RICE2014",
+    "citation": "Rice JB, Desai U, Cummings AK, et al. Burden of diabetic foot ulcers for medicare and private insurers. Diabetes Care. 2014;37(3):651-8.",
+    "ref_type": "Journal article",
+    "pmid": "24186882",
+    "doi": "10.2337/dc13-2176",
+    "source": "PubMed",
+    "used_by": "MT-04"
+  },
+  {
+    "ref_id": "SAVE",
+    "citation": "McEvoy RD, Antic NA, Heeley E, et al. CPAP for Prevention of Cardiovascular Events in Obstructive Sleep Apnea. N Engl J Med. 2016;375(10):919-31.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "27571048",
+    "doi": "10.1056/NEJMoa1606599",
+    "source": "PubMed",
+    "used_by": "PU-05"
+  },
+  {
+    "ref_id": "SELECT",
+    "citation": "Lincoff AM, Brown-Frandsen K, Colhoun HM, et al. Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes. N Engl J Med. 2023;389(24):2221-2232.",
+    "ref_type": "Equivalence Trial; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "37952131",
+    "doi": "10.1056/NEJMoa2307563",
+    "source": "PubMed",
+    "used_by": "MT-07"
+  },
+  {
+    "ref_id": "SMART2011",
+    "citation": "Smart NA, Titus TT. Outcomes of early versus late nephrology referral in chronic kidney disease: a systematic review. Am J Med. 2011;124(11):1073-80.e2.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "22017785",
+    "doi": "10.1016/j.amjmed.2011.04.026",
+    "source": "PubMed",
+    "used_by": "RN-03, RN-04"
+  },
+  {
+    "ref_id": "SORDO2017",
+    "citation": "Sordo L, Barrio G, Bravo MJ, et al. Mortality risk during and after opioid substitution treatment: systematic review and meta-analysis of cohort studies. BMJ. 2017;357:j1550.",
+    "ref_type": "Meta-Analysis; Systematic Review",
+    "pmid": "28446428",
+    "doi": "10.1136/bmj.j1550",
+    "source": "PubMed",
+    "used_by": "BN-06"
+  },
+  {
+    "ref_id": "SPARCL",
+    "citation": "Amarenco P, Bogousslavsky J, Callahan A, et al. High-dose atorvastatin after stroke or transient ischemic attack. N Engl J Med. 2006;355(6):549-59.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "16899775",
+    "doi": "10.1056/NEJMoa061894",
+    "source": "PubMed",
+    "used_by": "CV-12"
+  },
+  {
+    "ref_id": "SPRINT",
+    "citation": "SPRINT Research Group, Wright JT, Williamson JD, et al. A Randomized Trial of Intensive versus Standard Blood-Pressure Control. N Engl J Med. 2015;373(22):2103-16.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "26551272",
+    "doi": "10.1056/NEJMoa1511939",
+    "source": "PubMed",
+    "used_by": "CV-09"
+  },
+  {
+    "ref_id": "START",
+    "citation": "INSIGHT START Study Group, Lundgren JD, Babiker AG, et al. Initiation of Antiretroviral Therapy in Early Asymptomatic HIV Infection. N Engl J Med. 2015;373(9):795-807.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "26192873",
+    "doi": "10.1056/NEJMoa1506816",
+    "source": "PubMed",
+    "used_by": "IM-13"
+  },
+  {
+    "ref_id": "STEPANOVA",
+    "citation": "Stepanova M, Mishra A, Venkatesan C, et al. In-hospital mortality and economic burden associated with hepatic encephalopathy in the United States from 2005 to 2009. Clin Gastroenterol Hepatol. 2012;10(9):1034-41.e1.",
+    "ref_type": "Journal article",
+    "pmid": "22642955",
+    "doi": "10.1016/j.cgh.2012.05.016",
+    "source": "PubMed",
+    "used_by": "GI-01, GI-03"
+  },
+  {
+    "ref_id": "TEMEL2010",
+    "citation": "Temel JS, Greer JA, Muzikansky A, et al. Early palliative care for patients with metastatic non-small-cell lung cancer. N Engl J Med. 2010;363(8):733-42.",
+    "ref_type": "Randomized Controlled Trial",
+    "pmid": "20818875",
+    "doi": "10.1056/NEJMoa1000678",
+    "source": "PubMed",
+    "used_by": "ON-03"
+  },
+  {
+    "ref_id": "TREAT",
+    "citation": "Pfeffer MA, Burdmann EA, Chen CY, et al. A trial of darbepoetin alfa in type 2 diabetes and chronic kidney disease. N Engl J Med. 2009;361(21):2019-32.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "19880844",
+    "doi": "10.1056/NEJMoa0907845",
+    "source": "PubMed",
+    "used_by": "RN-08"
+  },
+  {
+    "ref_id": "UKPDS10Y",
+    "citation": "Holman RR, Paul SK, Bethel MA, et al. 10-year follow-up of intensive glucose control in type 2 diabetes. N Engl J Med. 2008;359(15):1577-89.",
+    "ref_type": "Multicenter Study; Randomized Controlled Trial",
+    "pmid": "18784090",
+    "doi": "10.1056/NEJMoa0806470",
+    "source": "PubMed",
+    "used_by": "MT-01"
+  },
+  {
+    "ref_id": "UKPDS34",
+    "citation": ". Effect of intensive blood-glucose control with metformin on complications in overweight patients with type 2 diabetes (UKPDS 34). UK Prospective Diabetes Study (UKPDS) Group. Lancet. 1998;352(9131):854-65.",
+    "ref_type": "Clinical Trial; Randomized Controlled Trial",
+    "pmid": "9742977",
+    "doi": null,
+    "source": "PubMed",
+    "used_by": "MT-01"
+  },
+  {
+    "ref_id": "UNUTZER2008",
+    "citation": "Unutzer J, Katon WJ, Fan MY, et al. Long-term cost effects of collaborative care for late-life depression. Am J Manag Care. 2008;14(2):95-100.",
+    "ref_type": "Randomized Controlled Trial",
+    "pmid": "18269305",
+    "doi": null,
+    "source": "PubMed",
+    "used_by": "BN-01"
+  },
+  {
+    "ref_id": "USPSTF_AAA",
+    "citation": "US Preventive Services Task Force, Owens DK, Davidson KW, et al. Screening for Abdominal Aortic Aneurysm: US Preventive Services Task Force Recommendation Statement. JAMA. 2019;322(22):2211-2218.",
+    "ref_type": "Practice Guideline",
+    "pmid": "31821437",
+    "doi": "10.1001/jama.2019.18928",
+    "source": "PubMed",
+    "used_by": "CV-11"
+  },
+  {
+    "ref_id": "USPSTF_ALC2018",
+    "citation": "US Preventive Services Task Force, Curry SJ, Krist AH, et al. Screening and Behavioral Counseling Interventions to Reduce Unhealthy Alcohol Use in Adolescents and Adults: US Preventive Services Task Force Recommendation Statement. JAMA. 2018;320(18):1899-1909.",
+    "ref_type": "Practice Guideline; Research Support, U.S. Gov't, Non-P.H.S.",
+    "pmid": "30422199",
+    "doi": "10.1001/jama.2018.16789",
+    "source": "PubMed",
+    "used_by": "BN-05"
+  },
+  {
+    "ref_id": "USPSTF_DEP2023",
+    "citation": "US Preventive Services Task Force, Barry MJ, Nicholson WK, et al. Screening for Depression and Suicide Risk in Adults: US Preventive Services Task Force Recommendation Statement. JAMA. 2023;329(23):2057-2067.",
+    "ref_type": "Practice Guideline; Systematic Review",
+    "pmid": "37338872",
+    "doi": "10.1001/jama.2023.9297",
+    "source": "PubMed",
+    "used_by": "BN-01"
+  },
+  {
+    "ref_id": "USPSTF_DM2021",
+    "citation": "US Preventive Services Task Force, Davidson KW, Barry MJ, et al. Screening for Prediabetes and Type 2 Diabetes: US Preventive Services Task Force Recommendation Statement. JAMA. 2021;326(8):736-743.",
+    "ref_type": "Practice Guideline",
+    "pmid": "34427594",
+    "doi": "10.1001/jama.2021.12531",
+    "source": "PubMed",
+    "used_by": "MT-01, MT-06"
+  },
+  {
+    "ref_id": "USPSTF_TOB",
+    "citation": "US Preventive Services Task Force, Krist AH, Davidson KW, et al. Interventions for Tobacco Smoking Cessation in Adults, Including Pregnant Persons: US Preventive Services Task Force Recommendation Statement. JAMA. 2021;325(3):265-279.",
+    "ref_type": "Practice Guideline",
+    "pmid": "33464343",
+    "doi": "10.1001/jama.2020.25019",
+    "source": "PubMed",
+    "used_by": "PU-06"
+  },
+  {
+    "ref_id": "VADUG",
+    "citation": "Vaduganathan M, Claggett BL, Jhund PS, et al. Estimating lifetime benefits of comprehensive disease-modifying pharmacological therapies in patients with heart failure with reduced ejection fraction: a comparative analysis of three randomised controlled trials. Lancet. 2020;396(10244):121-128.",
+    "ref_type": "Randomized Controlled Trial",
+    "pmid": "32446323",
+    "doi": "10.1016/S0140-6736(20)30748-0",
+    "source": "PubMed",
+    "used_by": "CV-02"
+  },
+  {
+    "ref_id": "VALVEGL2020",
+    "citation": "Otto CM, Nishimura RA, Bonow RO, et al. 2020 ACC/AHA Guideline for the Management of Patients With Valvular Heart Disease: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines. Circulation. 2021;143(5):e72-e227.",
+    "ref_type": "Practice Guideline",
+    "pmid": "33332150",
+    "doi": "10.1161/CIR.0000000000000923",
+    "source": "PubMed",
+    "used_by": "CV-10"
+  },
+  {
+    "ref_id": "VANDERMEER",
+    "citation": "van der Meer AJ, Veldt BJ, Feld JJ, et al. Association between sustained virological response and all-cause mortality among patients with chronic hepatitis C and advanced hepatic fibrosis. JAMA. 2012;308(24):2584-93.",
+    "ref_type": "Multicenter Study",
+    "pmid": "23268517",
+    "doi": "10.1001/jama.2012.144878",
+    "source": "PubMed",
+    "used_by": "GI-04"
+  },
+  {
+    "ref_id": "WALL2014",
+    "citation": "Wall HK, Hannan JA, Wright JS. Patients with undiagnosed hypertension: hiding in plain sight. JAMA. 2014;312(19):1973-4.",
+    "ref_type": "Journal article",
+    "pmid": "25399269",
+    "doi": "10.1001/jama.2014.15388",
+    "source": "PubMed",
+    "used_by": "CV-09"
+  },
+  {
+    "ref_id": "ZOE50",
+    "citation": "Lal H, Cunningham AL, Godeaux O, et al. Efficacy of an adjuvanted herpes zoster subunit vaccine in older adults. N Engl J Med. 2015;372(22):2087-96.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "25916341",
+    "doi": "10.1056/NEJMoa1501184",
+    "source": "PubMed",
+    "used_by": "IM-04"
+  },
+  {
+    "ref_id": "ZOEHSCT",
+    "citation": "Bastidas A, de la Serna J, El Idrissi M, et al. Effect of Recombinant Zoster Vaccine on Incidence of Herpes Zoster After Autologous Stem Cell Transplantation: A Randomized Clinical Trial. JAMA. 2019;322(2):123-133.",
+    "ref_type": "Clinical Trial, Phase III; Multicenter Study; Randomized Controlled Trial",
+    "pmid": "31287523",
+    "doi": "10.1001/jama.2019.9053",
+    "source": "PubMed",
+    "used_by": "IM-04, ON-07"
+  },
+  {
+    "ref_id": "ADA_SOC2026",
+    "citation": "American Diabetes Association Professional Practice Committee. Standards of Care in Diabetes 2026. Diabetes Care 2026;49(Suppl 1).",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://diabetesjournals.org/care/issue/49/Supplement_1",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "MT-01, MT-02"
+  },
+  {
+    "ref_id": "CMS_FACT2027",
+    "citation": "Centers for Medicare & Medicaid Services. Fact sheet: 2027 Medicare Advantage and Part D Rate Announcement. April 6, 2026.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-advantage-part-d-rate-announcement",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": null
+  },
+  {
+    "ref_id": "CMS_RA2027",
+    "citation": "Centers for Medicare & Medicaid Services. Announcement of Calendar Year (CY) 2027 Medicare Advantage Capitation Rates and Part C and Part D Payment Policies. April 6, 2026. (2024 CMS-HCC model retained; normalization factor 1.079; MA coding pattern adjustment 5.90%; FFS USPCC aged/disabled $1,297.74 PMPM; unlinked chart-review and audio-only diagnoses excluded.)",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/files/document/2027-announcement.pdf",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": null
+  },
+  {
+    "ref_id": "CMS_V28",
+    "citation": "Centers for Medicare & Medicaid Services. CMS-HCC risk adjustment model (2024 model, V28 clinical classification): ICD-10-CM to HCC mappings, hierarchies and relative factors used for CY2026 and continued for CY2027. Values extracted from the CMS model software tables as distributed in the open-source hccinfhir package (data/ra_coefficients_2026.csv, ra_dx_to_cc_2026.csv).",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/medicare/payment/medicare-advantage-rates-statistics/risk-adjustment",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "RN-06, RN-07, MT-04, MT-05, CV-04, IM-04, IM-05, ON-04, ON-05, ON-06, ON-07, ON-08"
+  },
+  {
+    "ref_id": "CPI_MED",
+    "citation": "U.S. Bureau of Labor Statistics. CPI-U Medical Care Services, U.S. city average (CUUS0000SAM2), semiannual, via FRED (retrieved Dec 2026).",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://fred.stlouisfed.org/series/CUUS0000SAM2",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": null
+  },
+  {
+    "ref_id": "GINA2025",
+    "citation": "Global Initiative for Asthma. Global Strategy for Asthma Management and Prevention, 2025 update.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://ginasthma.org",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "PU-03"
+  },
+  {
+    "ref_id": "GOLD2025",
+    "citation": "Global Initiative for Chronic Obstructive Lung Disease. Global Strategy for Prevention, Diagnosis and Management of COPD: 2025 Report.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://goldcopd.org",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "PU-01, PU-02"
+  },
+  {
+    "ref_id": "GUIDE",
+    "citation": "CMS Innovation Center. Guiding an Improved Dementia Experience (GUIDE) Model, 2024 to 2032.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/priorities/innovation/innovation-models/guide",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "BN-04"
+  },
+  {
+    "ref_id": "HCUP_SB277",
+    "citation": "McDermott KW, Roemer M. Most Frequent Principal Diagnoses for Inpatient Stays in U.S. Hospitals, 2018. HCUP Statistical Brief #277. AHRQ; July 2021. Mean hospital cost per stay: heart failure $12,800; AMI $22,300; cerebral infarction $14,900; COPD $9,200; cardiac dysrhythmias $12,100; diabetes with complication $11,600; schizophrenia spectrum $9,300.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.hcup-us.ahrq.gov/reports/statbriefs/sb277-Top-Reasons-Hospital-Stays-2018.jsp",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "MT-01, MT-07, MT-12, CV-01, CV-02, CV-03, CV-07, CV-08, CV-09, CV-12, PU-01, BN-03, IM-08"
+  },
+  {
+    "ref_id": "ICD_GL",
+    "citation": "CMS/NCHS. ICD-10-CM Official Guidelines for Coding and Reporting, FY2026. Sections I.C.2.d (current vs history of malignancy), I.C.9.a (hypertension with heart disease/CKD presumed linkage), I.C.4.a (diabetes 'with' convention), I.C.21.c.3 (history codes), I.B.14 (BMI documentation by other clinicians).",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/medicare/coding-billing/icd-10-codes",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "RN-06, RN-07, MT-07, CV-12, IM-11, ON-01, ON-02, ON-05, ON-06"
+  },
+  {
+    "ref_id": "MFP2026",
+    "citation": "Centers for Medicare & Medicaid Services. Medicare Drug Price Negotiation Program: Negotiated Prices for Initial Price Applicability Year 2026 (fact sheet). Eliquis $231, Jardiance $197, Xarelto $197, Farxiga $178.50, Entresto $295 per 30-day supply.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/files/document/fact-sheet-negotiated-prices-initial-price-applicability-year-2026.pdf",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "RN-01, RN-02, CV-01, CV-02, CV-03, CV-05, CV-07"
+  },
+  {
+    "ref_id": "MFP2027",
+    "citation": "Centers for Medicare & Medicaid Services. Negotiated Prices for Initial Price Applicability Year 2027 (fact sheet, Nov 2025). Ozempic/Rybelsus/Wegovy $274 (Wegovy 2.4 mg pens $385.63), Trelegy Ellipta $175, Xifaxan $1,000, Ofev $6,350 per 30-day supply; effective Jan 1, 2027.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://www.cms.gov/files/document/fact-sheet-negotiated-prices-ipay-2027.pdf",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "MT-07, PU-01, PU-04, GI-03"
+  },
+  {
+    "ref_id": "NPIAP2019",
+    "citation": "EPUAP/NPIAP/PPPIA. Prevention and Treatment of Pressure Ulcers/Injuries: Clinical Practice Guideline, 3rd ed., 2019.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://npiap.com",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "ON-08, ON-10"
+  },
+  {
+    "ref_id": "OIG_TOOLKIT",
+    "citation": "HHS Office of Inspector General. Toolkit To Help Decrease Improper Payments in Medicare Advantage Through the Identification of High-Risk Diagnosis Codes. December 2023.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://oig.hhs.gov/reports/all/2023/toolkit-to-help-decrease-improper-payments-in-medicare-advantage-through-the-identification-of-high-risk-diagnosis-codes/",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "MT-08, PU-02, ON-10"
+  },
+  {
+    "ref_id": "USRDS",
+    "citation": "United States Renal Data System. 2019 USRDS Annual Data Report: Medicare per-person-per-year spending, hemodialysis $91,795 (2017). As tabulated in a peer-reviewed review (PMC8815496); current ADRs report comparable values.",
+    "ref_type": "Agency / data source",
+    "pmid": null,
+    "doi": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8815496",
+    "source": "Web retrieval (Dec 2026)",
+    "used_by": "RN-01, RN-02"
+  }
+]

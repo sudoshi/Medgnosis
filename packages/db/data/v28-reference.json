@@ -1,0 +1,1234 @@
+{
+  "assumptions": {
+    "payment_year": 2027,
+    "model_version": "CMS-HCC 2024 (V28)",
+    "base_rate_pmpm": 1297.74,
+    "normalization_factor": 1.079,
+    "coding_adjustment_pct": 0.059,
+    "enrollment_months": 12,
+    "revenue_per_raf": 13581.17,
+    "cpi_target_year": 2026,
+    "cpi_target_label": "H2 2025 proxy",
+    "cpi_target_index": 639.096,
+    "default_panel_size": 10000,
+    "excludes_unlinked_cr": true,
+    "excludes_audio_only": true,
+    "source_note": "CMS CY2027 Rate Announcement (Apr 6, 2026); Table I-2 FFS USPCC aged/disabled ,297.74 PMPM."
+  },
+  "cpi_index": [
+    {
+      "cpi_year": 2000,
+      "h1_index": 263.2,
+      "h2_index": 268.8,
+      "annual_avg": 266.0
+    },
+    {
+      "cpi_year": 2001,
+      "h1_index": 276.0,
+      "h2_index": 281.5,
+      "annual_avg": 278.75
+    },
+    {
+      "cpi_year": 2002,
+      "h1_index": 289.3,
+      "h2_index": 296.5,
+      "annual_avg": 292.9
+    },
+    {
+      "cpi_year": 2003,
+      "h1_index": 303.0,
+      "h2_index": 308.9,
+      "annual_avg": 305.95
+    },
+    {
+      "cpi_year": 2004,
+      "h1_index": 318.1,
+      "h2_index": 324.5,
+      "annual_avg": 321.3
+    },
+    {
+      "cpi_year": 2005,
+      "h1_index": 334.0,
+      "h2_index": 339.4,
+      "annual_avg": 336.7
+    },
+    {
+      "cpi_year": 2006,
+      "h1_index": 347.6,
+      "h2_index": 353.6,
+      "annual_avg": 350.6
+    },
+    {
+      "cpi_year": 2007,
+      "h1_index": 364.964,
+      "h2_index": 373.64,
+      "annual_avg": 369.302
+    },
+    {
+      "cpi_year": 2008,
+      "h1_index": 382.948,
+      "h2_index": 386.938,
+      "annual_avg": 384.943
+    },
+    {
+      "cpi_year": 2009,
+      "h1_index": 394.9,
+      "h2_index": 399.698,
+      "annual_avg": 397.299
+    },
+    {
+      "cpi_year": 2010,
+      "h1_index": 409.05,
+      "h2_index": 413.365,
+      "annual_avg": 411.207
+    },
+    {
+      "cpi_year": 2011,
+      "h1_index": 420.902,
+      "h2_index": 426.719,
+      "annual_avg": 423.81
+    },
+    {
+      "cpi_year": 2012,
+      "h1_index": 436.682,
+      "h2_index": 444.0,
+      "annual_avg": 440.341
+    },
+    {
+      "cpi_year": 2013,
+      "h1_index": 451.584,
+      "h2_index": 456.43,
+      "annual_avg": 454.007
+    },
+    {
+      "cpi_year": 2014,
+      "h1_index": 463.359,
+      "h2_index": 466.236,
+      "annual_avg": 464.798
+    },
+    {
+      "cpi_year": 2015,
+      "h1_index": 473.72,
+      "h2_index": 478.622,
+      "annual_avg": 476.171
+    },
+    {
+      "cpi_year": 2016,
+      "h1_index": 490.305,
+      "h2_index": 499.227,
+      "annual_avg": 494.766
+    },
+    {
+      "cpi_year": 2017,
+      "h1_index": 505.387,
+      "h2_index": 508.222,
+      "annual_avg": 506.804
+    },
+    {
+      "cpi_year": 2018,
+      "h1_index": 516.301,
+      "h2_index": 519.31,
+      "annual_avg": 517.805
+    },
+    {
+      "cpi_year": 2019,
+      "h1_index": 529.308,
+      "h2_index": 542.976,
+      "annual_avg": 536.142
+    },
+    {
+      "cpi_year": 2020,
+      "h1_index": 558.943,
+      "h2_index": 566.357,
+      "annual_avg": 562.65
+    },
+    {
+      "cpi_year": 2021,
+      "h1_index": 571.34,
+      "h2_index": 574.853,
+      "annual_avg": 573.096
+    },
+    {
+      "cpi_year": 2022,
+      "h1_index": 590.693,
+      "h2_index": 604.726,
+      "annual_avg": 597.709
+    },
+    {
+      "cpi_year": 2023,
+      "h1_index": 596.277,
+      "h2_index": 594.996,
+      "annual_avg": 595.637
+    },
+    {
+      "cpi_year": 2024,
+      "h1_index": 609.006,
+      "h2_index": 615.831,
+      "annual_avg": 612.418
+    },
+    {
+      "cpi_year": 2025,
+      "h1_index": 627.512,
+      "h2_index": 639.096,
+      "annual_avg": 633.304
+    }
+  ],
+  "hcc_reference": [
+    {
+      "hcc_code": "1",
+      "term_type": "hcc",
+      "label": "HIV/AIDS",
+      "coeff_cna": 0.301,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "2",
+      "term_type": "hcc",
+      "label": "Septicemia, Sepsis, Systemic Inflammatory Response Syndrome/Shock",
+      "coeff_cna": 0.5,
+      "hierarchy_group": "INFECTION",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "6",
+      "term_type": "hcc",
+      "label": "Opportunistic Infections",
+      "coeff_cna": 0.381,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "17",
+      "term_type": "hcc",
+      "label": "Cancer Metastatic to Lung, Liver, Brain, and Other Organs; Acute Myeloid Leukemia Except Promyelocytic",
+      "coeff_cna": 4.209,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "18",
+      "term_type": "hcc",
+      "label": "Cancer Metastatic to Bone, Other and Unspecified Metastatic Cancer; Acute Leukemia Except Myeloid",
+      "coeff_cna": 2.341,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "19",
+      "term_type": "hcc",
+      "label": "Myelodysplastic Syndromes, Multiple Myeloma, and Other Cancers",
+      "coeff_cna": 1.798,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "20",
+      "term_type": "hcc",
+      "label": "Lung and Other Severe Cancers",
+      "coeff_cna": 1.136,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 4
+    },
+    {
+      "hcc_code": "21",
+      "term_type": "hcc",
+      "label": "Lymphoma and Other Cancers",
+      "coeff_cna": 0.671,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 5
+    },
+    {
+      "hcc_code": "22",
+      "term_type": "hcc",
+      "label": "Bladder, Colorectal, and Other Cancers",
+      "coeff_cna": 0.363,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 6
+    },
+    {
+      "hcc_code": "23",
+      "term_type": "hcc",
+      "label": "Prostate, Breast, and Other Cancers and Tumors",
+      "coeff_cna": 0.186,
+      "hierarchy_group": "NEOPLASM",
+      "hierarchy_rank": 7
+    },
+    {
+      "hcc_code": "35",
+      "term_type": "hcc",
+      "label": "Pancreas Transplant Status",
+      "coeff_cna": 0.949,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "36",
+      "term_type": "hcc",
+      "label": "Diabetes with Severe Acute Complications",
+      "coeff_cna": 0.166,
+      "hierarchy_group": "DIABETES",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "37",
+      "term_type": "hcc",
+      "label": "Diabetes with Chronic Complications",
+      "coeff_cna": 0.166,
+      "hierarchy_group": "DIABETES",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "38",
+      "term_type": "hcc",
+      "label": "Diabetes with Glycemic, Unspecified, or No Complications",
+      "coeff_cna": 0.166,
+      "hierarchy_group": "DIABETES",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "48",
+      "term_type": "hcc",
+      "label": "Morbid Obesity",
+      "coeff_cna": 0.186,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "49",
+      "term_type": "hcc",
+      "label": "Specified Lysosomal Storage Disorders",
+      "coeff_cna": 9.256,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "50",
+      "term_type": "hcc",
+      "label": "Amyloidosis, Porphyria, and Other Specified Metabolic Disorders",
+      "coeff_cna": 0.648,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "51",
+      "term_type": "hcc",
+      "label": "Addisons and Cushings Diseases, Acromegaly, and Other Specified Endocrine Disorders",
+      "coeff_cna": 0.51,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "62",
+      "term_type": "hcc",
+      "label": "Liver Transplant Status/Complications",
+      "coeff_cna": 0.376,
+      "hierarchy_group": "LIVER",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "63",
+      "term_type": "hcc",
+      "label": "Chronic Liver Failure/End-Stage Liver Disorders",
+      "coeff_cna": 0.962,
+      "hierarchy_group": "LIVER",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "64",
+      "term_type": "hcc",
+      "label": "Cirrhosis of Liver",
+      "coeff_cna": 0.447,
+      "hierarchy_group": "LIVER",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "65",
+      "term_type": "hcc",
+      "label": "Chronic Hepatitis",
+      "coeff_cna": 0.185,
+      "hierarchy_group": "LIVER",
+      "hierarchy_rank": 4
+    },
+    {
+      "hcc_code": "68",
+      "term_type": "hcc",
+      "label": "Cholangitis and Obstruction of Bile Duct Without Gallstones",
+      "coeff_cna": 0.388,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "77",
+      "term_type": "hcc",
+      "label": "Intestine Transplant Status/Complications",
+      "coeff_cna": 1.172,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "78",
+      "term_type": "hcc",
+      "label": "Intestinal Obstruction/Perforation",
+      "coeff_cna": 0.326,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "79",
+      "term_type": "hcc",
+      "label": "Chronic Pancreatitis",
+      "coeff_cna": 0.357,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "80",
+      "term_type": "hcc",
+      "label": "Crohns Disease (Regional Enteritis)",
+      "coeff_cna": 0.55,
+      "hierarchy_group": "IBD",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "81",
+      "term_type": "hcc",
+      "label": "Ulcerative Colitis",
+      "coeff_cna": 0.244,
+      "hierarchy_group": "IBD",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "92",
+      "term_type": "hcc",
+      "label": "Bone/Joint/Muscle/Severe Soft Tissue Infections/Necrosis",
+      "coeff_cna": 0.479,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "93",
+      "term_type": "hcc",
+      "label": "Rheumatoid Arthritis and Other Specified Inflammatory Rheumatic Disorders",
+      "coeff_cna": 0.617,
+      "hierarchy_group": "AUTOIMMUNE_RHEUM",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "94",
+      "term_type": "hcc",
+      "label": "Systemic Lupus Erythematosus and Other Specified Systemic Connective Tissue Disorders",
+      "coeff_cna": 0.268,
+      "hierarchy_group": "AUTOIMMUNE_RHEUM",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "107",
+      "term_type": "hcc",
+      "label": "Sickle Cell Anemia (Hb-SS) and Thalassemia Beta Zero",
+      "coeff_cna": 0.457,
+      "hierarchy_group": "SICKLE",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "108",
+      "term_type": "hcc",
+      "label": "Sickle Cell Disorders, Except Sickle Cell Anemia (Hb-SS) and Thalassemia Beta Zero; Beta Thalassemia Major",
+      "coeff_cna": 0.146,
+      "hierarchy_group": "SICKLE",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "109",
+      "term_type": "hcc",
+      "label": "Acquired Hemolytic, Aplastic, and Sideroblastic Anemias",
+      "coeff_cna": 1.144,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "111",
+      "term_type": "hcc",
+      "label": "Hemophilia, Male",
+      "coeff_cna": 4.639,
+      "hierarchy_group": "COAG",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "112",
+      "term_type": "hcc",
+      "label": "Immune Thrombocytopenia and Specified Coagulation Defects and Hemorrhagic Conditions",
+      "coeff_cna": 0.45,
+      "hierarchy_group": "COAG",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "114",
+      "term_type": "hcc",
+      "label": "Common Variable and Combined Immunodeficiencies",
+      "coeff_cna": 2.262,
+      "hierarchy_group": "IMMUNODEF",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "115",
+      "term_type": "hcc",
+      "label": "Specified Immunodeficiencies and White Blood Cell Disorders",
+      "coeff_cna": 0.565,
+      "hierarchy_group": "IMMUNODEF",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "125",
+      "term_type": "hcc",
+      "label": "Dementia, Severe",
+      "coeff_cna": 0.341,
+      "hierarchy_group": "DEMENTIA",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "126",
+      "term_type": "hcc",
+      "label": "Dementia, Moderate",
+      "coeff_cna": 0.341,
+      "hierarchy_group": "DEMENTIA",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "127",
+      "term_type": "hcc",
+      "label": "Dementia, Mild or Unspecified",
+      "coeff_cna": 0.341,
+      "hierarchy_group": "DEMENTIA",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "135",
+      "term_type": "hcc",
+      "label": "Drug Use with Psychotic Complications",
+      "coeff_cna": 0.424,
+      "hierarchy_group": "SUBSTANCE",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "136",
+      "term_type": "hcc",
+      "label": "Alcohol Use with Psychotic Complications",
+      "coeff_cna": 0.424,
+      "hierarchy_group": "SUBSTANCE",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "137",
+      "term_type": "hcc",
+      "label": "Drug Use Disorder, Moderate/Severe, or Drug Use with Non-Psychotic Complications",
+      "coeff_cna": 0.424,
+      "hierarchy_group": "SUBSTANCE",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "138",
+      "term_type": "hcc",
+      "label": "Drug Use Disorder, Mild, Uncomplicated, Except Cannabis",
+      "coeff_cna": 0.423,
+      "hierarchy_group": "SUBSTANCE",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "139",
+      "term_type": "hcc",
+      "label": "Alcohol Use Disorder, Moderate/Severe, or Alcohol Use with Specified Non-Psychotic Complications",
+      "coeff_cna": 0.242,
+      "hierarchy_group": "SUBSTANCE",
+      "hierarchy_rank": 4
+    },
+    {
+      "hcc_code": "151",
+      "term_type": "hcc",
+      "label": "Schizophrenia",
+      "coeff_cna": 0.511,
+      "hierarchy_group": "PSYCH",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "152",
+      "term_type": "hcc",
+      "label": "Psychosis, Except Schizophrenia",
+      "coeff_cna": 0.484,
+      "hierarchy_group": "PSYCH",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "153",
+      "term_type": "hcc",
+      "label": "Personality Disorders; Anorexia/Bulimia Nervosa",
+      "coeff_cna": 0.396,
+      "hierarchy_group": "PSYCH",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "154",
+      "term_type": "hcc",
+      "label": "Bipolar Disorders without Psychosis",
+      "coeff_cna": 0.351,
+      "hierarchy_group": "PSYCH",
+      "hierarchy_rank": 4
+    },
+    {
+      "hcc_code": "155",
+      "term_type": "hcc",
+      "label": "Major Depression, Moderate or Severe, without Psychosis",
+      "coeff_cna": 0.299,
+      "hierarchy_group": "PSYCH",
+      "hierarchy_rank": 5
+    },
+    {
+      "hcc_code": "180",
+      "term_type": "hcc",
+      "label": "Quadriplegia",
+      "coeff_cna": 1.125,
+      "hierarchy_group": "SPINAL_PARALYSIS",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "181",
+      "term_type": "hcc",
+      "label": "Paraplegia",
+      "coeff_cna": 0.942,
+      "hierarchy_group": "SPINAL_PARALYSIS",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "182",
+      "term_type": "hcc",
+      "label": "Spinal Cord Disorders/Injuries",
+      "coeff_cna": 0.478,
+      "hierarchy_group": "SPINAL_PARALYSIS",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "190",
+      "term_type": "hcc",
+      "label": "Amyotrophic Lateral Sclerosis and Other Motor Neuron Disease, Spinal Muscular Atrophy",
+      "coeff_cna": 1.175,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "191",
+      "term_type": "hcc",
+      "label": "Quadriplegic Cerebral Palsy",
+      "coeff_cna": 0.855,
+      "hierarchy_group": "CP",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "192",
+      "term_type": "hcc",
+      "label": "Cerebral Palsy, Except Quadriplegic",
+      "coeff_cna": 0.314,
+      "hierarchy_group": "CP",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "193",
+      "term_type": "hcc",
+      "label": "Chronic Inflammatory Demyelinating Polyneuritis and Multifocal Motor Neuropathy",
+      "coeff_cna": 1.692,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "195",
+      "term_type": "hcc",
+      "label": "Myasthenia Gravis with (Acute) Exacerbation",
+      "coeff_cna": 2.909,
+      "hierarchy_group": "MG",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "196",
+      "term_type": "hcc",
+      "label": "Myasthenia Gravis without (Acute) Exacerbation and Other Myoneural Disorders",
+      "coeff_cna": 0.516,
+      "hierarchy_group": "MG",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "197",
+      "term_type": "hcc",
+      "label": "Muscular Dystrophy",
+      "coeff_cna": 0.426,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "198",
+      "term_type": "hcc",
+      "label": "Multiple Sclerosis",
+      "coeff_cna": 0.647,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "199",
+      "term_type": "hcc",
+      "label": "Parkinson and Other Degenerative Disease of Basal Ganglia",
+      "coeff_cna": 0.615,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "200",
+      "term_type": "hcc",
+      "label": "Friedreich and Other Hereditary Ataxias; Huntington Disease",
+      "coeff_cna": 0.279,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "201",
+      "term_type": "hcc",
+      "label": "Seizure Disorders and Convulsions",
+      "coeff_cna": 0.245,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "202",
+      "term_type": "hcc",
+      "label": "Coma, Brain Compression/Anoxic Damage",
+      "coeff_cna": 0.543,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "211",
+      "term_type": "hcc",
+      "label": "Respirator Dependence/Tracheostomy Status/Complications",
+      "coeff_cna": 0.879,
+      "hierarchy_group": "RESP_FAIL",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "212",
+      "term_type": "hcc",
+      "label": "Respiratory Arrest",
+      "coeff_cna": 0.37,
+      "hierarchy_group": "RESP_FAIL",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "213",
+      "term_type": "hcc",
+      "label": "Cardio-Respiratory Failure and Shock",
+      "coeff_cna": 0.37,
+      "hierarchy_group": "RESP_FAIL",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "221",
+      "term_type": "hcc",
+      "label": "Heart Transplant Status/Complications",
+      "coeff_cna": 1.053,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "222",
+      "term_type": "hcc",
+      "label": "End-Stage Heart Failure",
+      "coeff_cna": 2.505,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "223",
+      "term_type": "hcc",
+      "label": "Heart Failure with Heart Assist Device/Artificial Heart",
+      "coeff_cna": 2.505,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "224",
+      "term_type": "hcc",
+      "label": "Acute on Chronic Heart Failure",
+      "coeff_cna": 0.36,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "225",
+      "term_type": "hcc",
+      "label": "Acute Heart Failure (Excludes Acute on Chronic)",
+      "coeff_cna": 0.36,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "226",
+      "term_type": "hcc",
+      "label": "Heart Failure, Except End-Stage and Acute",
+      "coeff_cna": 0.36,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 4
+    },
+    {
+      "hcc_code": "227",
+      "term_type": "hcc",
+      "label": "Cardiomyopathy/Myocarditis",
+      "coeff_cna": 0.189,
+      "hierarchy_group": "HF",
+      "hierarchy_rank": 5
+    },
+    {
+      "hcc_code": "228",
+      "term_type": "hcc",
+      "label": "Acute Myocardial Infarction",
+      "coeff_cna": 0.252,
+      "hierarchy_group": "IHD",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "229",
+      "term_type": "hcc",
+      "label": "Unstable Angina and Other Acute Ischemic Heart Disease",
+      "coeff_cna": 0.24,
+      "hierarchy_group": "IHD",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "238",
+      "term_type": "hcc",
+      "label": "Specified Heart Arrhythmias",
+      "coeff_cna": 0.299,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "248",
+      "term_type": "hcc",
+      "label": "Intracranial Hemorrhage",
+      "coeff_cna": 0.239,
+      "hierarchy_group": "STROKE",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "249",
+      "term_type": "hcc",
+      "label": "Ischemic or Unspecified Stroke",
+      "coeff_cna": 0.239,
+      "hierarchy_group": "STROKE",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "253",
+      "term_type": "hcc",
+      "label": "Hemiplegia/Hemiparesis",
+      "coeff_cna": 0.387,
+      "hierarchy_group": "PARALYSIS_LIMB",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "254",
+      "term_type": "hcc",
+      "label": "Monoplegia, Other Paralytic Syndromes",
+      "coeff_cna": 0.321,
+      "hierarchy_group": "PARALYSIS_LIMB",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "263",
+      "term_type": "hcc",
+      "label": "Atherosclerosis of Arteries of the Extremities with Ulceration or Gangrene",
+      "coeff_cna": 1.118,
+      "hierarchy_group": "VASCULAR",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "264",
+      "term_type": "hcc",
+      "label": "Vascular Disease with Complications",
+      "coeff_cna": 0.455,
+      "hierarchy_group": "VASCULAR",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "267",
+      "term_type": "hcc",
+      "label": "Deep Vein Thrombosis and Pulmonary Embolism",
+      "coeff_cna": 0.294,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "276",
+      "term_type": "hcc",
+      "label": "Lung Transplant Status/Complications",
+      "coeff_cna": 2.531,
+      "hierarchy_group": "CHR_LUNG",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "277",
+      "term_type": "hcc",
+      "label": "Cystic Fibrosis",
+      "coeff_cna": 0.998,
+      "hierarchy_group": "CHR_LUNG",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "278",
+      "term_type": "hcc",
+      "label": "Idiopathic Pulmonary Fibrosis and Lung Involvement in Systemic Sclerosis",
+      "coeff_cna": 0.818,
+      "hierarchy_group": "CHR_LUNG",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "279",
+      "term_type": "hcc",
+      "label": "Severe Persistent Asthma",
+      "coeff_cna": 0.818,
+      "hierarchy_group": "CHR_LUNG",
+      "hierarchy_rank": 4
+    },
+    {
+      "hcc_code": "280",
+      "term_type": "hcc",
+      "label": "Chronic Obstructive Pulmonary Disease, Interstitial Lung Disorders, and Other Chronic Lung Disorders",
+      "coeff_cna": 0.319,
+      "hierarchy_group": "CHR_LUNG",
+      "hierarchy_rank": 5
+    },
+    {
+      "hcc_code": "282",
+      "term_type": "hcc",
+      "label": "Aspiration and Specified Bacterial Pneumonias",
+      "coeff_cna": 0.44,
+      "hierarchy_group": "PNEUMONIA",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "283",
+      "term_type": "hcc",
+      "label": "Empyema, Lung Abscess",
+      "coeff_cna": 0.204,
+      "hierarchy_group": "PNEUMONIA",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "298",
+      "term_type": "hcc",
+      "label": "Severe Diabetic Eye Disease, Retinal Vein Occlusion, and Vitreous Hemorrhage",
+      "coeff_cna": 0.336,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "300",
+      "term_type": "hcc",
+      "label": "Exudative Macular Degeneration",
+      "coeff_cna": 0.596,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "326",
+      "term_type": "hcc",
+      "label": "Chronic Kidney Disease, Stage 5",
+      "coeff_cna": 0.815,
+      "hierarchy_group": "CKD",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "327",
+      "term_type": "hcc",
+      "label": "Chronic Kidney Disease, Severe (Stage 4)",
+      "coeff_cna": 0.514,
+      "hierarchy_group": "CKD",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "328",
+      "term_type": "hcc",
+      "label": "Chronic Kidney Disease, Moderate (Stage 3B)",
+      "coeff_cna": 0.127,
+      "hierarchy_group": "CKD",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "329",
+      "term_type": "hcc",
+      "label": "Chronic Kidney Disease, Moderate (Stage 3, Except 3B)",
+      "coeff_cna": 0.127,
+      "hierarchy_group": "CKD",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "379",
+      "term_type": "hcc",
+      "label": "Pressure Ulcer of Skin with Necrosis Through to Muscle, Tendon, or Bone",
+      "coeff_cna": 1.965,
+      "hierarchy_group": "PRESSURE_ULCER",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "380",
+      "term_type": "hcc",
+      "label": "Chronic Ulcer of Skin, Except Pressure, Through to Bone or Muscle",
+      "coeff_cna": 1.078,
+      "hierarchy_group": "CHRONIC_ULCER",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "381",
+      "term_type": "hcc",
+      "label": "Pressure Ulcer of Skin with Full Thickness Skin Loss",
+      "coeff_cna": 1.075,
+      "hierarchy_group": "PRESSURE_ULCER",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "382",
+      "term_type": "hcc",
+      "label": "Pressure Ulcer of Skin with Partial Thickness Skin Loss",
+      "coeff_cna": 0.838,
+      "hierarchy_group": "PRESSURE_ULCER",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "383",
+      "term_type": "hcc",
+      "label": "Chronic Ulcer of Skin, Except Pressure, Not Specified as Through to Bone or Muscle",
+      "coeff_cna": 0.646,
+      "hierarchy_group": "CHRONIC_ULCER",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "385",
+      "term_type": "hcc",
+      "label": "Severe Skin Burn",
+      "coeff_cna": 1.291,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "387",
+      "term_type": "hcc",
+      "label": "Pemphigus, Pemphigoid, and Other Specified Autoimmune Skin Disorders",
+      "coeff_cna": 0.406,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "397",
+      "term_type": "hcc",
+      "label": "Major Head Injury with Loss of Consciousness > 1 Hour",
+      "coeff_cna": 0.199,
+      "hierarchy_group": "HEAD_INJURY",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "398",
+      "term_type": "hcc",
+      "label": "Major Head Injury with Loss of Consciousness < 1 Hour or Unspecified",
+      "coeff_cna": 0.199,
+      "hierarchy_group": "HEAD_INJURY",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "399",
+      "term_type": "hcc",
+      "label": "Major Head Injury without Loss of Consciousness",
+      "coeff_cna": 0.199,
+      "hierarchy_group": "HEAD_INJURY",
+      "hierarchy_rank": 3
+    },
+    {
+      "hcc_code": "401",
+      "term_type": "hcc",
+      "label": "Vertebral Fractures without Spinal Cord Injury",
+      "coeff_cna": 0.522,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "402",
+      "term_type": "hcc",
+      "label": "Hip Fracture/Dislocation",
+      "coeff_cna": 0.467,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "405",
+      "term_type": "hcc",
+      "label": "Traumatic Amputations and Complications",
+      "coeff_cna": 0.598,
+      "hierarchy_group": "AMPUTATION",
+      "hierarchy_rank": 1
+    },
+    {
+      "hcc_code": "409",
+      "term_type": "hcc",
+      "label": "Amputation Status, Lower Limb/Amputation Complications",
+      "coeff_cna": 0.598,
+      "hierarchy_group": "AMPUTATION",
+      "hierarchy_rank": 2
+    },
+    {
+      "hcc_code": "454",
+      "term_type": "hcc",
+      "label": "Stem Cell, Including Bone Marrow, Transplant Status/Complications",
+      "coeff_cna": 1.068,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "463",
+      "term_type": "hcc",
+      "label": "Artificial Openings for Feeding or Elimination",
+      "coeff_cna": 0.673,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "CHR_LUNG_CARD_RESP_FAIL_V28",
+      "term_type": "interaction",
+      "label": "Chronic lung disorder + cardio-respiratory failure (HCC 211 to 213)",
+      "coeff_cna": 0.254,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D1",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 1",
+      "coeff_cna": 0.0,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D2",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 2",
+      "coeff_cna": 0.0,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D3",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 3",
+      "coeff_cna": 0.0,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D4",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 4",
+      "coeff_cna": 0.0,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D5",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 5",
+      "coeff_cna": 0.05,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D6",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 6",
+      "coeff_cna": 0.102,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D7",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 7",
+      "coeff_cna": 0.188,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D8",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 8",
+      "coeff_cna": 0.316,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D9",
+      "term_type": "hcc_count",
+      "label": "Payment HCC count = 9",
+      "coeff_cna": 0.444,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "D10P",
+      "term_type": "hcc_count",
+      "label": "10 or more payment HCCs",
+      "coeff_cna": 0.728,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "DIABETES_HF_V28",
+      "term_type": "interaction",
+      "label": "Diabetes HCC + heart failure HCC",
+      "coeff_cna": 0.112,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "HF_CHR_LUNG_V28",
+      "term_type": "interaction",
+      "label": "Heart failure + chronic lung (HCC 276 to 280)",
+      "coeff_cna": 0.078,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "HF_HCC238_V28",
+      "term_type": "interaction",
+      "label": "Heart failure + specified heart arrhythmias (HCC 238)",
+      "coeff_cna": 0.077,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "HF_KIDNEY_V28",
+      "term_type": "interaction",
+      "label": "Heart failure + CKD (HCC 326 to 329)",
+      "coeff_cna": 0.176,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "OriginallyDisabled_Female",
+      "term_type": "demographic",
+      "label": "Originally disabled, female",
+      "coeff_cna": 0.228,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    },
+    {
+      "hcc_code": "OriginallyDisabled_Male",
+      "term_type": "demographic",
+      "label": "Originally disabled, male",
+      "coeff_cna": 0.135,
+      "hierarchy_group": null,
+      "hierarchy_rank": null
+    }
+  ]
+}

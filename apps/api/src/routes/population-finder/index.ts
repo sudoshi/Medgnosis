@@ -9,6 +9,7 @@ import { sql } from '@medgnosis/db';
 import { finderDismissSchema } from '@medgnosis/shared';
 import { applyBulk, type BulkAction, type PlanEntry } from '../../services/problemListService.js';
 import { requirePatientWrite } from '../../utils/authz.js';
+import { runExpandedConditionFinder } from '../../services/conditionDetector.js';
 
 interface CandidateRow {
   candidate_id: number;
@@ -27,39 +28,99 @@ interface CandidateRow {
 export default async function populationFinderRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
 
-  // GET /population-finder?status=pending&page= — candidate worklist
+  // GET /population-finder?status=pending&domain=&tier=&condition_id=&page= — candidate worklist
   fastify.get('/', async (request, reply) => {
-    const query = request.query as { status?: string; page?: string; per_page?: string };
+    const query = request.query as {
+      status?: string;
+      domain?: string;
+      tier?: string;
+      condition_id?: string;
+      page?: string;
+      per_page?: string;
+    };
     const status = query.status ?? 'pending';
-    const page = parseInt(query.page ?? '1', 10);
-    const perPage = parseInt(query.per_page ?? '50', 10);
+    const domain = query.domain?.trim() || null;
+    const tier = query.tier?.trim() || null;
+    const conditionId = query.condition_id?.trim() || null;
+    const page = Math.max(1, parseInt(query.page ?? '1', 10) || 1);
+    const perPage = Math.max(1, Math.min(200, parseInt(query.per_page ?? '50', 10) || 50));
     const offset = (page - 1) * perPage;
 
-    const [rows, [count]] = await Promise.all([
-      sql`
-        SELECT
-          c.candidate_id, c.patient_id, c.pass, c.finding_type,
-          c.current_icd10, c.suggested_icd10, c.suggested_name,
-          c.evidence, c.confidence, c.status, c.created_date,
-          p.first_name || ' ' || p.last_name AS patient_name
-        FROM phm_edw.population_finder_candidate c
-        JOIN phm_edw.patient p ON p.patient_id = c.patient_id
-        WHERE c.status = ${status}
-        ORDER BY c.created_date DESC
-        LIMIT ${perPage} OFFSET ${offset}
-      `,
-      sql<{ total: number }[]>`
-        SELECT COUNT(*)::int AS total
-        FROM phm_edw.population_finder_candidate
-        WHERE status = ${status}
-      `,
-    ]);
+    try {
+      const [rows, [count]] = await Promise.all([
+        sql`
+          SELECT
+            c.candidate_id, c.patient_id, c.pass, c.finding_type,
+            c.current_icd10, c.suggested_icd10, c.suggested_name,
+            c.evidence, c.confidence, c.status, c.created_date,
+            c.condition_id, c.evidence_tier, c.source_provenance,
+            c.incremental_raf, c.compliance_flags,
+            cr.domain, cr.primary_hcc, cr.detector_tier,
+            cr.oig_audit_risk, cr.requires_pathology_conf, cr.non_mapping_correction,
+            p.first_name || ' ' || p.last_name AS patient_name
+          FROM phm_edw.population_finder_candidate c
+          JOIN phm_edw.patient p ON p.patient_id = c.patient_id
+          LEFT JOIN phm_edw.condition_register cr ON cr.condition_id = c.condition_id
+          WHERE c.status = ${status}
+            ${domain ? sql`AND cr.domain = ${domain}` : sql``}
+            ${tier ? sql`AND cr.detector_tier = ${tier}` : sql``}
+            ${conditionId ? sql`AND c.condition_id = ${conditionId}` : sql``}
+          ORDER BY COALESCE(c.incremental_raf, 0) DESC, c.created_date DESC
+          LIMIT ${perPage} OFFSET ${offset}
+        `,
+        sql<{ total: number }[]>`
+          SELECT COUNT(*)::int AS total
+          FROM phm_edw.population_finder_candidate c
+          LEFT JOIN phm_edw.condition_register cr ON cr.condition_id = c.condition_id
+          WHERE c.status = ${status}
+            ${domain ? sql`AND cr.domain = ${domain}` : sql``}
+            ${tier ? sql`AND cr.detector_tier = ${tier}` : sql``}
+            ${conditionId ? sql`AND c.condition_id = ${conditionId}` : sql``}
+        `,
+      ]);
 
-    return reply.send({
-      success: true,
-      data: rows,
-      meta: { page, per_page: perPage, total: count?.total ?? 0, total_pages: Math.ceil((count?.total ?? 0) / perPage) },
-    });
+      return reply.send({
+        success: true,
+        data: rows,
+        meta: { page, per_page: perPage, total: count?.total ?? 0, total_pages: Math.ceil((count?.total ?? 0) / perPage) },
+      });
+    } catch {
+      // Fallback when migration 097 has not yet been applied
+      const [rows, [count]] = await Promise.all([
+        sql`
+          SELECT
+            c.candidate_id, c.patient_id, c.pass, c.finding_type,
+            c.current_icd10, c.suggested_icd10, c.suggested_name,
+            c.evidence, c.confidence, c.status, c.created_date,
+            p.first_name || ' ' || p.last_name AS patient_name
+          FROM phm_edw.population_finder_candidate c
+          JOIN phm_edw.patient p ON p.patient_id = c.patient_id
+          WHERE c.status = ${status}
+          ORDER BY c.created_date DESC
+          LIMIT ${perPage} OFFSET ${offset}
+        `,
+        sql<{ total: number }[]>`
+          SELECT COUNT(*)::int AS total
+          FROM phm_edw.population_finder_candidate
+          WHERE status = ${status}
+        `,
+      ]);
+
+      return reply.send({
+        success: true,
+        data: rows,
+        meta: { page, per_page: perPage, total: count?.total ?? 0, total_pages: Math.ceil((count?.total ?? 0) / perPage), schema_mode: 'legacy' },
+      });
+    }
+  });
+
+  // POST /population-finder/run-expanded — trigger cohort-scoped 81-condition 4-tier scan
+  fastify.post('/run-expanded', { preHandler: requirePatientWrite }, async (request, reply) => {
+    const body = (request.body ?? {}) as { limit?: number };
+    const limit = Math.max(1, Math.min(1000, Number(body.limit ?? 150) || 150));
+    const result = await runExpandedConditionFinder(limit);
+    await request.auditLog('scan', 'finder_expanded_v28', String(limit), result);
+    return reply.send({ success: true, data: result });
   });
 
   // Helper: load a pending candidate by id

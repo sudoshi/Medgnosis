@@ -1,0 +1,4638 @@
+[
+  {
+    "id": "RN-01",
+    "domain": "Renal",
+    "name": "CKD stage 3a never coded (eGFR 45 to 59)",
+    "signals": "Two or more eGFR 45 to 59 >=90 days apart; UACR >=30 mg/g; ACEi/ARB or SGLT2i; notes mention 'CKD' or 'renal insufficiency'",
+    "omop": "MEASUREMENT (eGFR, UACR) + DRUG_EXPOSURE (RASi, SGLT2i) with no CONDITION_OCCURRENCE in CKD concept set",
+    "why": "eGFR decline read as 'normal for age'; lab never converted to a diagnosis",
+    "icd10": "N18.31",
+    "prefixes": [
+      "N18.31",
+      "N18"
+    ],
+    "hcc": "329",
+    "ovr": null,
+    "hnote": "HF_KIDNEY +0.176 if HF coded. Hierarchy: 326 > 327 > 328/329.",
+    "levers": "MNT (GFR 13-50); HEDIS KED; CCM/APCM",
+    "tx": "KDIGO bundle: RASi if albuminuric, SGLT2i (eGFR >=20), statin, BP target, nephrotoxin avoidance, renal dosing, annual UACR",
+    "ev": "DAPA-CKD: composite 9.2% vs 14.5%/2.4y (HR 0.61, NNT 19); EMPA-KIDNEY HR 0.72; REVEAL-CKD: 61.6% undiagnosed.",
+    "strength": "High (RCT)",
+    "outcome": "Kidney failure (ESKD) onset",
+    "nnt": 42,
+    "hor": 2.4,
+    "ecost": 91795,
+    "eyr": 2017,
+    "escope": "1 yr Medicare hemodialysis (USRDS, conservative)",
+    "icost": 2142,
+    "ibasis": "Dapagliflozin Medicare negotiated price $178.50 per 30 days x 12 (IPAY 2026)",
+    "caution": "NNT 42 derived from DAPA-CKD counts. Requires 2 eGFR >=90d apart + clinician MEAT.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "33914-3",
+        "48642-3",
+        "62238-1",
+        "98979-8"
+      ],
+      "min": 45,
+      "max": 59.99,
+      "minCount": 2,
+      "minDaysApart": 90,
+      "excludeIcdPrefixes": [
+        "N18"
+      ]
+    },
+    "s10k": 300,
+    "pmids": [
+      "38490803",
+      "32970396",
+      "36331190",
+      "37217263",
+      "37133647"
+    ],
+    "refs": [
+      "KDIGO2024",
+      "DAPACKD",
+      "EMPAKIDNEY",
+      "REVEAL_US",
+      "REVEAL_DX",
+      "USRDS",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "RN-02",
+    "domain": "Renal",
+    "name": "CKD stage 3b or stale/unstaged CKD (N18.9, N18.30) when eGFR 30 to 44",
+    "signals": "eGFR 30 to 44 persistent; CKD coded as N18.9 or outdated stage; SGLT2i, finerenone, loop diuretic",
+    "omop": "MEASUREMENT trend vs latest CONDITION_OCCURRENCE stage concept",
+    "why": "Stage never updated as eGFR falls; N18.9 carries no HCC in V28",
+    "icd10": "N18.32",
+    "prefixes": [
+      "N18.32"
+    ],
+    "hcc": "328",
+    "ovr": null,
+    "hnote": "Same coeff as 3a (0.127); gain from unstaged N18.9 (0) to staged N18.32. HF_KIDNEY +0.176.",
+    "levers": "Medicare MNT; nephrology e-consult; CCM",
+    "tx": "As RN-01 plus nephrology referral if eGFR <30 or >5 mL/min/y drop; finerenone if T2D+albuminuria",
+    "ev": "DAPA-CKD composite NNT 19/2.4y; CREDENCE & FIDELIO-DKD (HR 0.82) support layered therapy.",
+    "strength": "High (RCT)",
+    "outcome": "Kidney failure (ESKD) onset",
+    "nnt": 42,
+    "hor": 2.4,
+    "ecost": 91795,
+    "eyr": 2017,
+    "escope": "1 yr Medicare hemodialysis (conservative)",
+    "icost": 2142,
+    "ibasis": "Dapagliflozin MFP $178.50/30 d x 12",
+    "caution": "Code stage clinician documents; do not infer stage from labs alone.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_restage",
+    "cfg": {
+      "loinc": [
+        "33914-3",
+        "48642-3",
+        "62238-1",
+        "98979-8"
+      ],
+      "min": 30,
+      "max": 44.99,
+      "minCount": 2,
+      "minDaysApart": 90,
+      "restageFromPrefixes": [
+        "N18.9",
+        "N18.30",
+        "N18.31"
+      ]
+    },
+    "s10k": 120,
+    "pmids": [
+      "38490803",
+      "32970396",
+      "30990260",
+      "33264825"
+    ],
+    "refs": [
+      "KDIGO2024",
+      "DAPACKD",
+      "CREDENCE",
+      "FIDELIO",
+      "USRDS",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "RN-03",
+    "domain": "Renal",
+    "name": "CKD stage 4 (eGFR 15 to 29) documented as 3 or not at all",
+    "signals": "eGFR 15 to 29 x2; anemia, high PTH/phosphate; nephrology letters; dose-reduced drugs",
+    "omop": "MEASUREMENT + specialist NOTE_NLP + CONDITION_OCCURRENCE stage mismatch",
+    "why": "Nephrology manages it; PCP list never re-staged",
+    "icd10": "N18.4",
+    "prefixes": [
+      "N18.4"
+    ],
+    "hcc": "327",
+    "ovr": null,
+    "hnote": "Replaces 0.127 (stage 3) with 0.514 (incremental +0.387). HF_KIDNEY +0.176.",
+    "levers": "Medicare Kidney Disease Education (6 sessions); MNT; ACP 99497",
+    "tx": "KRT planning (modality, AV access, transplant eval eGFR <20), anemia/MBD, med safety",
+    "ev": "27-cohort review: early nephrology referral OR 0.51 mortality at 3m, 0.45 at 5y.",
+    "strength": "Moderate (observational)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled (no RCT NNT)",
+    "icost": null,
+    "ibasis": null,
+    "caution": "Re-stage only on clinician documentation of current stage.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_restage",
+    "cfg": {
+      "loinc": [
+        "33914-3",
+        "48642-3",
+        "62238-1",
+        "98979-8"
+      ],
+      "min": 15,
+      "max": 29.99,
+      "minCount": 2,
+      "minDaysApart": 90,
+      "restageFromPrefixes": [
+        "N18.9",
+        "N18.3",
+        "N18.30",
+        "N18.31",
+        "N18.32"
+      ],
+      "noteKeywords": [
+        "stage 4 ckd",
+        "ckd stage 4",
+        "ckd 4"
+      ]
+    },
+    "s10k": 30,
+    "pmids": [
+      "38490803",
+      "22017785"
+    ],
+    "refs": [
+      "KDIGO2024",
+      "SMART2011"
+    ]
+  },
+  {
+    "id": "RN-04",
+    "domain": "Renal",
+    "name": "CKD stage 5 not on dialysis",
+    "signals": "eGFR <15; conservative-management or pre-dialysis notes",
+    "omop": "MEASUREMENT + NOTE_NLP ('conservative kidney management', 'pre-dialysis')",
+    "why": "Assumed obvious; coded as stage 4 or ESRD inconsistently",
+    "icd10": "N18.5",
+    "prefixes": [
+      "N18.5"
+    ],
+    "hcc": "326",
+    "ovr": null,
+    "hnote": "Highest CKD HCC (0.815). Z99.2 dialysis does NOT map in V28 community model.",
+    "levers": "ACP 99497/99498; palliative care; KDE",
+    "tx": "Shared decision on dialysis vs conservative kidney management; transplant evaluation",
+    "ev": "KDIGO 2024 recommends shared decision-making and planning for KRT or conservative care.",
+    "strength": "Moderate (guideline/observational)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_restage",
+    "cfg": {
+      "loinc": [
+        "33914-3",
+        "48642-3",
+        "62238-1",
+        "98979-8"
+      ],
+      "min": 0,
+      "max": 14.99,
+      "minCount": 2,
+      "minDaysApart": 90,
+      "restageFromPrefixes": [
+        "N18.9",
+        "N18.3",
+        "N18.4"
+      ],
+      "noteKeywords": [
+        "pre-dialysis",
+        "conservative kidney"
+      ]
+    },
+    "s10k": 5,
+    "pmids": [
+      "38490803",
+      "22017785"
+    ],
+    "refs": [
+      "KDIGO2024",
+      "SMART2011"
+    ]
+  },
+  {
+    "id": "RN-05",
+    "domain": "Renal",
+    "name": "CKD stage 1 to 2 with albuminuria (eGFR normal, UACR >=30)",
+    "signals": "UACR >=30 mg/g on 2 of 3 samples; eGFR >60; diabetes or HTN",
+    "omop": "MEASUREMENT (UACR LOINC 9318-7, 14959-1) without CKD condition",
+    "why": "Clinicians equate 'normal eGFR' with 'no CKD'",
+    "icd10": "N18.1 / N18.2 + R80.9",
+    "prefixes": [
+      "N18.1",
+      "N18.2",
+      "R80.9"
+    ],
+    "hcc": null,
+    "ovr": 0,
+    "hnote": "No V28 HCC.",
+    "levers": "HEDIS KED; Part D RAS adherence (Stars)",
+    "tx": "Max-tolerated RASi; SGLT2i; finerenone in T2D w/ albuminuria; GLP-1 RA in T2D",
+    "ev": "FIDELIO-DKD: composite 17.8% vs 21.1%/2.6y (HR 0.82, NNT 30). CREDENCE HR 0.70.",
+    "strength": "High (RCT)",
+    "outcome": "Kidney composite (cost not modeled)",
+    "nnt": 30,
+    "hor": 2.6,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Event cost not modeled (composite)",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "9318-7",
+        "14959-1",
+        "14958-3"
+      ],
+      "min": 30,
+      "minCount": 2,
+      "excludeIcdPrefixes": [
+        "N18"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "38490803",
+      "33264825",
+      "30990260"
+    ],
+    "refs": [
+      "KDIGO2024",
+      "FIDELIO",
+      "CREDENCE"
+    ]
+  },
+  {
+    "id": "RN-06",
+    "domain": "Renal",
+    "name": "Diabetes and CKD both coded but not linked (E11.9 + N18.x instead of E11.22)",
+    "signals": "Diabetes code and CKD code on same patient without combination code",
+    "omop": "CONDITION_OCCURRENCE co-occurrence without combination concept",
+    "why": "Clinicians unaware of ICD-10-CM 'with' presumption",
+    "icd10": "E11.22 + N18.x",
+    "prefixes": [
+      "E11.22"
+    ],
+    "hcc": "37",
+    "ovr": 0,
+    "hnote": "HCC 37 & 38 share coeff 0.166 in V28; incremental revenue zsh; improves registry fidelity.",
+    "levers": "Cleaner diabetic-kidney registries; KED attribution",
+    "tx": "Coding education; EHR combination-code prompts",
+    "ev": "ICD-10-CM I.A.15 / I.C.4.a: 'with' conditions presumed linked unless documented otherwise.",
+    "strength": "Coding rule",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "linkage",
+    "cfg": {
+      "requiresAllPrefixes": [
+        [
+          "E11.9",
+          "E11"
+        ],
+        [
+          "N18"
+        ]
+      ],
+      "excludeIcdPrefixes": [
+        "E11.22",
+        "E11.21",
+        "E11.29"
+      ]
+    },
+    "s10k": null,
+    "pmids": [],
+    "refs": [
+      "ICD_GL",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "RN-07",
+    "domain": "Renal",
+    "name": "Hypertension with CKD and/or HF coded separately (I10 + N18/I50 instead of I12/I13/I11.0)",
+    "signals": "I10 plus N18.x or I50.x on same encounter/problem list",
+    "omop": "CONDITION_OCCURRENCE co-occurrence",
+    "why": "Presumed-linkage rule for HTN not applied",
+    "icd10": "I12.9 / I13.0 / I11.0",
+    "prefixes": [
+      "I12",
+      "I13",
+      "I11.0"
+    ],
+    "hcc": "226",
+    "ovr": 0,
+    "hnote": "I11.0/I13.0 map to HCC 226 (0.360); incremental 0 if I50.x already coded.",
+    "levers": "Accuracy of severity and registry logic",
+    "tx": "Coding education and EHR prompts",
+    "ev": "ICD-10-CM I.C.9.a presumes causal link between HTN and heart/CKD.",
+    "strength": "Coding rule",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "linkage",
+    "cfg": {
+      "requiresAllPrefixes": [
+        [
+          "I10"
+        ],
+        [
+          "N18",
+          "I50"
+        ]
+      ],
+      "excludeIcdPrefixes": [
+        "I12",
+        "I13",
+        "I11.0"
+      ]
+    },
+    "s10k": null,
+    "pmids": [],
+    "refs": [
+      "ICD_GL",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "RN-08",
+    "domain": "Renal",
+    "name": "Anemia in CKD",
+    "signals": "Hb <12 (F) / <13 (M) with CKD; ferritin/TSAT low; IV iron or ESA orders",
+    "omop": "MEASUREMENT + DRUG_EXPOSURE (iron sucrose, epoetin)",
+    "why": "Treated as a lab value",
+    "icd10": "D63.1",
+    "prefixes": [
+      "D63.1"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Transfusion avoidance; nephrology co-management",
+    "tx": "Iron repletion first; ESA only with caution and modest Hb targets",
+    "ev": "TREAT: darbepoetin targeting Hb 13 doubled stroke risk without benefit.",
+    "strength": "High (RCT, informs limits)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_with_condition",
+    "cfg": {
+      "loinc": [
+        "718-7"
+      ],
+      "maxBySex": {
+        "F": 12,
+        "M": 13
+      },
+      "requiresConditionPrefixes": [
+        "N18"
+      ],
+      "excludeIcdPrefixes": [
+        "D63.1"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "19880844",
+      "38490803"
+    ],
+    "refs": [
+      "TREAT",
+      "KDIGO2024"
+    ]
+  },
+  {
+    "id": "RN-09",
+    "domain": "Renal",
+    "name": "CKD mineral and bone disorder / secondary hyperparathyroidism",
+    "signals": "PTH elevated with eGFR <45; phosphate binders, calcitriol, cinacalcet",
+    "omop": "MEASUREMENT (PTH, phosphate) + DRUG_EXPOSURE",
+    "why": "Lives in nephrology letters",
+    "icd10": "N25.81",
+    "prefixes": [
+      "N25.81"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Fracture and vascular calcification risk management",
+    "tx": "KDIGO CKD-MBD: monitor Ca/P/PTH, treat hyperphosphatemia, avoid hypercalcemia",
+    "ev": "KDIGO 2017 CKD-MBD guideline update.",
+    "strength": "Low to moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_or_lab",
+    "cfg": {
+      "medTerms": [
+        "sevelamer",
+        "calcitriol",
+        "cinacalcet",
+        "lanthanum",
+        "patiromer",
+        "sucroferric"
+      ],
+      "loinc": [
+        "2731-8"
+      ],
+      "min": 65,
+      "requiresConditionPrefixes": [
+        "N18"
+      ],
+      "excludeIcdPrefixes": [
+        "N25.81"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "30675420"
+    ],
+    "refs": [
+      "KDIGO_MBD"
+    ]
+  },
+  {
+    "id": "MT-01",
+    "domain": "Metabolic & endocrine",
+    "name": "Type 2 diabetes never coded",
+    "signals": "A1c >=6.5% x2 or FPG >=126 x2; metformin, GLP-1 RA, SGLT2i or insulin without DM code",
+    "omop": "MEASUREMENT (A1c LOINC 4548-4) + DRUG_EXPOSURE (ATC A10) minus DM concept set",
+    "why": "GLP-1 assumed 'for weight'; metformin labeled 'prediabetes'",
+    "icd10": "E11.9",
+    "prefixes": [
+      "E11",
+      "E10",
+      "E13"
+    ],
+    "hcc": "38",
+    "ovr": null,
+    "hnote": "DIABETES_HF +0.112 when HF coded.",
+    "levers": "HEDIS GSD, EED, KED, SPD; Part D adherence; DSMT/MNT",
+    "tx": "ADA 2026: individualized A1c; metformin + GLP-1/SGLT2i if ASCVD/HF/CKD; statin; eye/foot/kidney screen",
+    "ev": "UKPDS 34: metformin cut any DM endpoint 32%, death 36%/10.7y (NNT 7); persistent 10y legacy effect.",
+    "strength": "High (RCT)",
+    "outcome": "Any diabetes-related clinical endpoint",
+    "nnt": 7,
+    "hor": 10.7,
+    "ecost": 11600,
+    "eyr": 2018,
+    "escope": "HCUP DM w/ complication index stay (11,600 in 2018)",
+    "icost": 50,
+    "ibasis": "Generic metformin annual pharmacy",
+    "caution": "NNT 7 computed from UKPDS 34 rates (29.8 vs 43.3 per 1000 PY).",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "4548-4",
+        "17856-6"
+      ],
+      "min": 6.5,
+      "minCount": 2,
+      "altMedTerms": [
+        "insulin",
+        "empagliflozin",
+        "dapagliflozin",
+        "semaglutide",
+        "tirzepatide",
+        "glipizide",
+        "sitagliptin"
+      ],
+      "excludeIcdPrefixes": [
+        "E10",
+        "E11",
+        "E13"
+      ]
+    },
+    "s10k": 150,
+    "pmids": [
+      "9742977",
+      "18784090",
+      "34427594"
+    ],
+    "refs": [
+      "ADA_SOC2026",
+      "UKPDS34",
+      "UKPDS10Y",
+      "HCUP_SB277",
+      "USPSTF_DM2021"
+    ]
+  },
+  {
+    "id": "MT-02",
+    "domain": "Metabolic & endocrine",
+    "name": "Diabetic retinopathy in eye-exam report, not coded",
+    "signals": "Ophthalmology/retinal camera read showing NPDR/PDR/DME; anti-VEGF injections",
+    "omop": "NOTE_NLP on eye reports + PROCEDURE_OCCURRENCE (anti-VEGF, photocoagulation)",
+    "why": "External report scanned as document",
+    "icd10": "E11.3xxx",
+    "prefixes": [
+      "E11.3"
+    ],
+    "hcc": "37",
+    "ovr": 0,
+    "hnote": "HCC 37 shares coeff with 38 (0.166); incremental 0 if DM already coded.",
+    "levers": "HEDIS EED closure",
+    "tx": "Timely ophthalmology referral; PRP/anti-VEGF; glycemic/BP control",
+    "ev": "DRS: photocoagulation reduced severe visual loss >=50% in high-risk PDR.",
+    "strength": "High (RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "retinopathy",
+        "npdr",
+        "pdr",
+        "macular edema",
+        "proliferative diabetic"
+      ],
+      "procedureTerms": [
+        "anti-vegf",
+        "ranibizumab",
+        "aflibercept",
+        "photocoagulation"
+      ],
+      "requiresConditionPrefixes": [
+        "E11",
+        "E10"
+      ],
+      "excludeIcdPrefixes": [
+        "E11.3",
+        "E10.3"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "7196564"
+    ],
+    "refs": [
+      "DRS8",
+      "ADA_SOC2026"
+    ]
+  },
+  {
+    "id": "MT-03",
+    "domain": "Metabolic & endocrine",
+    "name": "Diabetic peripheral neuropathy / loss of protective sensation",
+    "signals": "Abnormal monofilament; duloxetine/pregabalin/gabapentin for foot pain; podiatry notes",
+    "omop": "OBSERVATION (monofilament) + DRUG_EXPOSURE",
+    "why": "Recorded as symptom (foot pain, numbness)",
+    "icd10": "E11.42",
+    "prefixes": [
+      "E11.4"
+    ],
+    "hcc": "37",
+    "ovr": 0,
+    "hnote": "HCC 37 = 0.166 (no increment over E11.9).",
+    "levers": "Medicare therapeutic shoes/inserts; podiatry",
+    "tx": "Annual foot exam, footwear, education, podiatry for high-risk feet",
+    "ev": "ADA neuropathy statement; IWGDF 2023 prevention guidance.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_with_condition",
+    "cfg": {
+      "medTerms": [
+        "gabapentin",
+        "pregabalin",
+        "duloxetine"
+      ],
+      "requiresConditionPrefixes": [
+        "E11",
+        "E10"
+      ],
+      "excludeIcdPrefixes": [
+        "E11.4",
+        "E10.4"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "27999003",
+      "37243927"
+    ],
+    "refs": [
+      "ADA_NEURO",
+      "IWGDF"
+    ]
+  },
+  {
+    "id": "MT-04",
+    "domain": "Metabolic & endocrine",
+    "name": "Diabetic foot ulcer / chronic non-pressure ulcer not coded as such",
+    "signals": "Wound-care notes, debridement CPT 11042+, offloading orders, foot wound culture",
+    "omop": "PROCEDURE_OCCURRENCE (debridement) + NOTE_NLP",
+    "why": "Documented only by wound clinic/podiatry",
+    "icd10": "E11.621 + L97.x",
+    "prefixes": [
+      "E11.621",
+      "L97"
+    ],
+    "hcc": "383",
+    "ovr": 0.646,
+    "hnote": "Adds HCC 383 (0.646) on top of DM HCC 37; deeper ulcers map higher (379-383).",
+    "levers": "Amputation avoidance",
+    "tx": "Offloading (total contact cast), debridement, vascular assessment, multidisciplinary team",
+    "ev": "Medicare DFU patients incurred $11,710 incremental annual cost vs matched controls; 3.8% underwent amputation within 12 months. IWGDF 2023: offloading and multidisciplinary care standard.",
+    "strength": "Moderate (guideline + claims cost)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled per NNT; see Rice 2014",
+    "icost": null,
+    "ibasis": null,
+    "caution": "Code depth and site exactly as documented.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "cptCodes": [
+        "11042",
+        "11043",
+        "11044",
+        "11045",
+        "11046",
+        "11047"
+      ],
+      "noteKeywords": [
+        "foot ulcer",
+        "diabetic ulcer",
+        "plantar ulcer",
+        "debridement"
+      ],
+      "requiresConditionPrefixes": [
+        "E11",
+        "E10"
+      ],
+      "excludeIcdPrefixes": [
+        "E11.621",
+        "L97"
+      ]
+    },
+    "s10k": 20,
+    "pmids": [
+      "37243927",
+      "24186882"
+    ],
+    "refs": [
+      "IWGDF",
+      "RICE2014",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "MT-05",
+    "domain": "Metabolic & endocrine",
+    "name": "Diabetic PAD with ulceration or gangrene",
+    "signals": "ABI/TBI abnormal + foot wound; vascular surgery notes",
+    "omop": "MEASUREMENT (ABI) + PROCEDURE (angioplasty) + NOTE_NLP",
+    "why": "Coded only as E11.51 or E11.9",
+    "icd10": "E11.52 + I70.23x-I70.26x",
+    "prefixes": [
+      "E11.52",
+      "I70.23",
+      "I70.24",
+      "I70.25",
+      "I70.26"
+    ],
+    "hcc": "263",
+    "ovr": 1.118,
+    "hnote": "HCC 263 (1.118) plus DM HCC. Uncomplicated PAD (I70.20x) does NOT map in V28.",
+    "levers": "Limb salvage; CLTI pathway",
+    "tx": "Urgent vascular revascularization eval, wound care, antithrombotic + statin",
+    "ev": "2024 ACC/AHA PAD guideline: CLTI requires urgent multidisciplinary eval.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "clti",
+        "critical limb",
+        "ischemic ulcer",
+        "gangrene",
+        "revascularization"
+      ],
+      "requiresConditionPrefixes": [
+        "E11",
+        "E10"
+      ],
+      "excludeIcdPrefixes": [
+        "E11.52",
+        "I70.23",
+        "I70.24",
+        "I70.25",
+        "I70.26"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "38743805"
+    ],
+    "refs": [
+      "PADGL2024",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "MT-06",
+    "domain": "Metabolic & endocrine",
+    "name": "Prediabetes not recorded",
+    "signals": "A1c 5.7 to 6.4% or FPG 100 to 125",
+    "omop": "MEASUREMENT without R73.0x condition",
+    "why": "Treated as a borderline lab value",
+    "icd10": "R73.03",
+    "prefixes": [
+      "R73.03",
+      "R73.0"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Medicare DPP (MDPP) billable; USPSTF B",
+    "tx": "Intensive lifestyle (MDPP); metformin if high risk (BMI>=35, age<60, prior GDM)",
+    "ev": "DPP: 4.8 vs 11.0 per 100 PY (58% reduction; NNT 6.9 over 3y).",
+    "strength": "High (RCT)",
+    "outcome": "Incident type 2 diabetes",
+    "nnt": 6.9,
+    "hor": 3,
+    "ecost": 12022,
+    "eyr": 2022,
+    "escope": "1 yr DM-attributable medical cost (ADA 2022)",
+    "icost": 400,
+    "ibasis": "Approx MDPP payments spread over 2y",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "4548-4",
+        "17856-6"
+      ],
+      "min": 5.7,
+      "max": 6.49,
+      "minCount": 1,
+      "excludeIcdPrefixes": [
+        "R73.0",
+        "E10",
+        "E11",
+        "E13"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "11832527",
+      "37909353",
+      "34427594"
+    ],
+    "refs": [
+      "DPP",
+      "PARKER2024",
+      "USPSTF_DM2021"
+    ]
+  },
+  {
+    "id": "MT-07",
+    "domain": "Metabolic & endocrine",
+    "name": "Severe obesity (BMI >=40, or >=35 w/ comorbidity) not documented",
+    "signals": "BMI in vitals; GLP-1/GIP for weight; bariatric referral; OSA",
+    "omop": "MEASUREMENT (BMI) + DRUG_EXPOSURE minus obesity condition",
+    "why": "BMI seen as vital sign; stigma",
+    "icd10": "E66.01 / E66.813 + Z68.41-Z68.45",
+    "prefixes": [
+      "E66.01",
+      "E66.813",
+      "Z68.4"
+    ],
+    "hcc": "48",
+    "ovr": null,
+    "hnote": "HCC 48 = 0.186. Class 2 E66.812 & Z68.35-39 do NOT map in V28.",
+    "levers": "IBT G0447; anti-obesity therapy; bariatric surgery",
+    "tx": "IBT, nutrition, semaglutide 2.4mg/tirzepatide where covered, metabolic surgery referral",
+    "ev": "SELECT: MACE 6.5% vs 8.0%/39.8m (HR 0.80, NNT 67).",
+    "strength": "High (RCT)",
+    "outcome": "MACE (CV death, MI, stroke)",
+    "nnt": 67,
+    "hor": 3.3,
+    "ecost": 16667,
+    "eyr": 2018,
+    "escope": "HCUP AMI/stroke/HF mean index stay proxy",
+    "icost": 4628,
+    "ibasis": "Wegovy 2.4 mg pens Medicare negotiated price $385.63/30 d x 12 (IPAY 2027); Part D coverage rules for obesity vary",
+    "caution": "BMI Z-codes usable only when treating provider documents weight diagnosis (ICD I.B.14).",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "vital_threshold",
+    "cfg": {
+      "vitalField": "bmi",
+      "min": 40,
+      "excludeIcdPrefixes": [
+        "E66.01",
+        "E66.813"
+      ]
+    },
+    "s10k": 250,
+    "pmids": [
+      "37952131"
+    ],
+    "refs": [
+      "SELECT",
+      "MFP2027",
+      "HCUP_SB277",
+      "ICD_GL"
+    ]
+  },
+  {
+    "id": "MT-08",
+    "domain": "Metabolic & endocrine",
+    "name": "Protein-calorie malnutrition (removed from V28)",
+    "signals": "Unintended wt loss >5% in 1m or >10% in 6m; dietitian GLIM/ASPEN note; ONS orders",
+    "omop": "MEASUREMENT (weight trajectory) + NOTE_NLP (dietitian)",
+    "why": "Dietitian note not on problem list",
+    "icd10": "E43 / E44.x",
+    "prefixes": [
+      "E43",
+      "E44"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC (dropped in V28).",
+    "levers": "Readmission/mortality reduction",
+    "tx": "GLIM diagnosis; oral nutritional supplements; treat drivers",
+    "ev": "NOURISH: high-protein HMB cut 90d mortality 4.8% vs 9.7% (NNT 20).",
+    "strength": "Moderate (single RCT)",
+    "outcome": "90-day mortality (no cost modeled)",
+    "nnt": 20.3,
+    "hor": 0.3,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Mortality endpoint",
+    "icost": null,
+    "ibasis": null,
+    "caution": "OIG audit focus area; diagnose only with documented GLIM/ASPEN criteria.",
+    "oig": true,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "malnutrition",
+        "glim",
+        "aspen",
+        "severe weight loss",
+        "muscle wasting"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "30181091",
+      "26797412"
+    ],
+    "refs": [
+      "GLIM",
+      "NOURISH",
+      "OIG_TOOLKIT"
+    ]
+  },
+  {
+    "id": "MT-09",
+    "domain": "Metabolic & endocrine",
+    "name": "Primary hyperparathyroidism",
+    "signals": "Calcium high-normal/high with non-suppressed PTH; kidney stones; osteoporosis",
+    "omop": "MEASUREMENT (Ca, PTH) pattern",
+    "why": "Mild hypercalcemia ignored",
+    "icd10": "E21.0",
+    "prefixes": [
+      "E21.0"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Fracture & nephrolithiasis prevention",
+    "tx": "Biochemical confirm; DXA & renal imaging; surgery criteria",
+    "ev": "5th Intl Workshop 2022 surgery criteria (Ca >ULN+1, osteoporosis, eGFR <60, stones, age <50).",
+    "strength": "Moderate (GRADE guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_pair",
+    "cfg": {
+      "loinc": [
+        "17861-6"
+      ],
+      "min": 10.3,
+      "minCount": 2,
+      "secondaryLoinc": [
+        "2731-8"
+      ],
+      "secondaryMin": 45,
+      "excludeIcdPrefixes": [
+        "E21.0"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "36245251"
+    ],
+    "refs": [
+      "BILEZ2022"
+    ]
+  },
+  {
+    "id": "MT-10",
+    "domain": "Metabolic & endocrine",
+    "name": "Adrenal insufficiency (primary)",
+    "signals": "Hydrocortisone + fludrocortisone on med list; low cortisol/high ACTH; endo letter",
+    "omop": "DRUG_EXPOSURE (fludrocortisone) + MEASUREMENT",
+    "why": "Drug visible, diagnosis absent",
+    "icd10": "E27.1",
+    "prefixes": [
+      "E27.1"
+    ],
+    "hcc": "51",
+    "ovr": null,
+    "hnote": "HCC 51 = 0.510. Drug-induced E27.3 & unspecified E27.40 do NOT map.",
+    "levers": "Adrenal-crisis prevention",
+    "tx": "Stress-dose education, steroid card, injectable hydrocortisone kit",
+    "ev": "Endocrine Society 2016 primary adrenal insufficiency guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "fludrocortisone"
+      ],
+      "excludeIcdPrefixes": [
+        "E27.1"
+      ]
+    },
+    "s10k": 3,
+    "pmids": [
+      "26760044"
+    ],
+    "refs": [
+      "BORNSTEIN"
+    ]
+  },
+  {
+    "id": "MT-11",
+    "domain": "Metabolic & endocrine",
+    "name": "Primary aldosteronism hidden in resistant or hypokalemic HTN",
+    "signals": "BP uncontrolled on 3+ drugs incl diuretic; hypokalemia; adrenal incidentaloma",
+    "omop": "DRUG_EXPOSURE count + MEASUREMENT (K, aldosterone/renin)",
+    "why": "Screening never ordered",
+    "icd10": "E26.0x",
+    "prefixes": [
+      "E26.0"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "BP control (CBP Star); AF & CKD prevention",
+    "tx": "ARR screening; surgery or MRA titrated to unsuppressed renin",
+    "ev": "Endocrine Society 2025 suggests ARR screening in all HTN; suppressed renin = 1.91x CV events.",
+    "strength": "Moderate (guideline + cohort)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_with_condition",
+    "cfg": {
+      "loinc": [
+        "2823-3"
+      ],
+      "max": 3.5,
+      "requiresConditionPrefixes": [
+        "I10",
+        "I11",
+        "I12",
+        "I13"
+      ],
+      "excludeIcdPrefixes": [
+        "E26.0"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "40658480",
+      "29129576"
+    ],
+    "refs": [
+      "PA2025",
+      "HUNDEMER"
+    ]
+  },
+  {
+    "id": "MT-12",
+    "domain": "Metabolic & endocrine",
+    "name": "Transthyretin cardiac amyloidosis (ATTR-CM) unrecognized",
+    "signals": "HFpEF w/ LV wall >=12 mm, low-voltage ECG, bilateral carpal tunnel, lumbar stenosis, PYP scan",
+    "omop": "MEASUREMENT (echo wall) + CONDITION (carpal tunnel) + PROCEDURE (PYP)",
+    "why": "Red flags spread across specialties",
+    "icd10": "E85.82 (+ I43)",
+    "prefixes": [
+      "E85.82"
+    ],
+    "hcc": "50",
+    "ovr": null,
+    "hnote": "HCC 50 = 0.648; HF coded separately (HCC 226).",
+    "levers": "Disease-modifying therapy access",
+    "tx": "Monoclonal protein screen, Tc-PYP, genetics; tafamidis/TTR therapy",
+    "ev": "ATTR-ACT: mortality 29.5% vs 42.9%/30m (HR 0.70); CV hosp 0.48 vs 0.70/y.",
+    "strength": "High (RCT)",
+    "outcome": "CV hospitalization",
+    "nnt": 4.5,
+    "hor": 1,
+    "ecost": 12800,
+    "eyr": 2018,
+    "escope": "HCUP HF index stay (2018)",
+    "icost": 250000,
+    "ibasis": "Order-of-magnitude US list price tafamidis",
+    "caution": "Net medical savings strongly negative at drug price; value is survival/function.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "D",
+    "family": "composite_syndrome",
+    "cfg": {
+      "requiresAnyConditionPrefixes": [
+        "I50",
+        "G56.0",
+        "M48.06"
+      ],
+      "noteKeywords": [
+        "amyloid",
+        "pyp",
+        "lv wall",
+        "wall thickness",
+        "low voltage"
+      ],
+      "excludeIcdPrefixes": [
+        "E85.82"
+      ]
+    },
+    "s10k": 5,
+    "pmids": [
+      "30145929",
+      "36697326"
+    ],
+    "refs": [
+      "ATTRACT",
+      "KITTLESON",
+      "HCUP_SB277"
+    ]
+  },
+  {
+    "id": "CV-01",
+    "domain": "Cardiovascular",
+    "name": "Heart failure with preserved EF (HFpEF) documented as 'edema' or 'HTN'",
+    "signals": "Echo LVEF >=50% + diastolic dysfunction; BNP/NT-proBNP elevated; loop diuretic/SGLT2i",
+    "omop": "MEASUREMENT (NT-proBNP, LVEF) + DRUG_EXPOSURE (loop) minus HF concept set",
+    "why": "Cardiology manages; PCP lists symptoms",
+    "icd10": "I50.32",
+    "prefixes": [
+      "I50.3"
+    ],
+    "hcc": "226",
+    "ovr": null,
+    "hnote": "DIABETES_HF +0.112, HF_KIDNEY +0.176, HF_CHR_LUNG +0.078.",
+    "levers": "Readmission reduction; TCM after discharge",
+    "tx": "SGLT2i; diuretic titration; BP/AF control; GLP-1 if obese",
+    "ev": "EMPEROR-Preserved HR 0.79 (total HF hosp HR 0.73, NNT 22/2.2y); DELIVER HR 0.82.",
+    "strength": "High (RCT)",
+    "outcome": "HF hospitalization (total events)",
+    "nnt": 22,
+    "hor": 2.2,
+    "ecost": 12800,
+    "eyr": 2018,
+    "escope": "HCUP HF mean index stay (2018)",
+    "icost": 2364,
+    "ibasis": "Empagliflozin Medicare negotiated price $197/30 d x 12 (IPAY 2026)",
+    "caution": "NNT 22 computed from total HF-hosp events per randomized patient.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_or_lab",
+    "cfg": {
+      "loinc": [
+        "30934-4",
+        "33762-6"
+      ],
+      "min": 300,
+      "medTerms": [
+        "furosemide",
+        "torsemide",
+        "bumetanide"
+      ],
+      "noteKeywords": [
+        "hfpef",
+        "diastolic dysfunction",
+        "preserved ejection fraction"
+      ],
+      "excludeIcdPrefixes": [
+        "I50"
+      ]
+    },
+    "s10k": 120,
+    "pmids": [
+      "34449189",
+      "36027570",
+      "35363499"
+    ],
+    "refs": [
+      "EMPPRES",
+      "DELIVER",
+      "HFGL2022",
+      "HCUP_SB277",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "CV-02",
+    "domain": "Cardiovascular",
+    "name": "HFrEF / cardiomyopathy known only to cardiology",
+    "signals": "LVEF <=40%; ARNI, beta-blocker, MRA, SGLT2i; ICD/CRT",
+    "omop": "MEASUREMENT (LVEF) + DRUG_EXPOSURE (ARNI, MRA)",
+    "why": "Lives in cardiology letter",
+    "icd10": "I50.22 / I42.x",
+    "prefixes": [
+      "I50.2",
+      "I42"
+    ],
+    "hcc": "226",
+    "ovr": null,
+    "hnote": "HCC 226 = 0.360 (cardiomyopathy alone HCC 227 = 0.189).",
+    "levers": "Cardiac rehab (EF<=35%); GDMT adherence",
+    "tx": "Quadruple GDMT (ARNI/ACEi/ARB, BB, MRA, SGLT2i); device eval",
+    "ev": "DAPA-HF HR 0.70 (NNT 27/1.5y); PARADIGM-HF HR 0.80; +2.7 to 8.3 event-free yrs.",
+    "strength": "High (RCT)",
+    "outcome": "Worsening HF event",
+    "nnt": 27,
+    "hor": 1.5,
+    "ecost": 12800,
+    "eyr": 2018,
+    "escope": "HCUP HF index stay (2018)",
+    "icost": 2142,
+    "ibasis": "Dapagliflozin MFP $178.50/30 d x 12",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "sacubitril",
+        "entresto",
+        "ivabradine"
+      ],
+      "noteKeywords": [
+        "hfref",
+        "lvef",
+        "ejection fraction <=40",
+        "ef 35",
+        "ef 30"
+      ],
+      "excludeIcdPrefixes": [
+        "I50.2",
+        "I42"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "31535829",
+      "25176015",
+      "32446323",
+      "35363499"
+    ],
+    "refs": [
+      "DAPAHF",
+      "PARADIGM",
+      "VADUG",
+      "HFGL2022",
+      "HCUP_SB277",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "CV-03",
+    "domain": "Cardiovascular",
+    "name": "Paroxysmal atrial fibrillation called 'resolved'",
+    "signals": "DOAC on med list; AF on ECG/Holter/patch/wearable; CHA2DS2-VASc in notes",
+    "omop": "DRUG_EXPOSURE (DOAC) + ECG minus AF condition",
+    "why": "Sinus rhythm at visit; treated as cured",
+    "icd10": "I48.0",
+    "prefixes": [
+      "I48.0",
+      "I48.1",
+      "I48.2",
+      "I48.91"
+    ],
+    "hcc": "238",
+    "ovr": null,
+    "hnote": "HCC 238 = 0.299. HF_HCC238 interaction +0.077 if HF coded.",
+    "levers": "Stroke prevention; anticoagulant adherence",
+    "tx": "Anticoagulation per CHA2DS2-VASc; rate/rhythm; risk-factor mod",
+    "ev": "29-RCT meta-analysis: warfarin cut stroke 64%; ~2.7%/y ARR (NNT 37/y).",
+    "strength": "High (RCT meta-analysis)",
+    "outcome": "Ischemic stroke",
+    "nnt": 37,
+    "hor": 1,
+    "ecost": 14900,
+    "eyr": 2018,
+    "escope": "HCUP cerebral infarction index stay (2018)",
+    "icost": 2772,
+    "ibasis": "Apixaban Medicare negotiated price $231/30 d x 12 (IPAY 2026)",
+    "caution": "Paroxysmal AF remains a current diagnosis while managed.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "apixaban",
+        "rivaroxaban",
+        "edoxaban",
+        "dabigatran",
+        "eliquis",
+        "xarelto"
+      ],
+      "excludeIcdPrefixes": [
+        "I48",
+        "I82",
+        "I26",
+        "I27.82"
+      ]
+    },
+    "s10k": 120,
+    "pmids": [
+      "17577005",
+      "38033089"
+    ],
+    "refs": [
+      "HART2007",
+      "AFGL2023",
+      "HCUP_SB277",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "CV-04",
+    "domain": "Cardiovascular",
+    "name": "Sick sinus syndrome, high-grade AV block or VT in ECG/device reports",
+    "signals": "Pacemaker/ICD interrogation; Z95.0/Z95.810 status codes only",
+    "omop": "DEVICE_EXPOSURE + NOTE_NLP (device clinic)",
+    "why": "Status code used instead of underlying arrhythmia",
+    "icd10": "I49.5 / I44.2 / I47.2x",
+    "prefixes": [
+      "I49.5",
+      "I44.2",
+      "I47.2"
+    ],
+    "hcc": "238",
+    "ovr": null,
+    "hnote": "Pacemaker/ICD status codes alone do NOT map.",
+    "levers": "Device remote monitoring CPT",
+    "tx": "Device surveillance; anticoagulation if tachy-brady AF",
+    "ev": "2023 ACC/AHA/HRS AF guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Code only when clinician documents arrhythmia as current and managed.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "sick sinus",
+        "complete heart block",
+        "av block",
+        "ventricular tachycardia",
+        "pacemaker interrogation"
+      ],
+      "excludeIcdPrefixes": [
+        "I49.5",
+        "I44.2",
+        "I47.2"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "38033089"
+    ],
+    "refs": [
+      "AFGL2023",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "CV-05",
+    "domain": "Cardiovascular",
+    "name": "Chronic DVT/PE on extended anticoagulation coded as 'history of'",
+    "signals": "Indefinite DOAC >6m; prior VTE; Z86.718/Z86.711 on list",
+    "omop": "DRUG_EXPOSURE (DOAC >6m) + prior VTE condition",
+    "why": "History code used while treatment continues",
+    "icd10": "I82.5xx / I27.82",
+    "prefixes": [
+      "I82.5",
+      "I27.82"
+    ],
+    "hcc": "267",
+    "ovr": null,
+    "hnote": "HCC 267 = 0.294.",
+    "levers": "Recurrence prevention",
+    "tx": "Extended anticoagulation (reduced-dose DOAC) with annual risk review",
+    "ev": "AMPLIFY-EXT: VTE recurrence 1.7% vs 8.8%/12m (NNT 14). EINSTEIN-CHOICE 1.2-1.5% vs 4.4%.",
+    "strength": "High (RCT)",
+    "outcome": "Recurrent VTE",
+    "nnt": 14,
+    "hor": 1,
+    "ecost": 12000,
+    "eyr": 2014,
+    "escope": "Incremental direct cost of an acute VTE episode (lower bound of $12,000 to $15,000; Grosse 2016)",
+    "icost": 2772,
+    "ibasis": "Apixaban MFP $231/30 d x 12",
+    "caution": "Use chronic code only when ongoing treatment/chronicity documented.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_with_condition",
+    "cfg": {
+      "medTerms": [
+        "apixaban",
+        "rivaroxaban",
+        "warfarin",
+        "edoxaban",
+        "dabigatran"
+      ],
+      "requiresConditionPrefixes": [
+        "Z86.71"
+      ],
+      "excludeIcdPrefixes": [
+        "I82.5",
+        "I27.82"
+      ]
+    },
+    "s10k": 60,
+    "pmids": [
+      "23216615",
+      "28316279",
+      "26654719"
+    ],
+    "refs": [
+      "AMPLIFYEXT",
+      "EINSTEINCHOICE",
+      "GROSSE2016",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "CV-06",
+    "domain": "Cardiovascular",
+    "name": "Pulmonary hypertension on echo, never named",
+    "signals": "Echo RVSP elevated, RV dilation; RHC report",
+    "omop": "MEASUREMENT (RVSP) + PROCEDURE (RHC)",
+    "why": "Mentioned once in echo report",
+    "icd10": "I27.2x",
+    "prefixes": [
+      "I27.2"
+    ],
+    "hcc": "226",
+    "ovr": null,
+    "hnote": "Maps to HCC 226 (0.360): no increment if HF already coded.",
+    "levers": "PH center referral",
+    "tx": "Determine PH group; refer intermediate/high probability for RHC",
+    "ev": "2022 ESC/ERS PH guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "pulmonary hypertension",
+        "rvsp",
+        "elevated right ventricular systolic"
+      ],
+      "excludeIcdPrefixes": [
+        "I27.0",
+        "I27.2"
+      ]
+    },
+    "s10k": 30,
+    "pmids": [
+      "36017548"
+    ],
+    "refs": [
+      "PHGL2022"
+    ]
+  },
+  {
+    "id": "CV-07",
+    "domain": "Cardiovascular",
+    "name": "Symptomatic or ABI-confirmed PAD without ulceration",
+    "signals": "ABI <=0.90; claudication; cilostazol; vascular imaging",
+    "omop": "MEASUREMENT (ABI) + DRUG_EXPOSURE",
+    "why": "Leg pain attributed to arthritis",
+    "icd10": "I70.21x / I73.9",
+    "prefixes": [
+      "I70.21",
+      "I73.9"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC for uncomplicated PAD (removed in V28).",
+    "levers": "Supervised exercise; statin Stars",
+    "tx": "High-intensity statin, antiplatelet, low-dose rivaroxaban+ASA, exercise",
+    "ev": "COMPASS: MACE 4.1% vs 5.4%/23m (HR 0.76, NNT 77).",
+    "strength": "High (RCT)",
+    "outcome": "MACE",
+    "nnt": 77,
+    "hor": 1.9,
+    "ecost": 16667,
+    "eyr": 2018,
+    "escope": "MACE proxy index stay (2018)",
+    "icost": 2364,
+    "ibasis": "Rivaroxaban Medicare negotiated price $197/30 d x 12",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "drug_or_note",
+    "cfg": {
+      "medTerms": [
+        "cilostazol",
+        "pentoxifylline"
+      ],
+      "noteKeywords": [
+        "claudication",
+        "abi 0.",
+        "peripheral arterial disease"
+      ],
+      "excludeIcdPrefixes": [
+        "I70.2",
+        "I73.9"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "28844192",
+      "38743805"
+    ],
+    "refs": [
+      "COMPASS",
+      "PADGL2024",
+      "HCUP_SB277",
+      "MFP2026"
+    ]
+  },
+  {
+    "id": "CV-08",
+    "domain": "Cardiovascular",
+    "name": "Familial or severe hypercholesterolemia coded as 'hyperlipidemia'",
+    "signals": "LDL-C >=190 mg/dL; premature ASCVD FH; PCSK9i",
+    "omop": "MEASUREMENT (LDL) + family history",
+    "why": "Generic lipid code used",
+    "icd10": "E78.01",
+    "prefixes": [
+      "E78.01"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Statin Stars; HEDIS SPC/SPD; cascade testing",
+    "tx": "High-intensity statin, ezetimibe, PCSK9i",
+    "ev": "FOURIER: evolocumab 9.8% vs 11.3%/2.2y (HR 0.85, NNT 67).",
+    "strength": "High (RCT)",
+    "outcome": "MACE",
+    "nnt": 67,
+    "hor": 2.2,
+    "ecost": 16667,
+    "eyr": 2018,
+    "escope": "MACE proxy index stay (2018)",
+    "icost": 5850,
+    "ibasis": "Approx US list price evolocumab",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "13457-7",
+        "18262-6",
+        "2089-1"
+      ],
+      "min": 190,
+      "minCount": 1,
+      "excludeIcdPrefixes": [
+        "E78.01"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "28304224"
+    ],
+    "refs": [
+      "FOURIER",
+      "HCUP_SB277"
+    ]
+  },
+  {
+    "id": "CV-09",
+    "domain": "Cardiovascular",
+    "name": "Hypertension 'hiding in plain sight' (repeated elevated BP, no dx)",
+    "signals": "2+ office BP >=130/80 (or >=140/90) on separate days; home BP",
+    "omop": "MEASUREMENT (SBP/DBP) without HTN condition",
+    "why": "Attributed to white-coat effect",
+    "icd10": "I10",
+    "prefixes": [
+      "I10",
+      "I11",
+      "I12",
+      "I13"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "HEDIS CBP (Stars); RAS adherence; RPM",
+    "tx": "Home/ambulatory BP confirm; lifestyle; GDMT to target",
+    "ev": "SPRINT: CV composite 1.65% vs 2.19%/y (HR 0.75, NNT 61/3.3y).",
+    "strength": "High (RCT)",
+    "outcome": "Major CV event",
+    "nnt": 61,
+    "hor": 3.3,
+    "ecost": 16667,
+    "eyr": 2018,
+    "escope": "MACE proxy index stay (2018)",
+    "icost": 150,
+    "ibasis": "Generic antihypertensive added agent",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "vital_persistence",
+    "cfg": {
+      "sbpMin": 140,
+      "dbpMin": 90,
+      "minCount": 2,
+      "minDaysApart": 1,
+      "excludeIcdPrefixes": [
+        "I10",
+        "I11",
+        "I12",
+        "I13",
+        "I15"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "26551272",
+      "25399269",
+      "40811497"
+    ],
+    "refs": [
+      "SPRINT",
+      "WALL2014",
+      "HTNGL2025",
+      "HCUP_SB277"
+    ]
+  },
+  {
+    "id": "CV-10",
+    "domain": "Cardiovascular",
+    "name": "Moderate or severe aortic stenosis on echo",
+    "signals": "Echo AVA <1.5 cm2, mean gradient >=20 mmHg; new murmur",
+    "omop": "MEASUREMENT (echo) + NOTE_NLP",
+    "why": "Surveillance echo not tracked",
+    "icd10": "I35.0",
+    "prefixes": [
+      "I35.0"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Timely TAVR/SAVR referral",
+    "tx": "Surveillance every 1-2y; refer symptomatic severe AS",
+    "ev": "2020 ACC/AHA valvular disease guideline.",
+    "strength": "High (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "aortic stenosis",
+        "ava ",
+        "mean gradient"
+      ],
+      "excludeIcdPrefixes": [
+        "I35.0",
+        "I35.2"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "33332150"
+    ],
+    "refs": [
+      "VALVEGL2020"
+    ]
+  },
+  {
+    "id": "CV-11",
+    "domain": "Cardiovascular",
+    "name": "Abdominal aortic aneurysm found incidentally on imaging",
+    "signals": "CT/US report aortic diameter >=3.0 cm",
+    "omop": "NOTE_NLP on radiology",
+    "why": "Incidental finding not actioned",
+    "icd10": "I71.4x",
+    "prefixes": [
+      "I71.4"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Rupture prevention",
+    "tx": "Size-based surveillance; vascular referral >=5.5 cm (men)",
+    "ev": "USPSTF 2019 (B): 1-time screening men 65-75 ever-smokers.",
+    "strength": "High (USPSTF B)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "abdominal aortic aneurysm",
+        "infrarenal aneurysm",
+        "aortic ectasia",
+        "aaa "
+      ],
+      "excludeIcdPrefixes": [
+        "I71.3",
+        "I71.4"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "31821437"
+    ],
+    "refs": [
+      "USPSTF_AAA"
+    ]
+  },
+  {
+    "id": "CV-12",
+    "domain": "Cardiovascular",
+    "name": "Residual hemiparesis after stroke coded as 'history of stroke'",
+    "signals": "Neuro exam weakness, PT/OT notes, AFO/device; Z86.73 on list",
+    "omop": "NOTE_NLP + DEVICE_EXPOSURE + prior stroke condition",
+    "why": "History code used despite persistent deficit",
+    "icd10": "I69.35x / G81.9x",
+    "prefixes": [
+      "I69.35",
+      "G81"
+    ],
+    "hcc": "253",
+    "ovr": null,
+    "hnote": "HCC 253 = 0.387; Z86.73 does not map.",
+    "levers": "Secondary prevention; HEDIS SPC",
+    "tx": "High-intensity statin, antithrombotic, BP control, rehab, fall prevention",
+    "ev": "SPARCL: atorvastatin 80mg reduced stroke 11.2% vs 13.1%/4.9y (NNT 46).",
+    "strength": "High (RCT)",
+    "outcome": "Recurrent stroke",
+    "nnt": 46,
+    "hor": 4.9,
+    "ecost": 14900,
+    "eyr": 2018,
+    "escope": "HCUP cerebral infarction index stay (2018)",
+    "icost": 60,
+    "ibasis": "Generic atorvastatin annual",
+    "caution": "Sequela codes require documentation of the residual deficit.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "requiresConditionPrefixes": [
+        "Z86.73",
+        "I63",
+        "I69"
+      ],
+      "noteKeywords": [
+        "hemiparesis",
+        "hemiplegia",
+        "residual weakness",
+        "left-sided weakness",
+        "right-sided weakness"
+      ],
+      "excludeIcdPrefixes": [
+        "I69.35",
+        "G81"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "16899775"
+    ],
+    "refs": [
+      "SPARCL",
+      "HCUP_SB277",
+      "ICD_GL"
+    ]
+  },
+  {
+    "id": "PU-01",
+    "domain": "Pulmonary",
+    "name": "COPD/emphysema never coded",
+    "signals": "Post-BD FEV1/FVC <0.70; emphysema on LDCT; LAMA/LABA/ICS; smoking hx",
+    "omop": "MEASUREMENT (spirometry) + NOTE_NLP (CT) + DRUG_EXPOSURE (R03) minus COPD",
+    "why": "Spirometry never done; CT finding unread",
+    "icd10": "J44.9 / J43.9",
+    "prefixes": [
+      "J44",
+      "J43"
+    ],
+    "hcc": "280",
+    "ovr": null,
+    "hnote": "CHR_LUNG_CARD_RESP_FAIL +0.254 w/ HCC 213; HF_CHR_LUNG +0.078.",
+    "levers": "HEDIS SPR/PCE; pulmonary rehab",
+    "tx": "Spirometry; LAMA/LABA (triple if exacerbating); vaccines; rehab",
+    "ev": "IMPACT: triple therapy cut severe exacerbations 0.13 vs 0.19/y (RR 0.66, NNT 17). BOLD: 81.4% undiagnosed.",
+    "strength": "High (RCT)",
+    "outcome": "Severe COPD exacerbation (hosp)",
+    "nnt": 17,
+    "hor": 1,
+    "ecost": 9200,
+    "eyr": 2018,
+    "escope": "HCUP COPD index stay (2018)",
+    "icost": 2100,
+    "ibasis": "Trelegy Ellipta Medicare negotiated price $175/30 d x 12 (IPAY 2027)",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "drug_or_note",
+    "cfg": {
+      "medTerms": [
+        "tiotropium",
+        "umeclidinium",
+        "aclidinium",
+        "trelegy",
+        "breztri",
+        "anoro",
+        "stiolto"
+      ],
+      "noteKeywords": [
+        "emphysema",
+        "copd",
+        "fev1/fvc"
+      ],
+      "excludeIcdPrefixes": [
+        "J44",
+        "J43"
+      ]
+    },
+    "s10k": 250,
+    "pmids": [
+      "29668352",
+      "27930803",
+      "25950276"
+    ],
+    "refs": [
+      "IMPACTCOPD",
+      "PUHAN2016",
+      "LAMPRECHT",
+      "GOLD2025",
+      "HCUP_SB277",
+      "MFP2027"
+    ]
+  },
+  {
+    "id": "PU-02",
+    "domain": "Pulmonary",
+    "name": "Chronic hypoxemic respiratory failure on home oxygen",
+    "signals": "Home O2 DME; resting SpO2 <=88% or PaO2 <=55",
+    "omop": "DEVICE_EXPOSURE (oxygen) + MEASUREMENT (SpO2, ABG)",
+    "why": "Home O2 treated as equipment, not diagnosis",
+    "icd10": "J96.11",
+    "prefixes": [
+      "J96.1"
+    ],
+    "hcc": "213",
+    "ovr": 0.624,
+    "hnote": "HCC 213 (0.370) + CHR_LUNG_CARD_RESP_FAIL interaction (0.254) w/ COPD/ILD.",
+    "levers": "DME compliance docs",
+    "tx": "Long-term O2 >=15 h/d for severe resting hypoxemia; rehab",
+    "ev": "NOTT: nocturnal-only O2 had 1.94x mortality vs continuous O2.",
+    "strength": "Moderate (older RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Frequent OIG audit target; document hypoxemia criteria and chronicity explicitly.",
+    "oig": true,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "procedure_or_vital",
+    "cfg": {
+      "vitalField": "spo2",
+      "max": 88,
+      "procedureTerms": [
+        "oxygen",
+        "e0431",
+        "e1390"
+      ],
+      "noteKeywords": [
+        "home oxygen",
+        "continuous oxygen",
+        "chronic respiratory failure"
+      ],
+      "excludeIcdPrefixes": [
+        "J96.1"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "6776858"
+    ],
+    "refs": [
+      "NOTT",
+      "GOLD2025",
+      "OIG_TOOLKIT"
+    ]
+  },
+  {
+    "id": "PU-03",
+    "domain": "Pulmonary",
+    "name": "Severe persistent asthma on biologic or high-dose ICS/LABA",
+    "signals": "Mepolizumab/benralizumab/dupilumab/tezepelumab; >=2 steroid bursts/y; eos >=300",
+    "omop": "DRUG_EXPOSURE (biologics, OCS bursts) + MEASUREMENT (eos)",
+    "why": "Coded J45.909 (unspecified, no HCC)",
+    "icd10": "J45.50 / J45.51",
+    "prefixes": [
+      "J45.5"
+    ],
+    "hcc": "279",
+    "ovr": null,
+    "hnote": "HCC 279 = 0.818 (J45.909 does not map).",
+    "levers": "Exacerbation reduction",
+    "tx": "GINA step 5; phenotype-directed biologic; inhaler technique",
+    "ev": "MENSA: mepolizumab cut exacerbations 47-53%, ED/hosp 61%.",
+    "strength": "High (RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled (biologic cost dominates)",
+    "icost": null,
+    "ibasis": null,
+    "caution": "Severity must be documented by clinician, not inferred from drugs.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "mepolizumab",
+        "benralizumab",
+        "dupilumab",
+        "tezepelumab",
+        "omalizumab",
+        "reslizumab"
+      ],
+      "excludeIcdPrefixes": [
+        "J45.5"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [
+      "25199059"
+    ],
+    "refs": [
+      "MENSA",
+      "GINA2025"
+    ]
+  },
+  {
+    "id": "PU-04",
+    "domain": "Pulmonary",
+    "name": "Interstitial lung disease / IPF found on CT",
+    "signals": "CT reticulation/honeycombing/UIP; restrictive PFTs, low DLCO; antifibrotic",
+    "omop": "NOTE_NLP (CT) + MEASUREMENT (PFT)",
+    "why": "'Interstitial changes' in radiology never followed",
+    "icd10": "J84.10 / J84.112",
+    "prefixes": [
+      "J84.1"
+    ],
+    "hcc": "278",
+    "ovr": null,
+    "hnote": "IPF HCC 278 = 0.818; other ILD HCC 280 = 0.319.",
+    "levers": "Antifibrotic access",
+    "tx": "Pulmonology/ILD referral; antifibrotic; O2 assessment",
+    "ev": "INPULSIS: nintedanib roughly halved annual FVC decline in IPF.",
+    "strength": "High (RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": "Ofev MFP $6,350/30 d (IPAY 2027)",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "drug_or_note",
+    "cfg": {
+      "medTerms": [
+        "nintedanib",
+        "pirfenidone"
+      ],
+      "noteKeywords": [
+        "honeycombing",
+        "uip pattern",
+        "pulmonary fibrosis",
+        "interstitial lung disease"
+      ],
+      "excludeIcdPrefixes": [
+        "J84.1"
+      ]
+    },
+    "s10k": 20,
+    "pmids": [
+      "24836310"
+    ],
+    "refs": [
+      "INPULSIS",
+      "MFP2027"
+    ]
+  },
+  {
+    "id": "PU-05",
+    "domain": "Pulmonary",
+    "name": "Obstructive sleep apnea",
+    "signals": "Sleep study AHI >=5 w/ symptoms or >=15; CPAP supplies",
+    "omop": "MEASUREMENT (AHI) + DEVICE_EXPOSURE (CPAP)",
+    "why": "Managed by sleep lab & DME vendor",
+    "icd10": "G47.33",
+    "prefixes": [
+      "G47.33"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Symptom & crash-risk reduction",
+    "tx": "PAP therapy with adherence monitoring; weight mgmt",
+    "ev": "SAVE: CPAP did NOT reduce CV events (null); benefit is symptomatic.",
+    "strength": "High (RCT; no CV benefit)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Do not justify CPAP programs on CV cost-avoidance grounds.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "obstructive sleep apnea",
+        "cpap",
+        "ahi "
+      ],
+      "excludeIcdPrefixes": [
+        "G47.33"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "27571048"
+    ],
+    "refs": [
+      "SAVE"
+    ]
+  },
+  {
+    "id": "PU-06",
+    "domain": "Pulmonary",
+    "name": "Tobacco use disorder (current smoker, no diagnosis)",
+    "signals": "Smoking status 'current' in social hx; NRT or varenicline",
+    "omop": "OBSERVATION (smoking status) + DRUG_EXPOSURE",
+    "why": "Recorded in social history only",
+    "icd10": "F17.210",
+    "prefixes": [
+      "F17.2"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Cessation counseling 99406/99407; CAHPS",
+    "tx": "Counseling + varenicline or combo NRT",
+    "ev": "USPSTF 2021 (A); EAGLES: varenicline most effective, safe neuropsychiatrically.",
+    "strength": "High (USPSTF A; RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "varenicline",
+        "chantix",
+        "nicotine"
+      ],
+      "excludeIcdPrefixes": [
+        "F17.2"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "33464343",
+      "27116918"
+    ],
+    "refs": [
+      "USPSTF_TOB",
+      "EAGLES"
+    ]
+  },
+  {
+    "id": "GI-01",
+    "domain": "Hepatic & GI",
+    "name": "Compensated cirrhosis documented as 'fatty liver' or 'elevated LFTs'",
+    "signals": "FIB-4 >2.67; VCTE >=15 kPa; platelets <150k; nodular liver on imaging",
+    "omop": "MEASUREMENT (AST, ALT, platelets, age -> FIB-4) + NOTE_NLP (imaging)",
+    "why": "Steatosis label persists after fibrosis progresses",
+    "icd10": "K74.60 / K74.69 / K70.30",
+    "prefixes": [
+      "K74.6",
+      "K70.3"
+    ],
+    "hcc": "64",
+    "ovr": null,
+    "hnote": "HCC 64 = 0.447 (K76.0 steatosis does not map).",
+    "levers": "HCC surveillance adherence; varices screening",
+    "tx": "Hepatology referral; US +/- AFP q6m; NSBB if CSPH; alcohol cessation; vaccines",
+    "ev": "PREDESCI: beta-blockers cut decompensation/death 16% vs 27% (HR 0.51, NNT 9/3.1y).",
+    "strength": "High (RCT)",
+    "outcome": "Hepatic decompensation or death",
+    "nnt": 9,
+    "hor": 3.1,
+    "ecost": 17812,
+    "eyr": 2009,
+    "escope": "HE admission proxy (NIS 2005-2009)",
+    "icost": 60,
+    "ibasis": "Generic propranolol/carvedilol",
+    "caution": "Event-cost proxy; decompensation admissions vary widely.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "fib4_score",
+    "cfg": {
+      "minFib4": 2.67,
+      "excludeIcdPrefixes": [
+        "K74.6",
+        "K70.3",
+        "K74.3"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "30910320",
+      "35120736",
+      "37199193",
+      "33182743",
+      "22642955"
+    ],
+    "refs": [
+      "PREDESCI",
+      "BAVENO7",
+      "AASLD_HCC2023",
+      "HE_COST_REVIEW",
+      "STEPANOVA"
+    ]
+  },
+  {
+    "id": "GI-02",
+    "domain": "Hepatic & GI",
+    "name": "Esophageal varices seen on EGD, not coded",
+    "signals": "EGD report: varices; band ligation CPT; NSBB",
+    "omop": "PROCEDURE_OCCURRENCE (EGD, EVL) + NOTE_NLP",
+    "why": "Endoscopy report not abstracted",
+    "icd10": "I85.00 / I85.10",
+    "prefixes": [
+      "I85.0",
+      "I85.1"
+    ],
+    "hcc": "63",
+    "ovr": 0.515,
+    "hnote": "HCC 63 (0.962) outranks cirrhosis 64 (0.447); incremental 0.515 w/ cirrhosis.",
+    "levers": "Bleed prevention",
+    "tx": "NSBB (carvedilol) or EVL per Baveno VII",
+    "ev": "Baveno VII consensus: carvedilol/NSBB for CSPH.",
+    "strength": "Moderate (consensus + RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "esophageal varices",
+        "varices",
+        "band ligation"
+      ],
+      "excludeIcdPrefixes": [
+        "I85.0",
+        "I85.1"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "35120736",
+      "30910320"
+    ],
+    "refs": [
+      "BAVENO7",
+      "PREDESCI"
+    ]
+  },
+  {
+    "id": "GI-03",
+    "domain": "Hepatic & GI",
+    "name": "Hepatic encephalopathy (on rifaximin/lactulose, dx absent)",
+    "signals": "Rifaximin and/or lactulose on med list with cirrhosis; confusion episodes",
+    "omop": "DRUG_EXPOSURE (rifaximin + lactulose) + cirrhosis",
+    "why": "Medication listed, diagnosis not",
+    "icd10": "K76.82",
+    "prefixes": [
+      "K76.82"
+    ],
+    "hcc": "63",
+    "ovr": 0.515,
+    "hnote": "HCC 63 (0.962); incremental 0.515 if cirrhosis (64) already coded.",
+    "levers": "Readmission reduction",
+    "tx": "Lactulose titration + rifaximin for recurrence prevention",
+    "ev": "Bass 2010: rifaximin cut HE hosp 13.6% vs 22.6%/6m (HR 0.50, NNT 11).",
+    "strength": "High (RCT)",
+    "outcome": "HE hospitalization",
+    "nnt": 11,
+    "hor": 0.5,
+    "ecost": 17812,
+    "eyr": 2009,
+    "escope": "Mean cost per HE admission (NIS 2005-2009)",
+    "icost": 12000,
+    "ibasis": "Xifaxan Medicare negotiated price $1,000/30 d x 12 (IPAY 2027)",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "rifaximin",
+        "xifaxan",
+        "lactulose"
+      ],
+      "requiresConditionPrefixes": [
+        "K74",
+        "K70.3",
+        "K76.0"
+      ],
+      "excludeIcdPrefixes": [
+        "K76.82"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "20335583",
+      "25042402",
+      "33182743",
+      "22642955"
+    ],
+    "refs": [
+      "BASS2010",
+      "HE_GL2014",
+      "HE_COST_REVIEW",
+      "STEPANOVA",
+      "MFP2027"
+    ]
+  },
+  {
+    "id": "GI-04",
+    "domain": "Hepatic & GI",
+    "name": "Chronic hepatitis C (positive RNA, untreated or coded absent)",
+    "signals": "HCV Ab & RNA positive; DAA prescription; hepatology letter",
+    "omop": "MEASUREMENT (HCV RNA) + DRUG_EXPOSURE (DAA)",
+    "why": "Lab result never converted to diagnosis",
+    "icd10": "B18.2",
+    "prefixes": [
+      "B18.2"
+    ],
+    "hcc": "65",
+    "ovr": null,
+    "hnote": "HCC 65 = 0.185.",
+    "levers": "Elimination targets; universal 1-time screening",
+    "tx": "Pan-genotypic DAA (8-12w); post-SVR HCC surveillance if advanced fibrosis",
+    "ev": "Advanced-fibrosis cohort: SVR 10y liver death/tx 1.9% vs 27.4% (NNT 4).",
+    "strength": "Moderate (observational; RCT for SVR)",
+    "outcome": "Liver death/transplant (cost not modeled)",
+    "nnt": 4,
+    "hor": 10,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": null,
+    "ibasis": null,
+    "caution": "NNT reflects SVR vs no SVR in advanced fibrosis.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_or_lab",
+    "cfg": {
+      "medTerms": [
+        "sofosbuvir",
+        "velpatasvir",
+        "glecaprevir",
+        "pibrentasvir",
+        "epclusa",
+        "mavyret"
+      ],
+      "loinc": [
+        "11259-9",
+        "16128-1"
+      ],
+      "min": 15,
+      "excludeIcdPrefixes": [
+        "B18.2"
+      ]
+    },
+    "s10k": 20,
+    "pmids": [
+      "23268517",
+      "37229695"
+    ],
+    "refs": [
+      "VANDERMEER",
+      "HCV_GL2023"
+    ]
+  },
+  {
+    "id": "GI-05",
+    "domain": "Hepatic & GI",
+    "name": "Chronic hepatitis B",
+    "signals": "HBsAg positive >6m; HBV DNA; entecavir/tenofovir",
+    "omop": "MEASUREMENT (HBsAg, HBV DNA) + DRUG_EXPOSURE",
+    "why": "Serology filed, diagnosis absent",
+    "icd10": "B18.1",
+    "prefixes": [
+      "B18.1"
+    ],
+    "hcc": "65",
+    "ovr": null,
+    "hnote": "HCC 65 = 0.185.",
+    "levers": "HCC surveillance where indicated",
+    "tx": "AASLD antiviral therapy; surveillance in high-risk carriers",
+    "ev": "AASLD 2018 HBV guidance.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "entecavir",
+        "tenofovir alafenamide",
+        "vemlidy",
+        "baraclude"
+      ],
+      "excludeIcdPrefixes": [
+        "B18.1"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "29405329"
+    ],
+    "refs": [
+      "HBV_GL2018"
+    ]
+  },
+  {
+    "id": "GI-06",
+    "domain": "Hepatic & GI",
+    "name": "MASLD/MASH with advanced fibrosis (F2 to F3) unrecognized",
+    "signals": "FIB-4 >=1.3 w/ metabolic risk; VCTE 8-15 kPa; ELF test",
+    "omop": "MEASUREMENT (FIB-4 inputs, VCTE)",
+    "why": "Fatty liver considered benign",
+    "icd10": "K75.81 / K76.0",
+    "prefixes": [
+      "K75.81",
+      "K76.0"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC until cirrhosis (K74.6x).",
+    "levers": "Prevention of progression to cirrhosis (HCC 64)",
+    "tx": "Weight loss; GLP-1 RA; resmetirom or semaglutide for F2-F3 MASH",
+    "ev": "ESSENCE: semaglutide MASH resolution 62.9% vs 34.3%; MAESTRO-NASH resmetirom fibrosis 24-26% vs 14%.",
+    "strength": "High (RCT, histologic endpoints)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "fib4_score",
+    "cfg": {
+      "minFib4": 1.3,
+      "maxFib4": 2.669,
+      "excludeIcdPrefixes": [
+        "K74.6",
+        "K75.81",
+        "K76.0"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "36727674",
+      "40305708",
+      "38324483"
+    ],
+    "refs": [
+      "MASLD_GL2023",
+      "ESSENCE",
+      "MAESTRO"
+    ]
+  },
+  {
+    "id": "GI-07",
+    "domain": "Hepatic & GI",
+    "name": "Primary biliary cholangitis",
+    "signals": "Persistent isolated ALP elevation; AMA positive; ursodiol",
+    "omop": "MEASUREMENT (ALP, AMA) + DRUG_EXPOSURE (UDCA)",
+    "why": "Isolated ALP rise not worked up",
+    "icd10": "K74.3",
+    "prefixes": [
+      "K74.3"
+    ],
+    "hcc": "68",
+    "ovr": null,
+    "hnote": "HCC 68 = 0.388.",
+    "levers": "Transplant-free survival",
+    "tx": "UDCA 13-15 mg/kg/day; second-line if inadequate response",
+    "ev": "GLOBAL PBC (n=3,902): UDCA 10y transplant-free survival 79.7% vs 60.7% (HR 0.46, NNT 5.3).",
+    "strength": "Moderate (large cohort)",
+    "outcome": "Liver transplant or death (cost not modeled)",
+    "nnt": 5.3,
+    "hor": 10,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "ursodiol",
+        "ursodeoxycholic",
+        "obeticholic",
+        "elafibranor",
+        "seladelpar"
+      ],
+      "excludeIcdPrefixes": [
+        "K74.3"
+      ]
+    },
+    "s10k": 5,
+    "pmids": [
+      "30070375",
+      "30980847"
+    ],
+    "refs": [
+      "PBC_GL2018",
+      "HARMS2019"
+    ]
+  },
+  {
+    "id": "GI-08",
+    "domain": "Hepatic & GI",
+    "name": "Inflammatory bowel disease managed by GI only",
+    "signals": "Mesalamine, thiopurine or biologic; colonoscopy pathology; GI letters",
+    "omop": "DRUG_EXPOSURE + NOTE_NLP",
+    "why": "Specialist-managed",
+    "icd10": "K50.x / K51.x",
+    "prefixes": [
+      "K50",
+      "K51"
+    ],
+    "hcc": "80",
+    "ovr": null,
+    "hnote": "Crohn's HCC 80 = 0.550; UC HCC 81 = 0.244.",
+    "levers": "Biologic access; surveillance colonoscopy",
+    "tx": "Treat-to-target with CRP/calprotectin monitoring",
+    "ev": "CALM: tight control improved mucosal healing in Crohn disease.",
+    "strength": "High (RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "mesalamine",
+        "sulfasalazine",
+        "infliximab",
+        "adalimumab",
+        "vedolizumab",
+        "ustekinumab",
+        "budesonide"
+      ],
+      "excludeIcdPrefixes": [
+        "K50",
+        "K51"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [
+      "29096949"
+    ],
+    "refs": [
+      "CALM"
+    ]
+  },
+  {
+    "id": "GI-09",
+    "domain": "Hepatic & GI",
+    "name": "Chronic pancreatitis / exocrine pancreatic insufficiency",
+    "signals": "Pancreatic enzyme replacement (PERT); low fecal elastase; calcified pancreas CT",
+    "omop": "DRUG_EXPOSURE (pancrelipase) + MEASUREMENT (fecal elastase)",
+    "why": "Only the drug is visible",
+    "icd10": "K86.1 / K86.81",
+    "prefixes": [
+      "K86.1"
+    ],
+    "hcc": "79",
+    "ovr": null,
+    "hnote": "Chronic pancreatitis HCC 79 = 0.357; EPI (K86.81) alone does NOT map.",
+    "levers": "Malnutrition & bone-loss prevention",
+    "tx": "PERT dosing, fat-soluble vitamins, DXA, DM screen",
+    "ev": "AGA 2023 clinical practice update on EPI.",
+    "strength": "Moderate (expert review)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "pancrelipase",
+        "creon",
+        "zenpep",
+        "pertzye"
+      ],
+      "excludeIcdPrefixes": [
+        "K86.1",
+        "K86.81"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "37737818"
+    ],
+    "refs": [
+      "AGA_EPI2023"
+    ]
+  },
+  {
+    "id": "GI-10",
+    "domain": "Hepatic & GI",
+    "name": "Iron deficiency anemia without GI evaluation",
+    "signals": "Ferritin <45 ng/mL with anemia; oral/IV iron; no colonoscopy/EGD",
+    "omop": "MEASUREMENT (ferritin, Hb) + absence of PROCEDURE",
+    "why": "Iron prescribed without a cause",
+    "icd10": "D50.0 / D50.9",
+    "prefixes": [
+      "D50"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Early detection of GI cancer",
+    "tx": "Bidirectional endoscopy in men & postmenopausal women; celiac/H. pylori test",
+    "ev": "AGA 2020: ferritin <45 defines iron deficiency; bidirectional endoscopy recommended.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_pair",
+    "cfg": {
+      "loinc": [
+        "2276-4",
+        "2498-4"
+      ],
+      "max": 45,
+      "secondaryLoinc": [
+        "718-7"
+      ],
+      "secondaryMax": 12.5,
+      "excludeIcdPrefixes": [
+        "D50"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "32810434"
+    ],
+    "refs": [
+      "AGA_IDA2020"
+    ]
+  },
+  {
+    "id": "BN-01",
+    "domain": "Behavioral & neurologic",
+    "name": "Major depression coded without severity (F32.9/F32.A) or 'anxiety/depression'",
+    "signals": "PHQ-9 >=10 repeated; SSRI/SNRI/mirtazapine; therapy referrals",
+    "omop": "MEASUREMENT (PHQ-9 LOINC 44261-6) + DRUG_EXPOSURE",
+    "why": "F32.9/F32.A dropped from V28",
+    "icd10": "F32.1 / F32.2 / F33.1 / F33.2",
+    "prefixes": [
+      "F32.1",
+      "F32.2",
+      "F33.1",
+      "F33.2"
+    ],
+    "hcc": "155",
+    "ovr": null,
+    "hnote": "HCC 155 = 0.299 (F32.9, F32.A, F32.0, F33.0 do NOT map).",
+    "levers": "CoCM 99492-99494/G2214; HEDIS DSF-E/DMS-E/DRR-E",
+    "tx": "Collaborative care w/ measurement-based treatment to remission",
+    "ev": "IMPACT: 45% vs 19% had >= 50% symptom reduction at 12 months; 4-year total healthcare costs $29,422 vs $32,785 (87% probability of lower cost). Cochrane: collaborative care improves depression outcomes across 79 RCTs.",
+    "strength": "High (RCT, meta-analysis)",
+    "outcome": "Total healthcare cost diff over 4y",
+    "nnt": 1,
+    "hor": 4,
+    "ecost": 3363,
+    "eyr": 2005,
+    "escope": "Observed total-cost difference (IMPACT)",
+    "icost": 0,
+    "ibasis": "Program cost reflected in IMPACT total costs",
+    "caution": "Severity must be clinician-documented (e.g. moderate w/ PHQ-9 support); do not upcode from single score.",
+    "oig": true,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "lab_or_drug_restage",
+    "cfg": {
+      "loinc": [
+        "44261-6"
+      ],
+      "min": 10,
+      "medTerms": [
+        "sertraline",
+        "escitalopram",
+        "fluoxetine",
+        "venlafaxine",
+        "duloxetine",
+        "bupropion",
+        "mirtazapine"
+      ],
+      "restageFromPrefixes": [
+        "F32.9",
+        "F32.A",
+        "F32.0",
+        "F33.0"
+      ]
+    },
+    "s10k": 200,
+    "pmids": [
+      "37338872",
+      "12472325",
+      "18269305",
+      "23076925"
+    ],
+    "refs": [
+      "USPSTF_DEP2023",
+      "IMPACTDEP",
+      "UNUTZER2008",
+      "ARCHER2012"
+    ]
+  },
+  {
+    "id": "BN-02",
+    "domain": "Behavioral & neurologic",
+    "name": "Bipolar disorder known only to psychiatry",
+    "signals": "Lithium, valproate, lamotrigine, atypicals; psychiatry notes",
+    "omop": "DRUG_EXPOSURE (lithium) + NOTE_NLP",
+    "why": "Behavioral health record segregated",
+    "icd10": "F31.x",
+    "prefixes": [
+      "F31"
+    ],
+    "hcc": "154",
+    "ovr": null,
+    "hnote": "HCC 154 = 0.351; w/ psychosis HCC 152 = 0.484.",
+    "levers": "Lithium/metabolic monitoring; HEDIS",
+    "tx": "Mood-stabilizer maintenance (lithium preferred); metabolic/renal/thyroid monitoring",
+    "ev": "48-RCT meta-analysis: lithium reduced suicides OR 0.13, all-cause death OR 0.38.",
+    "strength": "High (meta-analysis)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "lithium"
+      ],
+      "excludeIcdPrefixes": [
+        "F31"
+      ]
+    },
+    "s10k": 25,
+    "pmids": [
+      "23814104",
+      "29536616"
+    ],
+    "refs": [
+      "CIPRIANI2013",
+      "CANMAT2018"
+    ]
+  },
+  {
+    "id": "BN-03",
+    "domain": "Behavioral & neurologic",
+    "name": "Schizophrenia or schizoaffective disorder not on PCP list",
+    "signals": "Long-acting injectable or clozapine; psychiatry/ACT notes",
+    "omop": "DRUG_EXPOSURE (antipsychotics, LAIs)",
+    "why": "Segregated records; stigma",
+    "icd10": "F20.x / F25.x",
+    "prefixes": [
+      "F20",
+      "F25"
+    ],
+    "hcc": "151",
+    "ovr": null,
+    "hnote": "HCC 151 = 0.511.",
+    "levers": "HEDIS SAA & SSD",
+    "tx": "Maintenance antipsychotic (consider LAI); metabolic monitoring",
+    "ev": "65-RCT meta-analysis: 1y relapse 27% vs 64% (NNT 3), readmission 10% vs 26% (NNT 5).",
+    "strength": "High (meta-analysis)",
+    "outcome": "Psychiatric readmission",
+    "nnt": 6,
+    "hor": 1,
+    "ecost": 9300,
+    "eyr": 2018,
+    "escope": "HCUP schizophrenia-spectrum index stay (2018)",
+    "icost": 300,
+    "ibasis": "Generic oral SGA approx.",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "clozapine",
+        "paliperidone",
+        "invega",
+        "risperdal consta",
+        "aristada",
+        "abilify maintena"
+      ],
+      "excludeIcdPrefixes": [
+        "F20",
+        "F25"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [
+      "22560607"
+    ],
+    "refs": [
+      "LEUCHT2012",
+      "HCUP_SB277"
+    ]
+  },
+  {
+    "id": "BN-04",
+    "domain": "Behavioral & neurologic",
+    "name": "Dementia documented as 'memory loss' or not at all",
+    "signals": "Donepezil/memantine; low MoCA/Mini-Cog/SLUMS; caregiver concerns",
+    "omop": "DRUG_EXPOSURE (cholinesterase inhibitors) + MEASUREMENT (cognitive)",
+    "why": "Diagnostic hesitancy",
+    "icd10": "F03.Ax/Bx, G30.x, F02.x, F01.x",
+    "prefixes": [
+      "F03",
+      "G30",
+      "F02",
+      "F01"
+    ],
+    "hcc": "127",
+    "ovr": null,
+    "hnote": "HCC 125-127 = 0.341.",
+    "levers": "Cognitive care plan 99483; CMS GUIDE; ACP",
+    "tx": "Structured diagnosis/staging; comprehensive dementia care & caregiver navigation",
+    "ev": "58.7% of older adults with probable dementia were undiagnosed or unaware. UCLA ADC: total Medicare cost $601 lower per patient per quarter excluding program cost ($317); fewer long-term-care admissions (HR 0.60). Care Ecosystem RCT: fewer ED visits.",
+    "strength": "Moderate (quasi-experimental + RCT)",
+    "outcome": "Medicare cost diff per enrolled PY",
+    "nnt": 1,
+    "hor": 1,
+    "ecost": 2404,
+    "eyr": 2015,
+    "escope": "UCLA ADC Medicare savings ($601 x 4 quarters), Medicare FFS 2012 to 2015",
+    "icost": 1268,
+    "ibasis": "UCLA ADC program cost ($317 x 4 quarters)",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "donepezil",
+        "memantine",
+        "rivastigmine",
+        "galantamine"
+      ],
+      "excludeIcdPrefixes": [
+        "F01",
+        "F02",
+        "F03",
+        "G30"
+      ]
+    },
+    "s10k": 150,
+    "pmids": [
+      "29508259",
+      "30575846",
+      "31566651"
+    ],
+    "refs": [
+      "AMJAD2018",
+      "JENNINGS2019",
+      "POSSIN2019",
+      "GUIDE"
+    ]
+  },
+  {
+    "id": "BN-05",
+    "domain": "Behavioral & neurologic",
+    "name": "Alcohol use disorder recorded as 'social drinking' or mild",
+    "signals": "AUDIT-C >=4(M) / >=3(F); elevated GGT/MCV; naltrexone/acamprosate",
+    "omop": "MEASUREMENT (AUDIT-C, GGT, MCV) + DRUG_EXPOSURE",
+    "why": "Stigma; severity not documented",
+    "icd10": "F10.20 / F10.21",
+    "prefixes": [
+      "F10.2"
+    ],
+    "hcc": "139",
+    "ovr": null,
+    "hnote": "HCC 139 = 0.242 (mild F10.10 does NOT map).",
+    "levers": "SBIRT G0442/G0443; HEDIS IET",
+    "tx": "Brief intervention; naltrexone or acamprosate; treatment referral",
+    "ev": "123-study meta-analysis: NNT 12 acamprosate / naltrexone.",
+    "strength": "High (meta-analysis)",
+    "outcome": "Return to heavy drinking (cost not modeled)",
+    "nnt": 12,
+    "hor": 0.5,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "drug_or_lab",
+    "cfg": {
+      "loinc": [
+        "75626-2",
+        "2324-2"
+      ],
+      "min": 4,
+      "medTerms": [
+        "acamprosate",
+        "disulfiram",
+        "naltrexone"
+      ],
+      "excludeIcdPrefixes": [
+        "F10.2"
+      ]
+    },
+    "s10k": 60,
+    "pmids": [
+      "30422199",
+      "24825644"
+    ],
+    "refs": [
+      "USPSTF_ALC2018",
+      "JONAS2014"
+    ]
+  },
+  {
+    "id": "BN-06",
+    "domain": "Behavioral & neurologic",
+    "name": "Opioid use disorder behind 'long-term opioid therapy'",
+    "signals": "Buprenorphine/methadone; early refills; naloxone; overdose hx",
+    "omop": "DRUG_EXPOSURE (buprenorphine) + VISIT (overdose ED)",
+    "why": "Z79.891 coded; 42 CFR Part 2 segregated",
+    "icd10": "F11.20 / F11.21",
+    "prefixes": [
+      "F11.2",
+      "F11.1"
+    ],
+    "hcc": "137",
+    "ovr": null,
+    "hnote": "HCC 137 = 0.424; mild F11.10 HCC 138 = 0.423.",
+    "levers": "HEDIS POD; OTP bundles",
+    "tx": "Buprenorphine or methadone maintenance; naloxone co-prescribing",
+    "ev": "After overdose: buprenorphine mortality aHR 0.63; methadone aHR 0.47.",
+    "strength": "Moderate (large cohorts)",
+    "outcome": "Death (cost not modeled)",
+    "nnt": 57,
+    "hor": 1,
+    "ecost": null,
+    "eyr": null,
+    "escope": "NNT derived: 4.7 deaths/100 PY x (1-0.63)",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "buprenorphine",
+        "suboxone",
+        "sublocade",
+        "methadone"
+      ],
+      "excludeIcdPrefixes": [
+        "F11.1",
+        "F11.2"
+      ]
+    },
+    "s10k": 30,
+    "pmids": [
+      "29913516",
+      "28446428"
+    ],
+    "refs": [
+      "LAROCHELLE2018",
+      "SORDO2017"
+    ]
+  },
+  {
+    "id": "BN-07",
+    "domain": "Behavioral & neurologic",
+    "name": "Seizure disorder (anti-seizure drug, no diagnosis)",
+    "signals": "Levetiracetam, lamotrigine, lacosamide; EEG; neurology letter",
+    "omop": "DRUG_EXPOSURE + PROCEDURE (EEG)",
+    "why": "ASM assumed for pain or mood",
+    "icd10": "G40.x",
+    "prefixes": [
+      "G40"
+    ],
+    "hcc": "201",
+    "ovr": null,
+    "hnote": "HCC 201 = 0.245.",
+    "levers": "Driving & safety counseling",
+    "tx": "ASM adherence; rescue plan; SUDEP counseling",
+    "ev": "AAN/AES 2018 guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Confirm ASM indication before coding.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "levetiracetam",
+        "lacosamide",
+        "oxcarbazepine",
+        "brivaracetam",
+        "phenytoin",
+        "zonisamide"
+      ],
+      "excludeIcdPrefixes": [
+        "G40"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "29898971"
+    ],
+    "refs": [
+      "KANNER2018"
+    ]
+  },
+  {
+    "id": "BN-08",
+    "domain": "Behavioral & neurologic",
+    "name": "Parkinson disease (carbidopa-levodopa, dx missing)",
+    "signals": "Carbidopa-levodopa, MAO-B inhibitor; neurology notes",
+    "omop": "DRUG_EXPOSURE",
+    "why": "Specialist-managed",
+    "icd10": "G20.A1 / G20.B1 / G20.C",
+    "prefixes": [
+      "G20"
+    ],
+    "hcc": "199",
+    "ovr": null,
+    "hnote": "HCC 199 = 0.615.",
+    "levers": "Falls & aspiration prevention",
+    "tx": "Dopaminergic therapy; PT/OT/speech; fall prevention",
+    "ev": "AAN 2021 dopaminergic therapy guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "carbidopa",
+        "levodopa",
+        "rasagiline",
+        "selegiline",
+        "pramipexole",
+        "ropinirole",
+        "sinemet"
+      ],
+      "excludeIcdPrefixes": [
+        "G20"
+      ]
+    },
+    "s10k": 25,
+    "pmids": [
+      "34782410"
+    ],
+    "refs": [
+      "PRINGSHEIM2021"
+    ]
+  },
+  {
+    "id": "BN-09",
+    "domain": "Behavioral & neurologic",
+    "name": "Multiple sclerosis managed by neurology only",
+    "signals": "Disease-modifying therapy; MRI reports",
+    "omop": "DRUG_EXPOSURE (DMT)",
+    "why": "Specialist-managed",
+    "icd10": "G35",
+    "prefixes": [
+      "G35"
+    ],
+    "hcc": "198",
+    "ovr": null,
+    "hnote": "HCC 198 = 0.647.",
+    "levers": "Infection & vaccine planning on DMT",
+    "tx": "DMT adherence/monitoring; vaccines pre-immunosuppression",
+    "ev": "AAN 2018 DMT guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "ocrelizumab",
+        "fingolimod",
+        "siponimod",
+        "natalizumab",
+        "glatiramer",
+        "dimethyl fumarate",
+        "ofatumumab"
+      ],
+      "excludeIcdPrefixes": [
+        "G35"
+      ]
+    },
+    "s10k": 8,
+    "pmids": [
+      "29686116"
+    ],
+    "refs": [
+      "RAEGRANT2018"
+    ]
+  },
+  {
+    "id": "IM-01",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Rheumatoid arthritis managed by rheumatology only",
+    "signals": "Methotrexate, hydroxychloroquine, biologic/JAKi; anti-CCP/RF",
+    "omop": "DRUG_EXPOSURE + MEASUREMENT (anti-CCP)",
+    "why": "Specialist-managed",
+    "icd10": "M05.x / M06.x",
+    "prefixes": [
+      "M05",
+      "M06"
+    ],
+    "hcc": "93",
+    "ovr": null,
+    "hnote": "HCC 93 = 0.617.",
+    "levers": "CV & infection risk mgmt",
+    "tx": "Treat-to-target DMARD; vaccination; CV risk control",
+    "ev": "ACR 2021 RA guideline.",
+    "strength": "Moderate (GRADE guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "methotrexate",
+        "leflunomide",
+        "abatacept",
+        "tocilizumab",
+        "tofacitinib",
+        "upadacitinib"
+      ],
+      "excludeIcdPrefixes": [
+        "M05",
+        "M06",
+        "L40.5",
+        "M45"
+      ]
+    },
+    "s10k": 50,
+    "pmids": [
+      "34101387"
+    ],
+    "refs": [
+      "ACR_RA2021"
+    ]
+  },
+  {
+    "id": "IM-02",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Psoriatic arthritis / axial spondyloarthritis",
+    "signals": "Biologic/apremilast w/ arthritis notes; HLA-B27; sacroiliitis",
+    "omop": "DRUG_EXPOSURE + NOTE_NLP",
+    "why": "Coded as psoriasis or back pain",
+    "icd10": "L40.5x / M45.x",
+    "prefixes": [
+      "L40.5",
+      "M45"
+    ],
+    "hcc": "93",
+    "ovr": null,
+    "hnote": "HCC 93 = 0.617 (psoriasis alone does not map).",
+    "levers": "Joint-damage prevention",
+    "tx": "Rheumatology co-management; targeted DMARD/biologic",
+    "ev": "ACR treat-to-target principles.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "apremilast",
+        "secukinumab",
+        "ixekizumab",
+        "guselkumab",
+        "risankizumab"
+      ],
+      "excludeIcdPrefixes": [
+        "L40.5",
+        "M45"
+      ]
+    },
+    "s10k": 20,
+    "pmids": [
+      "34101387"
+    ],
+    "refs": [
+      "ACR_RA2021"
+    ]
+  },
+  {
+    "id": "IM-03",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Systemic lupus or giant cell arteritis",
+    "signals": "Hydroxychloroquine w/ ANA/dsDNA; temporal biopsy; long steroid tapers",
+    "omop": "DRUG_EXPOSURE + MEASUREMENT",
+    "why": "Specialist-managed",
+    "icd10": "M32.x / M31.5 / M31.6",
+    "prefixes": [
+      "M32",
+      "M31.5",
+      "M31.6"
+    ],
+    "hcc": "94",
+    "ovr": null,
+    "hnote": "HCC 94 = 0.268.",
+    "levers": "Organ-damage & steroid-toxicity prevention",
+    "tx": "Hydroxychloroquine for all SLE; minimize glucocorticoids",
+    "ev": "EULAR 2023 SLE recommendations.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "hydroxychloroquine",
+        "belimumab",
+        "anifrolumab"
+      ],
+      "excludeIcdPrefixes": [
+        "M32",
+        "M31.5",
+        "M31.6",
+        "M05",
+        "M06"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [
+      "37827694"
+    ],
+    "refs": [
+      "EULAR_SLE2023"
+    ]
+  },
+  {
+    "id": "IM-04",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Drug-induced immunosuppression (steroids, biologics, transplant)",
+    "signals": "Prednisone >=20mg/d >=2w or >=5mg chronic; biologics; tacrolimus/MMF; chemo",
+    "omop": "DRUG_EXPOSURE (ATC L04, H02)",
+    "why": "New code D84.821 rarely known",
+    "icd10": "D84.821 + Z79.52/Z79.62x",
+    "prefixes": [
+      "D84.821"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "Does NOT map in V28 (no payment); value is safety.",
+    "levers": "HEDIS AIS-E (adult vaccines)",
+    "tx": "RZV, pneumococcal & ACIP vaccines; PJP prophylaxis; GIOP prevention",
+    "ev": "RZV efficacy 68% in HSCT, 97% in adults >=50 (NNT 16/y).",
+    "strength": "High (RCT)",
+    "outcome": "Herpes zoster (cost not modeled)",
+    "nnt": 16,
+    "hor": 1,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": true,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "tacrolimus",
+        "mycophenolate",
+        "sirolimus",
+        "azathioprine",
+        "adalimumab",
+        "infliximab",
+        "rituximab",
+        "prednisone"
+      ],
+      "excludeIcdPrefixes": [
+        "D84.821"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "31287523",
+      "25916341",
+      "37884467"
+    ],
+    "refs": [
+      "ZOEHSCT",
+      "ZOE50",
+      "ACR_GIOP2022",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "IM-05",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Osteoporotic vertebral compression fracture seen on imaging",
+    "signals": "CXR/CT/spine imaging showing wedge/compression deformity; height loss >=4cm",
+    "omop": "NOTE_NLP (radiology)",
+    "why": "Incidental finding never reaches PCP",
+    "icd10": "M80.08XA / M48.5x",
+    "prefixes": [
+      "M80.08",
+      "M48.5"
+    ],
+    "hcc": "401",
+    "ovr": null,
+    "hnote": "HCC 401 = 0.522 for initial-encounter (A) codes; D/G do not map.",
+    "levers": "HEDIS OMW (Stars); FLS",
+    "tx": "DXA; bisphosphonate or anabolic therapy; fall prevention",
+    "ev": "FIT: alendronate cut clinical vertebral fracture 5.0% vs 2.3% (NNT 37/2.9y).",
+    "strength": "High (RCT)",
+    "outcome": "Clinical vertebral fracture (cost not modeled)",
+    "nnt": 37,
+    "hor": 2.9,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": 60,
+    "ibasis": "Generic alendronate",
+    "caution": "7th character must reflect encounter type (initial A vs subsequent D/G).",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "compression fracture",
+        "vertebral fracture",
+        "wedge deformity",
+        "compression deformity"
+      ],
+      "excludeIcdPrefixes": [
+        "M80.08",
+        "M48.5"
+      ]
+    },
+    "s10k": 60,
+    "pmids": [
+      "8950879"
+    ],
+    "refs": [
+      "FIT1996",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "IM-06",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Osteoporosis on DXA without diagnosis or treatment",
+    "signals": "DXA T-score <=-2.5 or FRAX above threshold; prior fragility fx",
+    "omop": "MEASUREMENT (DXA) + absence of DRUG_EXPOSURE",
+    "why": "DXA result filed",
+    "icd10": "M81.0",
+    "prefixes": [
+      "M81"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "HEDIS OMW; fall-harm reduction",
+    "tx": "Bisphosphonate (PO/IV zoledronic); Ca/Vit D; fall prevention",
+    "ev": "HORIZON: zoledronic acid cut hip fx 2.5% vs 1.4%/3y (HR 0.59, NNT 91).",
+    "strength": "High (RCT)",
+    "outcome": "Hip fracture",
+    "nnt": 91,
+    "hor": 3,
+    "ecost": 50508,
+    "eyr": 2014,
+    "escope": "Annual direct Medicare cost/hip fx (2014 SAF)",
+    "icost": 300,
+    "ibasis": "Generic zoledronic acid approx.",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "38262-2",
+        "38265-5",
+        "24966-4"
+      ],
+      "max": -2.5,
+      "minCount": 1,
+      "excludeIcdPrefixes": [
+        "M81",
+        "M80"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "17476007",
+      "31161153"
+    ],
+    "refs": [
+      "HORIZON",
+      "ADEYEMI2019"
+    ]
+  },
+  {
+    "id": "IM-07",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Gout on urate-lowering therapy without diagnosis",
+    "signals": "Allopurinol/febuxostat; urate >6; colchicine",
+    "omop": "DRUG_EXPOSURE + MEASUREMENT",
+    "why": "Drug visible only",
+    "icd10": "M1A.x / M10.x",
+    "prefixes": [
+      "M10",
+      "M1A"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Flare & ED-visit reduction",
+    "tx": "Treat-to-target urate <6 mg/dL w/ dose titration",
+    "ev": "ACR 2020 gout guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "allopurinol",
+        "febuxostat",
+        "colchicine"
+      ],
+      "excludeIcdPrefixes": [
+        "M10",
+        "M1A"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "32391934"
+    ],
+    "refs": [
+      "ACR_GOUT2020"
+    ]
+  },
+  {
+    "id": "IM-08",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Polycythemia vera / essential thrombocythemia",
+    "signals": "Hct >49(M)/>48(F) or platelets >450k persistent; JAK2 V617F; phlebotomy/hydroxyurea",
+    "omop": "MEASUREMENT (Hct, platelets, JAK2) + PROCEDURE",
+    "why": "Followed as lab abnormality",
+    "icd10": "D45 / D47.3",
+    "prefixes": [
+      "D45",
+      "D47.3"
+    ],
+    "hcc": "23",
+    "ovr": null,
+    "hnote": "HCC 23 = 0.186 (D47.1 chronic MPN HCC 21 = 0.671).",
+    "levers": "Thrombosis prevention",
+    "tx": "Hct <45%, low-dose ASA, cytoreduction if high risk",
+    "ev": "CYTO-PV: Hct <45% cut CV death/thrombosis 2.7% vs 9.8%/31m (NNT 14).",
+    "strength": "High (RCT)",
+    "outcome": "CV death or major thrombosis",
+    "nnt": 14,
+    "hor": 2.6,
+    "ecost": 14900,
+    "eyr": 2018,
+    "escope": "HCUP cerebral infarction index stay proxy (2018)",
+    "icost": 500,
+    "ibasis": "Phlebotomy/generic hydroxyurea approx.",
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "lab_persistence",
+    "cfg": {
+      "loinc": [
+        "777-3"
+      ],
+      "min": 450,
+      "minCount": 2,
+      "minDaysApart": 30,
+      "excludeIcdPrefixes": [
+        "D45",
+        "D47.3",
+        "D47.1"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "23216616"
+    ],
+    "refs": [
+      "CYTOPV",
+      "HCUP_SB277"
+    ]
+  },
+  {
+    "id": "IM-09",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Myelodysplastic syndrome diagnosed by heme, absent from PCP list",
+    "signals": "Persistent macrocytic anemia/cytopenias; bone marrow pathology; ESA/HMA",
+    "omop": "MEASUREMENT (CBC trends) + NOTE_NLP (pathology)",
+    "why": "Specialist-managed",
+    "icd10": "D46.x",
+    "prefixes": [
+      "D46"
+    ],
+    "hcc": "19",
+    "ovr": null,
+    "hnote": "HCC 19 = 1.798.",
+    "levers": "Transfusion & infection planning",
+    "tx": "IPSS-R risk stratification; supportive/directed therapy",
+    "ev": "IPSS-R (n=7,012) prognostic model.",
+    "strength": "Moderate (prognostic model)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Code MDS only after marrow-confirmed dx documented by treating clinician; never from cytopenias alone.",
+    "oig": false,
+    "path": true,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "medTerms": [
+        "azacitidine",
+        "decitabine",
+        "luspatercept"
+      ],
+      "noteKeywords": [
+        "myelodysplastic",
+        "mds",
+        "bone marrow biopsy"
+      ],
+      "excludeIcdPrefixes": [
+        "D46"
+      ]
+    },
+    "s10k": 8,
+    "pmids": [
+      "22740453"
+    ],
+    "refs": [
+      "IPSSR"
+    ]
+  },
+  {
+    "id": "IM-10",
+    "domain": "Immunologic, MSK & heme",
+    "name": "MGUS under surveillance",
+    "signals": "SPEP M-spike; free light chains; hematology letter",
+    "omop": "MEASUREMENT (SPEP)",
+    "why": "Lab finding",
+    "icd10": "D47.2",
+    "prefixes": [
+      "D47.2"
+    ],
+    "hcc": null,
+    "ovr": null,
+    "hnote": "No V28 HCC.",
+    "levers": "Early myeloma detection (HCC 19)",
+    "tx": "Risk-stratified surveillance",
+    "ev": "Kyle 2002 (n=1,384): ~1%/y progression to myeloma/related.",
+    "strength": "Moderate (cohort)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "A",
+    "family": "note_or_lab",
+    "cfg": {
+      "noteKeywords": [
+        "mgus",
+        "monoclonal gammopathy",
+        "m-spike"
+      ],
+      "excludeIcdPrefixes": [
+        "D47.2",
+        "C90"
+      ]
+    },
+    "s10k": null,
+    "pmids": [
+      "11856795"
+    ],
+    "refs": [
+      "KYLE2002"
+    ]
+  },
+  {
+    "id": "IM-11",
+    "domain": "Immunologic, MSK & heme",
+    "name": "CLL or indolent lymphoma on watch-and-wait",
+    "signals": "Persistent lymphocytosis w/ flow cytometry; oncology surveillance notes",
+    "omop": "MEASUREMENT (ALC, flow) + NOTE_NLP",
+    "why": "No treatment, assumed inactive",
+    "icd10": "C91.10 / C83.x",
+    "prefixes": [
+      "C91.1",
+      "C83"
+    ],
+    "hcc": "22",
+    "ovr": null,
+    "hnote": "CLL HCC 22 = 0.363; lymphomas HCC 21 = 0.671.",
+    "levers": "Infection & second-cancer prevention",
+    "tx": "iwCLL monitoring; vaccines; skin-cancer screen",
+    "ev": "iwCLL 2018: remains active/codable during observation.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": true,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "chronic lymphocytic leukemia",
+        "cll",
+        "flow cytometry",
+        "watch and wait"
+      ],
+      "excludeIcdPrefixes": [
+        "C91.1",
+        "C83"
+      ]
+    },
+    "s10k": 20,
+    "pmids": [
+      "29540348"
+    ],
+    "refs": [
+      "IWCLL2018",
+      "ICD_GL"
+    ]
+  },
+  {
+    "id": "IM-12",
+    "domain": "Immunologic, MSK & heme",
+    "name": "Immune thrombocytopenia",
+    "signals": "Platelets <100k persistent no other cause; hematology letter",
+    "omop": "MEASUREMENT (platelets)",
+    "why": "Followed as a lab",
+    "icd10": "D69.3",
+    "prefixes": [
+      "D69.3"
+    ],
+    "hcc": "112",
+    "ovr": null,
+    "hnote": "HCC 112 = 0.450.",
+    "levers": "Bleeding-risk management",
+    "tx": "ASH 2019 therapy if platelets <30k or bleeding",
+    "ev": "ASH 2019 ITP guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Specified coagulation defects are an OIG audit focus; document diagnostic basis.",
+    "oig": true,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "lab_or_note",
+    "cfg": {
+      "loinc": [
+        "777-3"
+      ],
+      "max": 100,
+      "minCount": 2,
+      "minDaysApart": 30,
+      "noteKeywords": [
+        "immune thrombocytopenia",
+        "itp"
+      ],
+      "excludeIcdPrefixes": [
+        "D69.3",
+        "D46"
+      ]
+    },
+    "s10k": 5,
+    "pmids": [
+      "31794604"
+    ],
+    "refs": [
+      "ASH_ITP2019"
+    ]
+  },
+  {
+    "id": "IM-13",
+    "domain": "Immunologic, MSK & heme",
+    "name": "HIV infection (ART on record, diagnosis restricted)",
+    "signals": "ART; viral load; ID notes",
+    "omop": "DRUG_EXPOSURE (ART) + MEASUREMENT (VL)",
+    "why": "Privacy segregation",
+    "icd10": "B20 / Z21",
+    "prefixes": [
+      "B20",
+      "Z21"
+    ],
+    "hcc": "1",
+    "ovr": null,
+    "hnote": "HCC 1 = 0.301.",
+    "levers": "Viral suppression; preventive care",
+    "tx": "Continuous ART; viral-load monitoring",
+    "ev": "START: immediate ART cut serious events 1.8% vs 4.1%/3y (HR 0.43, NNT 44).",
+    "strength": "High (RCT)",
+    "outcome": "Serious AIDS/non-AIDS event (cost not modeled)",
+    "nnt": 44,
+    "hor": 3,
+    "ecost": null,
+    "eyr": null,
+    "escope": "Not modeled",
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "bictegravir",
+        "dolutegravir",
+        "biktarvy",
+        "emtricitabine",
+        "darunavir",
+        "elvitegravir",
+        "abacavir"
+      ],
+      "excludeIcdPrefixes": [
+        "B20",
+        "Z21"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "26192873"
+    ],
+    "refs": [
+      "START"
+    ]
+  },
+  {
+    "id": "ON-01",
+    "domain": "Oncology & status",
+    "name": "Breast cancer on adjuvant endocrine therapy coded as 'history of'",
+    "signals": "Anastrozole, letrozole, exemestane, tamoxifen; oncology follow-up",
+    "omop": "DRUG_EXPOSURE (L02B) + Z85.3",
+    "why": "Clinicians equate surgery with history",
+    "icd10": "C50.x",
+    "prefixes": [
+      "C50"
+    ],
+    "hcc": "23",
+    "ovr": null,
+    "hnote": "HCC 23 = 0.186 (Z85.3 does not map).",
+    "levers": "Endocrine adherence; bone health",
+    "tx": "5-10y adherence; DXA & bone protection on AIs",
+    "ev": "EBCTCG: ~5y tamoxifen cut recurrence RR 0.53 and mortality ~1/3 through 15y.",
+    "strength": "High (individual-patient meta-analysis)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "ICD-10-CM I.C.2.d: code malignancy while treatment directed at it continues.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "anastrozole",
+        "letrozole",
+        "exemestane",
+        "tamoxifen"
+      ],
+      "excludeIcdPrefixes": [
+        "C50"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "21802721"
+    ],
+    "refs": [
+      "EBCTCG2011",
+      "ICD_GL"
+    ]
+  },
+  {
+    "id": "ON-02",
+    "domain": "Oncology & status",
+    "name": "Prostate cancer on ADT or active surveillance",
+    "signals": "Leuprolide/relugolix; PSA surveillance; urology notes",
+    "omop": "DRUG_EXPOSURE (GnRH agents) + MEASUREMENT (PSA)",
+    "why": "Coded as Z85.46",
+    "icd10": "C61",
+    "prefixes": [
+      "C61"
+    ],
+    "hcc": "23",
+    "ovr": null,
+    "hnote": "HCC 23 = 0.186.",
+    "levers": "ADT bone & metabolic monitoring",
+    "tx": "Bone protection on ADT; metabolic monitoring",
+    "ev": "HALT 138: denosumab cut new vertebral fx 1.5% vs 3.9% at 36m.",
+    "strength": "High (RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "leuprolide",
+        "relugolix",
+        "goserelin",
+        "degarelix",
+        "enzalutamide",
+        "abiraterone"
+      ],
+      "excludeIcdPrefixes": [
+        "C61"
+      ]
+    },
+    "s10k": 40,
+    "pmids": [
+      "19671656"
+    ],
+    "refs": [
+      "HALT138",
+      "ICD_GL"
+    ]
+  },
+  {
+    "id": "ON-03",
+    "domain": "Oncology & status",
+    "name": "Metastatic disease documented in oncology or imaging only",
+    "signals": "Imaging/pathology reporting metastases; systemic therapy; hospice notes",
+    "omop": "NOTE_NLP (radiology/pathology)",
+    "why": "Primary cancer coded, metastatic site not",
+    "icd10": "C77 to C79",
+    "prefixes": [
+      "C77",
+      "C78",
+      "C79"
+    ],
+    "hcc": "17",
+    "ovr": null,
+    "hnote": "HCC 17 = 4.209 (lung/liver/brain); HCC 18 = 2.341 (bone/other).",
+    "levers": "ACP 99497; palliative/hospice",
+    "tx": "Early integrated palliative care; ACP; symptom mgmt",
+    "ev": "Temel 2010: early palliative care improved QoL, cut depression 16% vs 38%, +2.7m survival.",
+    "strength": "High (RCT)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Highest-weight HCC: requires explicit clinician documentation of metastatic disease.",
+    "oig": false,
+    "path": true,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "metastatic",
+        "metastasis",
+        "metastases",
+        "stage iv",
+        "secondary malignant"
+      ],
+      "excludeIcdPrefixes": [
+        "C77",
+        "C78",
+        "C79"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [
+      "20818875"
+    ],
+    "refs": [
+      "TEMEL2010"
+    ]
+  },
+  {
+    "id": "ON-04",
+    "domain": "Oncology & status",
+    "name": "Lower-limb amputation status",
+    "signals": "Prosthetics orders; podiatry/rehab notes; exam absent limb",
+    "omop": "DEVICE_EXPOSURE (prosthesis) + NOTE_NLP",
+    "why": "Assumed obvious",
+    "icd10": "Z89.43x / Z89.5x / Z89.6x",
+    "prefixes": [
+      "Z89.43",
+      "Z89.5",
+      "Z89.6"
+    ],
+    "hcc": "409",
+    "ovr": null,
+    "hnote": "HCC 409 = 0.598. Toe amputations (Z89.41x/42x) do NOT map.",
+    "levers": "Contralateral limb protection",
+    "tx": "Contralateral foot surveillance; vascular control; prosthetic follow-up",
+    "ev": "IWGDF 2023 integrated foot care for highest ulcer risk.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "procedure_or_note",
+    "cfg": {
+      "procedureTerms": [
+        "prosthesis",
+        "bka",
+        "aka",
+        "amputation"
+      ],
+      "noteKeywords": [
+        "below-knee amputation",
+        "above-knee amputation",
+        "transmetatarsal amputation"
+      ],
+      "excludeIcdPrefixes": [
+        "Z89.43",
+        "Z89.5",
+        "Z89.6"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [
+      "37243927"
+    ],
+    "refs": [
+      "IWGDF",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "ON-05",
+    "domain": "Oncology & status",
+    "name": "Ostomy status (colostomy, ileostomy, urostomy, gastrostomy)",
+    "signals": "Ostomy supply orders; WOC nursing notes",
+    "omop": "DEVICE_EXPOSURE",
+    "why": "DME vendor knows; list does not",
+    "icd10": "Z93.x",
+    "prefixes": [
+      "Z93.1",
+      "Z93.2",
+      "Z93.3",
+      "Z93.6"
+    ],
+    "hcc": "463",
+    "ovr": null,
+    "hnote": "HCC 463 = 0.673.",
+    "levers": "Peristomal complication prevention",
+    "tx": "WOC nurse follow-up; supply fit; hydration/skin care",
+    "ev": "Standard of care; ICD-10-CM status-code guidance.",
+    "strength": "Expert / standard of care",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "procedure_or_note",
+    "cfg": {
+      "procedureTerms": [
+        "colostomy",
+        "ileostomy",
+        "urostomy",
+        "gastrostomy",
+        "peg tube"
+      ],
+      "noteKeywords": [
+        "colostomy",
+        "ileostomy",
+        "urostomy",
+        "gastrostomy"
+      ],
+      "excludeIcdPrefixes": [
+        "Z93.1",
+        "Z93.2",
+        "Z93.3",
+        "Z93.6"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [],
+    "refs": [
+      "ICD_GL",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "ON-06",
+    "domain": "Oncology & status",
+    "name": "Tracheostomy status",
+    "signals": "Trach supplies; RT notes",
+    "omop": "DEVICE_EXPOSURE",
+    "why": "Status not coded",
+    "icd10": "Z93.0",
+    "prefixes": [
+      "Z93.0"
+    ],
+    "hcc": "211",
+    "ovr": null,
+    "hnote": "HCC 211 = 0.879.",
+    "levers": "Airway emergency planning",
+    "tx": "Trach care, humidification, emergency plan",
+    "ev": "Standard of care.",
+    "strength": "Expert / standard of care",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "procedure_or_note",
+    "cfg": {
+      "procedureTerms": [
+        "tracheostomy"
+      ],
+      "noteKeywords": [
+        "tracheostomy",
+        "trach "
+      ],
+      "excludeIcdPrefixes": [
+        "Z93.0"
+      ]
+    },
+    "s10k": 2,
+    "pmids": [],
+    "refs": [
+      "ICD_GL",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "ON-07",
+    "domain": "Oncology & status",
+    "name": "Solid organ or stem-cell transplant status (heart/lung/liver/HSCT)",
+    "signals": "Tacrolimus, mycophenolate, sirolimus; transplant center letters",
+    "omop": "DRUG_EXPOSURE (L04AD/L04AA)",
+    "why": "Transplant center manages",
+    "icd10": "Z94.1 / Z94.2 / Z94.4 / Z94.81",
+    "prefixes": [
+      "Z94.1",
+      "Z94.2",
+      "Z94.4",
+      "Z94.81"
+    ],
+    "hcc": "62",
+    "ovr": null,
+    "hnote": "Heart 221=1.053; lung 276=2.531; liver 62=0.376; HSCT 454=1.068. Kidney Z94.0 does NOT map in V28.",
+    "levers": "Infection, cancer & interaction prevention",
+    "tx": "Drug-level monitoring, non-live vaccines, skin screen",
+    "ev": "RZV efficacy 68% in HSCT recipients.",
+    "strength": "Moderate",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "B",
+    "family": "drug_exposure",
+    "cfg": {
+      "medTerms": [
+        "tacrolimus",
+        "sirolimus",
+        "everolimus",
+        "cyclosporine"
+      ],
+      "noteKeywords": [
+        "liver transplant",
+        "heart transplant",
+        "lung transplant",
+        "stem cell transplant"
+      ],
+      "excludeIcdPrefixes": [
+        "Z94.1",
+        "Z94.2",
+        "Z94.4",
+        "Z94.81"
+      ]
+    },
+    "s10k": 5,
+    "pmids": [
+      "31287523"
+    ],
+    "refs": [
+      "ZOEHSCT",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "ON-08",
+    "domain": "Oncology & status",
+    "name": "Stage 3/4 or unstageable pressure injury",
+    "signals": "Wound-care notes; NPIAP staging; support surfaces",
+    "omop": "NOTE_NLP + DEVICE_EXPOSURE",
+    "why": "Documented by nursing/wound team only",
+    "icd10": "L89.xx3 / L89.xx4 / L89.xx0",
+    "prefixes": [
+      "L89"
+    ],
+    "hcc": "379",
+    "ovr": null,
+    "hnote": "HCC 379 = 1.965 (muscle/bone); 381 = 1.075 (full thickness); L89.xx9 unspecified does not map.",
+    "levers": "Hosp & sepsis prevention",
+    "tx": "Offloading, support surfaces, nutrition, debridement",
+    "ev": "EPUAP/NPIAP/PPPIA 2019 guideline.",
+    "strength": "Moderate (guideline)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "Provider must confirm diagnosis; stage may be taken from nursing note per ICD guidance.",
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "stage 3 pressure",
+        "stage 4 pressure",
+        "stage iii pressure",
+        "stage iv pressure",
+        "unstageable pressure"
+      ],
+      "excludeIcdPrefixes": [
+        "L89"
+      ]
+    },
+    "s10k": 15,
+    "pmids": [],
+    "refs": [
+      "NPIAP2019",
+      "CMS_V28"
+    ]
+  },
+  {
+    "id": "ON-09",
+    "domain": "Oncology & status",
+    "name": "Venous or other chronic non-pressure leg ulcer",
+    "signals": "Compression orders; wound clinic notes",
+    "omop": "NOTE_NLP + PROCEDURE (debridement)",
+    "why": "Wound clinic docs not abstracted",
+    "icd10": "I83.0xx / I87.31x + L97.x",
+    "prefixes": [
+      "I83.0",
+      "I87.31",
+      "L97"
+    ],
+    "hcc": "383",
+    "ovr": null,
+    "hnote": "HCC 383 = 0.646.",
+    "levers": "Healing time reduction",
+    "tx": "Multilayer compression; treat venous reflux",
+    "ev": "Cochrane 2012: compression heals venous ulcers faster.",
+    "strength": "High (systematic review)",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": null,
+    "oig": false,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "venous ulcer",
+        "stasis ulcer",
+        "leg ulcer",
+        "compression wrap"
+      ],
+      "excludeIcdPrefixes": [
+        "I83.0",
+        "I87.31",
+        "L97"
+      ]
+    },
+    "s10k": 20,
+    "pmids": [
+      "23152202"
+    ],
+    "refs": [
+      "OMEARA2012"
+    ]
+  },
+  {
+    "id": "ON-10",
+    "domain": "Oncology & status",
+    "name": "Functional quadriplegia (complete immobility, non-paralytic)",
+    "signals": "Bed-bound, total ADL dependence; hospice/home-visit notes",
+    "omop": "NOTE_NLP + OBSERVATION (ADL)",
+    "why": "Recorded as 'debility' or 'bed-bound'",
+    "icd10": "R53.2",
+    "prefixes": [
+      "R53.2"
+    ],
+    "hcc": "180",
+    "ovr": null,
+    "hnote": "HCC 180 = 1.125.",
+    "levers": "Pressure-injury/aspiration prevention; palliative care",
+    "tx": "Palliative care, skin protection, caregiver support",
+    "ev": "Standard of care (EPUAP/NPIAP prevention guidance).",
+    "strength": "Expert / standard of care",
+    "outcome": null,
+    "nnt": null,
+    "hor": null,
+    "ecost": null,
+    "eyr": null,
+    "escope": null,
+    "icost": null,
+    "ibasis": null,
+    "caution": "High OIG audit risk: code ONLY when clinician documents complete inability to move from non-neurologic condition.",
+    "oig": true,
+    "path": false,
+    "nonmap": false,
+    "tier": "C",
+    "family": "note_nlp",
+    "cfg": {
+      "noteKeywords": [
+        "functional quadriplegia",
+        "complete immobility",
+        "totally bedbound",
+        "total adl dependence"
+      ],
+      "excludeIcdPrefixes": [
+        "R53.2"
+      ]
+    },
+    "s10k": 10,
+    "pmids": [],
+    "refs": [
+      "NPIAP2019",
+      "OIG_TOOLKIT"
+    ]
+  }
+]

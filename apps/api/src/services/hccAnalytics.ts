@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { sql } from '@medgnosis/db';
+import { DEFAULT_V28_ASSUMPTIONS, computeRevenuePerRaf } from './v28Scorer.js';
 
 // ─── Pure helpers ────────────────────────────────────────────────────────────
 
@@ -221,7 +222,7 @@ export interface VbcScenariosReport {
   v28_transitions: V28TransitionImpact[];
 }
 
-const BENCHMARK_USD_PER_RAF = 11_400; // Realistic Medicare Advantage / ACO REACH annualized PMPY benchmark
+const BENCHMARK_USD_PER_RAF = Math.round(computeRevenuePerRaf(DEFAULT_V28_ASSUMPTIONS)); // CY2027 CMS-HCC V28 (,581)
 
 export async function vbcScenarios(): Promise<VbcScenariosReport> {
   const [
@@ -393,15 +394,15 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
       title: 'Generic CKD Restaging to KDIGO G3b / G4',
       category: 'specificity',
       priority: 'CRITICAL',
-      hcc_v28: 'HCC 329 (G3b) · HCC 328 (G4)',
-      current_code: 'N18.9 / N18.3',
-      target_code: 'N18.32 / N18.4',
+      hcc_v28: 'HCC 329 (G3a) · HCC 328 (G3b) · HCC 327 (G4)',
+      current_code: 'N18.9 / N18.30',
+      target_code: 'N18.31 / N18.32 / N18.4',
       patient_count: ckdStage3b4Eligible,
-      raf_delta_per_patient: 0.142,
-      est_annual_revenue_usd: Math.round(ckdStage3b4Eligible * 0.142 * BENCHMARK_USD_PER_RAF),
-      quality_cobenefit: 'Activates KDIGO nephrology referral, uACR screening & NSAID safety guardrails',
+      raf_delta_per_patient: 0.127,
+      est_annual_revenue_usd: Math.round(ckdStage3b4Eligible * 0.127 * BENCHMARK_USD_PER_RAF),
+      quality_cobenefit: 'Activates KDIGO 2024 nephrology referral, uACR screening & NSAID safety guardrails',
       clinical_rationale:
-        'CMS-HCC V28 removed CKD Stage 3a (N18.31) and unspecified N18.9 from risk payment; only Stage 3b (N18.32, +0.069) and Stage 4 (N18.4, +0.289) carry V28 weight.',
+        'CMS-HCC V28 pays 0.000 for unspecified N18.9/N18.30. Staged CKD maps to HCC 329 (Stage 3a, 0.127), HCC 328 (Stage 3b, 0.127), HCC 327 (Stage 4, 0.514), and HCC 326 (Stage 5, 0.815), plus HF_KIDNEY +0.176.',
       meat_criteria: {
         monitor: 'Verify ≥2 eGFR values <45 (G3b) or <30 (G4) separated by ≥90 days + uACR',
         evaluate: 'Assess eGFR slope, hyperkalemia, anemia, and nephrotoxic med exposure',
@@ -419,8 +420,8 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
       current_code: 'Unlabeled / E66.9',
       target_code: 'E66.01 + Z68.4x',
       patient_count: morbidObesityEligible,
-      raf_delta_per_patient: 0.25,
-      est_annual_revenue_usd: Math.round(morbidObesityEligible * 0.25 * BENCHMARK_USD_PER_RAF),
+      raf_delta_per_patient: 0.186,
+      est_annual_revenue_usd: Math.round(morbidObesityEligible * 0.186 * BENCHMARK_USD_PER_RAF),
       quality_cobenefit: 'Triggers MASLD (FIB-4), OSA screening & cardiometabolic GLP-1/lifestyle care',
       clinical_rationale:
         'Flowsheet BMI ≥40.0 kg/m² without a paired E66.01 diagnosis represents the largest silent V28 recognition gap; requires both E66.01 and Z68.4x in the same encounter.',
@@ -485,8 +486,8 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
       current_code: 'Historical J44.9',
       target_code: 'J44.9 / J44.1',
       patient_count: copdPatients.length,
-      raf_delta_per_patient: 0.328,
-      est_annual_revenue_usd: Math.round(copdPatients.length * 0.328 * BENCHMARK_USD_PER_RAF),
+      raf_delta_per_patient: 0.319,
+      est_annual_revenue_usd: Math.round(copdPatients.length * 0.319 * BENCHMARK_USD_PER_RAF),
       quality_cobenefit: 'Verifies GOLD LAMA/LABA adherence, spirometry & RSV/pneumococcal vaccines',
       clinical_rationale:
         'Annual face-to-face MEAT documentation of COPD sustains HCC 280 (+0.328 RAF) while closing spirometry and post-exacerbation pharmacotherapy quality measures.',
@@ -507,8 +508,8 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
       current_code: 'I48.91',
       target_code: 'I48.0 / I48.19 / I48.20',
       patient_count: afibPatients.length,
-      raf_delta_per_patient: 0.278,
-      est_annual_revenue_usd: Math.round(afibPatients.length * 0.278 * BENCHMARK_USD_PER_RAF),
+      raf_delta_per_patient: 0.299,
+      est_annual_revenue_usd: Math.round(afibPatients.length * 0.299 * BENCHMARK_USD_PER_RAF),
       quality_cobenefit: 'Closes CHA2DS2-VASc ≥2 anticoagulation gap & CrCl-adjusted DOAC dosing',
       clinical_rationale:
         'Chronic AFib requires annual recapture even when rate-controlled on anticoagulation; specifying paroxysmal vs persistent/permanent strengthens RADV audit defense.',
@@ -529,11 +530,11 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
       current_code: 'F32.9 / F32.A',
       target_code: 'F32.1 / F33.1',
       patient_count: mddPatients.length,
-      raf_delta_per_patient: 0.309,
-      est_annual_revenue_usd: Math.round(mddPatients.length * 0.309 * BENCHMARK_USD_PER_RAF),
+      raf_delta_per_patient: 0.299,
+      est_annual_revenue_usd: Math.round(mddPatients.length * 0.299 * BENCHMARK_USD_PER_RAF),
       quality_cobenefit: 'Drives MIPS CMS159 Depression Remission & behavioral health integration',
       clinical_rationale:
-        'CMS-HCC V28 excluded unspecified depression (F32.9/F32.A). Only documented Moderate or Severe Major Depressive Disorder maps to HCC 155 (+0.309 RAF).',
+        'CMS-HCC V28 excluded unspecified depression (F32.9/F32.A). Only documented Moderate or Severe Major Depressive Disorder maps to HCC 155 (+0.299 RAF).',
       meat_criteria: {
         monitor: 'Record quantitative PHQ-9 score (10–14 moderate, 15–27 mod-severe/severe)',
         evaluate: 'Screen suicidal ideation, sleep/functional impact, and medication side effects',
@@ -589,7 +590,7 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
     {
       condition_group: 'CKD Stage 3a vs 3b / Unspecified',
       v24_hcc: 'HCC 138 (All Stage 3)',
-      v28_hcc: 'HCC 329 (Stage 3b only)',
+      v28_hcc: 'HCC 329 (3a: 0.127) · 328 (3b: 0.127) · 327 (4: 0.514)',
       impact_direction: 'SPLIT',
       panel_exposed: ckdGenericPatients.length,
       mitigation_action: 'Restage N18.9/N18.3 via serial eGFR (<45 = N18.32; <30 = N18.4)',
@@ -613,7 +614,7 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
     {
       condition_group: 'Morbid Obesity (BMI ≥40 Requirement)',
       v24_hcc: 'HCC 22 (0.250)',
-      v28_hcc: 'HCC 48 (0.250 · strict BMI ≥40)',
+      v28_hcc: 'HCC 48 (0.186 · strict BMI ≥40)',
       impact_direction: 'CONSTRICTED',
       panel_exposed: morbidObesityEligible,
       mitigation_action: 'Pair E66.01 with encounter-verified Z68.4x BMI code & weight management plan',
@@ -621,7 +622,7 @@ export async function vbcScenarios(): Promise<VbcScenariosReport> {
     {
       condition_group: 'Heart Failure & Arrhythmias',
       v24_hcc: 'HCC 85 (0.331) / HCC 96 (0.268)',
-      v28_hcc: 'HCC 226 (0.360) / HCC 238 (0.278)',
+      v28_hcc: 'HCC 226 (0.360) / HCC 238 (0.299)',
       impact_direction: 'ELEVATED',
       panel_exposed: hfPatients.length + afibPatients.length,
       mitigation_action: 'Prioritize Q1/Q2 annual recapture with echo LVEF% & anticoagulation status',
