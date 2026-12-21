@@ -1,25 +1,28 @@
 # EHR Bulk Replay And Dead-Letter Runbook
 
-Last updated: 2026-06-25
+Last updated: 2026-12-20
 
 ## Purpose
 
 This runbook covers operational recovery for EHR Bulk Data exports, completed-job
-imports, failed-file resume, and QDM replay. It is intentionally PHI-light:
+imports, failed-file resume, and job cancel. It is intentionally PHI-light:
 operators should use job ids, ingest-run ids, file hashes, resource types, row
 counts, and status timestamps instead of raw NDJSON payloads, raw output URLs,
 access tokens, patient names, or demographic identifiers.
 
 ## Current Surfaces
 
-- Admin UI: `/admin` -> `EHR Integrations` -> `Bulk Data`.
+- Admin UI: `/admin/platform/interop` -> tenant -> `Bulk Data & Schedules`
+  (job status, `$export` kickoff, guarded cancel for `accepted`/`in_progress`
+  jobs) and `Ingest Runs` (labelled per-run summary).
+- Import and failed-file resume have no admin button yet (deferred for beta);
+  use the import API below.
 - Bulk job API: `GET /api/ehr/admin/tenants/:id/bulk-jobs?limit=5`.
 - Manual Bulk import queue: `POST /api/ehr/admin/tenants/:id/bulk-imports`.
 - Manual active-job cancel: `POST /api/ehr/admin/tenants/:id/bulk-jobs/:bulkJobId/cancel`.
-- Manual QDM replay: `POST /api/ehr/admin/tenants/:id/ingest-runs/:runId/qdm-normalization`.
 - System Health: worker/queue status and EHR Bulk readiness.
 - Audit actions: `ehr_bulk_export_enqueue`, `ehr_bulk_import_enqueue`,
-  `ehr_bulk_cancel`, `ehr_bulk_worker_*`, and `ehr_qdm_normalization_replay`.
+  `ehr_bulk_cancel` (includes the operator's reason), and `ehr_bulk_worker_*`.
 
 ## First Checks
 
@@ -44,20 +47,18 @@ that warning is known and does not by itself mean the migration check failed.
 
 ## Admin Recovery Flow
 
-1. Open the EHR tenant in Admin -> EHR Integrations.
-2. Refresh `Bulk status`.
-3. Check the Bulk row:
-   - `Import` shows files completed, rows read, resources staged, and file errors.
-   - `QDM` shows `Not ready`, `Ready`, `Replayed`, or `Failed`.
-   - `Status` shows a recommended operator action.
-   - `Polls` shows how many vendor status polls have occurred.
-4. If the job is `completed` and files are not imported, click `Import`.
-5. If one or more import files failed, click `Resume`. Resume imports only failed
-   or incomplete files and skips already completed file hashes.
-6. If rows are staged and QDM status is `Ready` or `Failed`, click `QDM` to rerun
-   staged-resource normalization for the linked ingest run.
-7. If a job is still `accepted` or `in_progress` and vendor polling is overdue,
-   verify `medgnosis-worker` is active before canceling or starting a new export.
+1. Open the EHR tenant in `/admin/platform/interop` -> `Bulk Data & Schedules`.
+2. Check the job's status and creation time. Open `Ingest Runs` and click the
+   linked run for staged counts, warehouse (EDW) hydration counts, errors and the
+   recommended next action.
+3. If the job is `completed` and files are not imported, enqueue
+   `POST /bulk-imports` for the job id.
+4. If one or more import files failed, enqueue `/bulk-imports` with `resumeFailedOnly: true`.
+   Resume imports only failed or incomplete files and skips already completed
+   file hashes.
+5. If a job is still `accepted` or `in_progress` and vendor polling is overdue,
+   verify `medgnosis-worker` is active before using `Cancel export` or starting
+   a new export.
 
 ## Dead-Letter Triage
 
@@ -67,7 +68,6 @@ Treat these as dead-letter candidates:
 - Active Bulk jobs past `next_poll_at`.
 - Import files with `status = failed`.
 - Ingest runs with Bulk import metadata and nonzero `error_count`.
-- QDM replay status `failed`.
 
 Use read-only SQL for operator triage:
 
@@ -108,10 +108,9 @@ and timestamps.
 
 | State | Action |
 | --- | --- |
-| Completed export, zero import files | Click `Import` or enqueue `/bulk-imports` for the job id. |
-| Completed export, failed import files | Click `Resume`; do not restart the full import first. |
-| Staged rows, QDM `Ready` | Click `QDM` to replay normalization for the linked ingest run. |
-| QDM `Failed` | Review audit/error summary, patch mapper if needed, then click `QDM` again. |
+| Completed export, zero import files | Enqueue `/bulk-imports` for the job id. |
+| Completed export, failed import files | Enqueue `/bulk-imports` with `resumeFailedOnly: true`; do not restart the full import first. |
+| Staged rows, EDW hydration failures | Review the ingest run summary and audit/error detail, patch the mapper if needed, then resume. |
 | Active job overdue | Verify worker health and vendor status; cancel only when vendor polling is unrecoverable. |
 | Job failed before manifest | Start a fresh export after resolving vendor/auth/scope error. |
 
@@ -133,6 +132,5 @@ A Bulk replay incident is closed when all of these are true:
 - The public health endpoint is healthy.
 - Production migration dry-run has no pending migrations.
 - The affected Bulk job has no active or failed import files that require action.
-- The linked ingest run has expected staged/updated counts.
-- QDM replay is either `Replayed` or explicitly not required for that job.
+- The linked ingest run has expected staged/updated and EDW hydration counts.
 - The incident note uses only PHI-light identifiers and redacted file references.

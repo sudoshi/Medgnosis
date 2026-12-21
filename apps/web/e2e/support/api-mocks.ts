@@ -859,25 +859,6 @@ export async function mockAdminApis(page: Page): Promise<void> {
     await fulfillJson(route, successBody(releaseSmokeCommandSummary()));
   });
 
-  await page.route('**/api/v1/admin/stats', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: true,
-        data: {
-          total_providers: 12,
-          active_patients: 2475,
-          open_care_gaps: 31,
-          star_bundle_rows: 2475,
-          star_composite_rows: 2475,
-          last_etl_status: 'success',
-          last_etl_at: '2026-06-18T12:00:00.000Z',
-        },
-      }),
-    });
-  });
-
   await page.route('**/api/v1/admin/audit-log**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -1262,15 +1243,6 @@ function releaseSmokeHealth(): SystemHealth {
         active: 0,
         failure_rate_24h: 0,
       },
-      cql_engine: {
-        status: 'disabled',
-        runtime_configured: false,
-        available: false,
-      },
-      qdm_bridge: {
-        status: 'disabled',
-        blocking_issues: 0,
-      },
     },
     ehr_tenants: {
       status: 'ok',
@@ -1372,15 +1344,6 @@ function releaseSmokeHealth(): SystemHealth {
     standards: {
       status: 'ok',
       checks: [
-        {
-          key: 'cql',
-          label: 'CQL Engine',
-          status: 'ok',
-          runtime_configured: true,
-          detail: 'CQL smoke assets and runtime are configured',
-          commands: ['bash scripts/cql-engine-smoke.sh'],
-          artifacts: { present: 4, total: 4, missing: [] },
-        },
         {
           key: 'fhir',
           label: 'FHIR US Core / QI-Core',
@@ -1614,92 +1577,6 @@ function releaseSmokeReadinessEvidence() {
   };
 }
 
-function releaseSmokeMeasureConfigs() {
-  return [
-    {
-      measureCode: 'CMS122v12',
-      promotionMode: 'cql_shadow',
-      authoritativeSource: 'sql_bundle',
-      tolerance: 0,
-      evaluatorSource: 'qdm-cql',
-      requireReconciliationAgreement: true,
-      metadata: {
-        latestShadowMaterialization: {
-          sqlCounts: { denominator: 256, numerator: 58, exclusion: 0 },
-          cqlCounts: { denominator: 155, numerator: 0, exclusion: 0 },
-          deltas: { denominator: 101, numerator: 58, exclusion: 0 },
-          evaluationScope: 'full_population',
-          measureReportId: 881,
-          reconciliationRunId: 441,
-          reconciliationStatus: 'drift',
-          source: 'qdm-cql',
-        },
-      },
-      latestReconciliationRun: {
-        id: 441,
-        status: 'drift',
-        agree: false,
-        promotionEligible: false,
-        evaluationScope: 'full_population',
-        deltas: { denominator: 101, numerator: 58, exclusion: 0 },
-        computedAt: releaseSmokeNow,
-      },
-    },
-    {
-      measureCode: 'CMS165v12',
-      promotionMode: 'sql_only',
-      authoritativeSource: 'sql_bundle',
-      tolerance: 0,
-      evaluatorSource: null,
-      requireReconciliationAgreement: true,
-      metadata: {},
-      latestReconciliationRun: null,
-    },
-  ];
-}
-
-function releaseSmokeWorklist(measureCode = 'CMS122v12') {
-  return {
-    measureCode,
-    dossierId: 122,
-    sourceMeasureCode: null,
-    reconciliationRunId: null,
-    measureReportId: null,
-    period: { start: '2026-01-01', end: '2026-12-31' },
-    semanticRelationship: 'cql_shadow_review',
-    generatedAt: releaseSmokeNow,
-    filters: {
-      denominatorDrift: 'residual_cql_or_qicore_semantic_gap',
-      numeratorDrift: null,
-      exclusionDrift: null,
-      patientId: null,
-    },
-    pagination: {
-      limit: 25,
-      offset: 0,
-      total: 0,
-      returned: 0,
-      hasMore: false,
-    },
-    classificationCounts: {},
-    rows: [],
-  };
-}
-
-function releaseSmokeDossier(measureCode = 'CMS122v12') {
-  return {
-    measureCode,
-    binding: null,
-    components: {
-      fhirLibraryUrl: null,
-      fhirMeasureUrl: null,
-      elm: null,
-      testDeckCoverage: null,
-      measureReport: null,
-    },
-  };
-}
-
 export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: string[] = []): Promise<void> {
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
@@ -1880,18 +1757,6 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
 
     if (method === 'GET' && apiPath === '/admin/command-summary') {
       return fulfillJson(route, successBody(releaseSmokeCommandSummary()));
-    }
-
-    if (apiPath === '/admin/stats') {
-      return fulfillJson(route, successBody({
-        total_providers: 12,
-        active_patients: 2475,
-        open_care_gaps: 31,
-        star_bundle_rows: 2475,
-        star_composite_rows: 2475,
-        last_etl_status: 'success',
-        last_etl_at: releaseSmokeNow,
-      }));
     }
 
     if (apiPath === '/admin/audit-log') {
@@ -2093,69 +1958,6 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
         measureCode: 'CMS122v12',
         isActive: body?.active ?? true,
       }));
-    }
-
-    if (method === 'GET' && apiPath === '/admin/measure-promotion-configs') {
-      return fulfillJson(route, successBody({ configs: releaseSmokeMeasureConfigs() }));
-    }
-
-    const worklistMatch = apiPath.match(/^\/admin\/measure-promotion-configs\/([^/]+)\/semantic-drift-worklist$/);
-    if (method === 'GET' && worklistMatch) {
-      return fulfillJson(route, successBody({ worklist: releaseSmokeWorklist(decodeURIComponent(worklistMatch[1])) }));
-    }
-
-    const configPatchMatch = apiPath.match(/^\/admin\/measure-promotion-configs\/([^/]+)$/);
-    if (method === 'PATCH' && configPatchMatch) {
-      const measureCode = decodeURIComponent(configPatchMatch[1]);
-      const config = releaseSmokeMeasureConfigs().find((item) => item.measureCode === measureCode) ?? {
-        measureCode,
-        promotionMode: 'sql_only',
-        authoritativeSource: 'sql_bundle',
-        tolerance: 0,
-        evaluatorSource: null,
-        requireReconciliationAgreement: true,
-        metadata: {},
-        latestReconciliationRun: null,
-      };
-      return fulfillJson(route, successBody({ config: { ...config, promotionMode: 'cql_shadow' } }));
-    }
-
-    const dossierGenerateMatch = apiPath.match(/^\/admin\/measure-promotion-configs\/([^/]+)\/semantic-drift-dossier$/);
-    if (method === 'POST' && dossierGenerateMatch) {
-      const measureCode = decodeURIComponent(dossierGenerateMatch[1]);
-      return fulfillJson(route, successBody({
-        dossier: {
-          dossierId: 223,
-          measureCode,
-          persisted: true,
-          patientRowsReturned: 25,
-          patientsPersisted: 25,
-        },
-      }));
-    }
-
-    const promotionMatch = apiPath.match(/^\/admin\/measure-promotion-configs\/([^/]+)\/promote-cql-authoritative$/);
-    if (method === 'POST' && promotionMatch) {
-      const body = request.postDataJSON() as { dryRun?: boolean } | null;
-      return fulfillJson(route, successBody({
-        promotion: {
-          measureCode: decodeURIComponent(promotionMatch[1]),
-          dryRun: body?.dryRun !== false,
-          rowsPromoted: body?.dryRun === false ? 155 : 0,
-        },
-      }));
-    }
-
-    if (method === 'GET' && apiPath === '/admin/qdm-bridge/status') {
-      return fulfillJson(route, successBody({ status: null }));
-    }
-
-    if (method === 'GET' && apiPath === '/admin/qdm-bridge/issues') {
-      return fulfillJson(route, successBody({ issues: [] }));
-    }
-
-    if (method === 'GET' && apiPath === '/admin/qdm-bridge/runs') {
-      return fulfillJson(route, successBody({ runs: [] }));
     }
 
     if (method === 'GET' && apiPath === '/admin/terminologies/summary') {
@@ -2420,10 +2222,6 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       }));
     }
 
-    if (method === 'GET' && apiPath === '/admin/fhir-endpoints') {
-      return fulfillJson(route, successBody({ endpoints: [] }));
-    }
-
     if (method === 'GET' && apiPath === '/data-quality/feeds') {
       return fulfillJson(route, successBody([
         { feed_name: 'Synthea Clinical EDW', source: 'phm_edw', accurate: true, timely: true, complete: true, understood: true, trusted: true, latency: '12m', last_refreshed: releaseSmokeNow },
@@ -2435,11 +2233,6 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       return fulfillJson(route, successBody([
         { finding_id: 1, detector: 'null_loinc_units', entity_table: 'phm_edw.observation', field: 'units', observed: '42 rows missing UCUM', severity: 'warning', status: 'open', created_date: releaseSmokeNow },
       ]));
-    }
-
-    const dossierMatch = apiPath.match(/^\/measures\/([^/]+)\/dossier$/);
-    if (method === 'GET' && dossierMatch) {
-      return fulfillJson(route, successBody(releaseSmokeDossier(decodeURIComponent(dossierMatch[1]))));
     }
 
     const label = `${method} ${apiPath}${url.search}`;
@@ -2957,18 +2750,6 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
 
     if (apiPath === '/admin/system-health') {
       return fulfillJson(route, successBody(releaseSmokeHealth()));
-    }
-
-    if (apiPath === '/admin/stats') {
-      return fulfillJson(route, successBody({
-        total_providers: 12,
-        active_patients: 2475,
-        open_care_gaps: 31,
-        star_bundle_rows: 2475,
-        star_composite_rows: 2475,
-        last_etl_status: 'success',
-        last_etl_at: '2026-06-18T12:00:00.000Z',
-      }));
     }
 
     if (apiPath === '/admin/audit-log') {

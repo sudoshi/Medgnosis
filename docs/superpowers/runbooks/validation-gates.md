@@ -69,7 +69,7 @@ npm run release:migrations
 ## Standards Validation
 
 The admin System Health tab includes a Standards Readiness section that reports
-whether the CQL smoke assets, FHIR validation assets, and DEQM validation assets
+whether the FHIR validation assets and DEQM validation assets
 are present/configured. Use the commands below for the actual release gate;
 System Health intentionally does not run these expensive validators on every
 poll.
@@ -220,10 +220,10 @@ Current scope:
 - API SMART launch regression coverage includes missing-crosswalk Patient
   read/stage/import/crosswalk behavior and bounded launch-context resource
   staging with non-fatal per-resource errors, first-pass EDW hydration,
-  automatic QDM replay, and Patient/EDW crosswalk preservation during replay.
+  and Patient/EDW crosswalk preservation during replay.
 - API EHR refresh regression coverage includes backend-services patient-context
-  refresh token acquisition, bounded FHIR search/staging, EDW hydration, QDM
-  replay, next-link continuation, failed-run bookkeeping, and admin/manual
+  refresh token acquisition, bounded FHIR search/staging, EDW hydration,
+  next-link continuation, failed-run bookkeeping, and admin/manual
   refresh enqueue validation.
 - EDW hydration regression coverage includes Encounter, Condition, Observation,
   MedicationRequest, Procedure, AllergyIntolerance, and Immunization crosswalk
@@ -249,7 +249,7 @@ Before a release or handoff, record:
 - [ ] `npm run release:migrations -- --env-file <target-env>`
 - [ ] `./scripts/fhir-validate.sh`
 - [ ] `./scripts/deqm-validate.sh`
-- [ ] Admin System Health shows Standards Readiness for CQL/FHIR/DEQM assets.
+- [ ] Admin System Health shows Standards Readiness for FHIR/DEQM assets.
 - [ ] Admin System Health shows Redis pub/sub, Solr core, and scheduler queue timing details.
 - [ ] Admin System Health shows aggregate EHR/FHIR tenant readiness with disabled/degraded/blocked/healthy semantics and 24-hour FHIR/backend-token failure counts from stored evidence.
 - [ ] `npm run test:e2e --workspace=apps/web`
@@ -269,6 +269,6 @@ Before a release or handoff, record:
 - Expand Playwright beyond current login, MFA, invite, settings,
   protected-route smoke, role-boundary, provider, analyst, admin, and
   super-admin workflows.
-- Add release smoke checks that assert the existing worker, queue, CQL/FHIR/DEQM,
+- Add release smoke checks that assert the existing worker, queue, FHIR/DEQM,
   EHR/FHIR tenant readiness, EHR sync alerting, and Bulk Data health sections are
   visible after deployment.

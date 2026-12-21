@@ -5,7 +5,7 @@
 // =============================================================================
 
 import { KanbanSquare } from 'lucide-react';
-import { RoadmapTab } from '../RoadmapTab.js';
+import { RoadmapLedger } from './RoadmapLedger.js';
 
 export function ReleaseInfoPage() {
   return (
@@ -22,7 +22,7 @@ export function ReleaseInfoPage() {
         </div>
       </div>
 
-      <RoadmapTab />
+      <RoadmapLedger />
     </div>
   );
 }

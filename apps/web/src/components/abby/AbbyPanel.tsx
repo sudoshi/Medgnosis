@@ -69,8 +69,7 @@ import { useThemeStore } from '../../stores/theme.js';
 import { useToast, useUiStore } from '../../stores/ui.js';
 import { useAbbyStore, type AbbyMessageItem } from '../../stores/abby.js';
 import { AbbyMarkdown } from './AbbyMarkdown.js';
-import type { AdminTab } from '../../pages/admin/helpers.js';
-import { matchAdminNavItem, resolveAdminRouteFromLegacy } from '../../pages/admin/navRegistry.js';
+import { findAdminNavItem, matchAdminNavItem } from '../../pages/admin/navRegistry.js';
 
 interface SlashCommandItem {
   cmd: string;
@@ -363,13 +362,14 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
               cockpit.setPatientSection(a.target as PatientSectionId);
             }
             break;
-          case 'open_admin_tab':
-            if (admin && a.target) {
-              abby.setActiveAdminTab(a.target as AdminTab);
-              const nextPath = resolveAdminRouteFromLegacy(a.target);
-              if (location.pathname !== nextPath) navigate(nextPath);
+          case 'open_admin_tab': {
+            const adminItem = admin ? findAdminNavItem(a.target) : undefined;
+            if (adminItem) {
+              abby.setActiveAdminTab(adminItem.id);
+              if (location.pathname !== adminItem.path) navigate(adminItem.path);
             }
             break;
+          }
           case 'stage_patient_condition':
             if (routePatientId && a.target) {
               cockpit.togglePatientCondition(routePatientId, a.target);

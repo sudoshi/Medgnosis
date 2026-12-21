@@ -177,7 +177,7 @@ systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy medgnos
 A `masked`/`inactive` worker is intentional and not a release failure. Then in
 the admin UI confirm:
 
-- [ ] System Health -> Standards Readiness shows CQL/FHIR/DEQM asset status.
+- [ ] System Health -> Standards Readiness shows FHIR/DEQM asset status.
 - [ ] System Health shows Redis pub/sub, Solr core, and scheduler queue timing.
 - [ ] System Health shows aggregate EHR/FHIR tenant readiness with
   disabled/degraded/blocked/healthy semantics and 24-hour FHIR/backend-token

@@ -952,6 +952,7 @@ async function sendTenantBulkJobCancel(
     });
   }
 
+  const reason = optionalString((request.body as { reason?: unknown } | undefined)?.reason)?.slice(0, 500);
   const bulkCancel = await cancelBulkExportJobWithBackendServices({
     ehrTenantId: tenant.id,
     bulkJobId,
@@ -962,6 +963,7 @@ async function sendTenantBulkJobCancel(
     orgId: tenant.orgId,
     status: bulkCancel.job.status,
     tokenMetadataPersisted: Boolean(bulkCancel.tokenMetadataId),
+    ...(reason ? { reason } : {}),
   });
 
   return reply.send({

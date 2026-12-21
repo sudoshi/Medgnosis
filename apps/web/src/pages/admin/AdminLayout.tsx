@@ -10,7 +10,6 @@ import { useAuthStore } from '../../stores/auth.js';
 import { useAbbyStore } from '../../stores/abby.js';
 import { matchAdminNavItem } from './navRegistry.js';
 import { AdminSafetyHeader } from './components/AdminSafetyHeader.js';
-import type { AdminTab } from './helpers.js';
 
 export function AdminLayout() {
   const navigate = useNavigate();
@@ -30,9 +29,8 @@ export function AdminLayout() {
   // Keep Abby 2.0 screen context synced with the canonical admin route
   useEffect(() => {
     if (!isAdmin()) return;
-    const legacyId = activeItem.legacyTabIds?.[0] ?? activeItem.id;
-    setActiveAdminTab(legacyId as AdminTab);
-  }, [activeItem.id, activeItem.legacyTabIds, isAdmin, setActiveAdminTab]);
+    setActiveAdminTab(activeItem.id);
+  }, [activeItem.id, isAdmin, setActiveAdminTab]);
 
   if (!isAdmin()) return null;
 

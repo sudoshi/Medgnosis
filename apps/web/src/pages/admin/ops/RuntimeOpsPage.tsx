@@ -1,7 +1,6 @@
 // =============================================================================
 // Admin Pillar III — Runtime Services, Sidecars & BullMQ Worker Observability
-// Decomposes SystemHealthTab's runtime layer, promotes HAPI CQL Engine to a
-// first-class card, groups workers by domain, and wires live Queue Job
+// Infrastructure and sidecar probes, workers grouped by domain, live queue job
 // inspection, single-job Retry, and Tier-1 guarded Pause/Resume controls.
 // =============================================================================
 
@@ -99,7 +98,6 @@ export function RuntimeOpsPage() {
   });
 
   const h = healthQ.data?.data;
-  const cqlEngine = (h as (SystemHealth & { cql_engine?: { status: string; reachable: boolean; version: string | null; loaded?: { artifacts: number; patients: number } } }) | undefined)?.cql_engine;
   const queues = h?.workers.queues ?? [];
 
   const visibleQueues =
@@ -115,7 +113,7 @@ export function RuntimeOpsPage() {
           <div className="min-w-0">
             <h2 className="text-xs font-bold text-bright truncate">Runtime Services, Sidecars &amp; BullMQ Workers</h2>
             <p className="text-[10.5px] text-dim truncate">
-              Infrastructure probes, CQL &amp; Aetheris GPU sidecars, scheduler SLA &amp; interactive BullMQ queue triage
+              Infrastructure probes, Aetheris GPU sidecar, scheduler SLA &amp; interactive BullMQ queue triage
               {h ? ` · Probe ${h.duration_ms}ms` : ''}
             </p>
           </div>
@@ -159,16 +157,6 @@ export function RuntimeOpsPage() {
               detail: h.solr.enabled
                 ? h.solr.cores.map((c) => `${c.name}:${c.healthy ? 'ok' : 'down'}`).join(' · ')
                 : 'Disabled (PG fallback)',
-            },
-            {
-              icon: Cpu,
-              name: 'HAPI CQL Engine',
-              status: cqlEngine?.status ?? h.observability.cql_engine.status,
-              detail: cqlEngine?.reachable
-                ? `${cqlEngine.version ?? 'HAPI'} · ${cqlEngine.loaded?.artifacts ?? 0} artifacts`
-                : h.observability.cql_engine.runtime_configured
-                  ? 'Configured / unreachable'
-                  : 'Optional sidecar disabled',
             },
             {
               icon: Cpu,

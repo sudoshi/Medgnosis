@@ -1953,6 +1953,7 @@ describe('EHR admin routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/ehr/admin/tenants/42/bulk-jobs/00000000-0000-4000-8000-000000000067/cancel',
+      payload: { reason: '  Wrong export level requested  ' },
     });
 
     expect(res.statusCode).toBe(200);
@@ -1981,6 +1982,7 @@ describe('EHR admin routes', () => {
         tenantId: 42,
         status: 'canceled',
         tokenMetadataPersisted: true,
+        reason: 'Wrong export level requested',
       }),
     );
     const auditDetails = JSON.stringify(mockAuditLog.mock.calls[0]?.[3]);

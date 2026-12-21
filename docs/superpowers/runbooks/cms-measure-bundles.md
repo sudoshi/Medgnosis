@@ -139,9 +139,7 @@ credentials on the command line or in the repository.
 
 ## Relationship To Measure Governance
 
-These cached official bundles are the upstream input to real measure execution
-and to semantic-drift comparison against the local SQL baseline. They do **not**
-by themselves promote any measure. CMS122 and any other measure remain on their
-governed authority model until the criteria in `qdm-bridge-operations.md` are
-met. Fetching or refreshing a bundle is non-authoritative and never changes a
-promotion status on its own.
+These cached official bundles are reference specifications: value sets, measure
+versions and test decks used to check the SQL measure logic. SQL is the only
+measure evaluator, so fetching or refreshing a bundle never changes how any
+measure is calculated.

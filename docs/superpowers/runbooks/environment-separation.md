@@ -51,7 +51,7 @@ Safe-by-tier rule:
   Prefer the parsed `--env-file` helper over `set -a; . ./.env.production`. The
   parsed helper does not shell-execute unquoted values (such as OIDC group names)
   and avoids the known lines 84-85 sourcing warnings. When a script must source
-  the file (for example the Solr reindex and CQL smoke scripts), the lines 84-85
+  the file (for example the Solr reindex script), the lines 84-85
   warnings are expected and benign as long as the required variables load.
 
 Staging should have its own `.env.staging`-style file managed the same way as
@@ -65,7 +65,7 @@ From the README Production Checklist, enforced in production env files:
 - Replace all demo credentials and localhost-only URLs.
 - Set a high-entropy `JWT_SECRET`.
 - Confirm `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGIN`, `WEB_APP_URL`,
-  `FHIR_BASE_URL`, and `CQL_ENGINE_URL` point at production services.
+  and `FHIR_BASE_URL` point at production services.
 - `PUBLIC_REGISTRATION_ENABLED=false` unless the inactive-user activation
   workflow is intentionally enabled; production exposure additionally requires
   `PUBLIC_REGISTRATION_ALLOW_PRODUCTION=true`.

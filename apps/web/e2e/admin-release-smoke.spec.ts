@@ -83,7 +83,8 @@ test.describe('Admin release smoke', () => {
     await nav.getByRole('link', { name: /Runtime/ }).click();
     await expect(page).toHaveURL(/\/admin\/ops\/runtime$/);
     await expect(page.getByRole('heading', { name: /Runtime Services, Sidecars & BullMQ Workers/ })).toBeVisible();
-    await expect(page.getByText('HAPI CQL Engine')).toBeVisible();
+    await expect(page.getByText('Aetheris GPU Sidecar', { exact: true })).toBeVisible();
+    await expect(page.getByText('HAPI CQL Engine')).toHaveCount(0);
 
     // 7. Pillar III: Alerting & Webhook Dispatch (Tier-1 Guard)
     await nav.getByRole('link', { name: /Alerts/ }).click();
@@ -255,6 +256,185 @@ test.describe('Admin release smoke', () => {
     await page.getByRole('button', { name: 'Save Tenant' }).click();
     await expect.poll(() => upserts.length).toBe(2);
     expect(upserts[1]).toHaveProperty('tenant.id');
+    expect(unhandledApiRequests).toEqual([]);
+  });
+
+  test('Bulk Data cancel is guarded and posts the operator reason', async ({ page }) => {
+    const unhandledApiRequests: string[] = [];
+    const cancels: Array<{ path: string; body: unknown }> = [];
+    const activeJobId = '00000000-0000-4000-8000-000000000067';
+
+    await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
+    await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
+    await page.route(/\/api\/v1\/ehr\/admin\/tenants\/\d+\/bulk-jobs(\?.*)?$/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            bulkJobs: [
+              { id: activeJobId, exportLevel: 'system', status: 'in_progress', createdAt: '2026-12-20T12:00:00.000Z' },
+              { id: '00000000-0000-4000-8000-000000000068', exportLevel: 'group', status: 'completed', createdAt: '2026-12-19T12:00:00.000Z' },
+            ],
+          },
+        }),
+      });
+    });
+    await page.route(/\/api\/v1\/ehr\/admin\/tenants\/\d+\/bulk-jobs\/[^/]+\/cancel$/, async (route) => {
+      cancels.push({
+        path: new URL(route.request().url()).pathname.replace(/^\/api\/v1/, ''),
+        body: route.request().postDataJSON() as unknown,
+      });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) });
+    });
+
+    await page.goto('/admin/platform/interop');
+    await page.getByRole('button', { name: 'Bulk Data & Schedules' }).click();
+    // Only the job the EHR is still running offers cancel.
+    await expect(page.getByRole('button', { name: 'Cancel export' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Cancel export' }).click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: 'Cancel export' })).toBeDisabled();
+    await dialog.locator('#guard-reason-input').fill('Wrong export level requested');
+    await dialog.getByRole('button', { name: 'Cancel export' }).click();
+
+    await expect.poll(() => cancels.length).toBe(1);
+    expect(cancels[0]).toEqual({
+      path: expect.stringMatching(new RegExp(`^/ehr/admin/tenants/\\d+/bulk-jobs/${activeJobId}/cancel$`)),
+      body: { reason: 'Wrong export level requested' },
+    });
+    expect(unhandledApiRequests).toEqual([]);
+  });
+
+  test('Fill recommended settings applies the vendor onboarding profile', async ({ page }) => {
+    const unhandledApiRequests: string[] = [];
+    const profileQueries: URLSearchParams[] = [];
+    const upserts: unknown[] = [];
+    const smartConfigUrl = 'https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4/.well-known/smart-configuration';
+
+    await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
+    await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
+    await page.route(/\/api\/v1\/ehr\/admin\/onboarding-profile\?/, async (route) => {
+      profileQueries.push(new URL(route.request().url()).searchParams);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            profile: {
+              tenant: { smartConfigUrl },
+              clientRegistrations: {
+                smartLaunch: {
+                  authMethod: 'public_pkce',
+                  launchUrl: 'https://medgnosis.example.test/api/v1/ehr/launch/{tenant_id}',
+                  redirectUris: ['https://medgnosis.example.test/api/v1/ehr/launch/callback'],
+                  scopesRequested: 'launch openid fhirUser patient/*.rs',
+                },
+                backendServices: {
+                  authMethod: 'private_key_jwt',
+                  jwksUrl: 'https://medgnosis.example.test/.well-known/jwks.json',
+                  privateKeyRef: 'env:EHR_BACKEND_PRIVATE_JWK_JSON?kid=backend-key-1&alg=RS384',
+                  scopesRequested: 'system/*.rs',
+                },
+              },
+            },
+          },
+        }),
+      });
+    });
+    await page.route(/\/api\/v1\/ehr\/admin\/tenants$/, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      upserts.push(route.request().postDataJSON() as unknown);
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) });
+    });
+
+    await page.goto('/admin/platform/interop');
+    await page.getByRole('button', { name: 'Register' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: 'Fill recommended settings' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Epic Sandbox', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Fill recommended settings' }).click();
+
+    await expect.poll(() => profileQueries.length).toBe(1);
+    expect(profileQueries[0]?.get('vendor')).toBe('epic');
+    expect(profileQueries[0]?.get('fhirBaseUrl')).toBe('https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4');
+
+    await page.getByRole('button', { name: 'Save Tenant' }).click();
+    await expect.poll(() => upserts.length).toBe(1);
+    expect(upserts[0]).toMatchObject({ tenant: { vendor: 'epic', smartConfigUrl } });
+    expect(unhandledApiRequests).toEqual([]);
+  });
+
+  test('Ingest run inspector shows a labelled summary, never raw JSON', async ({ page }) => {
+    const unhandledApiRequests: string[] = [];
+
+    await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
+    await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
+    await page.route(/\/api\/v1\/ehr\/admin\/tenants\/\d+\/ingest-runs(\?.*)?$/, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            ingestRuns: [
+              {
+                id: '00000000-0000-4000-8000-000000000063',
+                orgId: 7,
+                ehrTenantId: 1,
+                resourceType: 'Observation',
+                mode: 'manual',
+                status: 'succeeded',
+                requestedSince: null,
+                startedAt: '2026-12-20T12:00:00.000Z',
+                finishedAt: '2026-12-20T12:05:00.000Z',
+                resourcesReceived: 12,
+                resourcesStaged: 12,
+                resourcesUpdated: 10,
+                errorCount: 0,
+                errorMessage: null,
+                errors: [],
+                metadata: { patientRef: 'Patient/e2e-secret' },
+                operationalSummary: {
+                  source: 'smart-patient-context-refresh',
+                  recommendedAction: 'No operator action is currently required.',
+                  durationMs: 300000,
+                  hasErrors: false,
+                  completionRatio: 1,
+                  updateRatio: 0.8333,
+                  bulkJobId: null,
+                  bulkOutputCount: null,
+                  contextResourceTypesAttempted: ['Observation'],
+                  contextResourceTypesSkipped: 0,
+                  contextResourcesReceived: 12,
+                  contextResourcesStaged: 12,
+                  contextErrors: 0,
+                  continuationPagesRemaining: 0,
+                  edwResourcesHydrated: 12,
+                  edwResourcesFailed: 0,
+                },
+                createdAt: '2026-12-20T12:00:00.000Z',
+                updatedAt: '2026-12-20T12:05:00.000Z',
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    await page.goto('/admin/platform/interop');
+    await page.getByRole('button', { name: 'Ingest Runs' }).click();
+    await page.getByRole('cell', { name: '#00000000' }).click();
+
+    const summary = page.getByTestId('ingest-run-summary');
+    await expect(summary).toBeVisible();
+    await expect(summary.getByText('No operator action is currently required.')).toBeVisible();
+    await expect(summary.getByText('Written to warehouse')).toBeVisible();
+    await expect(summary).not.toContainText('Patient/e2e-secret');
+    await expect(page.locator('pre')).toHaveCount(0);
     expect(unhandledApiRequests).toEqual([]);
   });
 });

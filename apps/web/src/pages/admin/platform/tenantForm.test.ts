@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { EhrTenantDetail } from '../types.js';
-import { buildTenantUpsertPayload, emptyTenantForm, tenantFormFromDetail } from './tenantForm.js';
+import {
+  applyOnboardingProfile,
+  buildTenantUpsertPayload,
+  emptyTenantForm,
+  onboardingProfileQuery,
+  tenantFormFromDetail,
+  type EhrOnboardingProfileFill,
+} from './tenantForm.js';
 
 const detail = {
   tenant: {
@@ -111,5 +118,80 @@ describe('buildTenantUpsertPayload', () => {
       scopesRequested: 'launch openid fhirUser patient/*.rs',
       redirectUris: ['https://a.example/cb', 'https://b.example/cb'],
     });
+  });
+});
+
+const PROFILE: EhrOnboardingProfileFill = {
+  tenant: { smartConfigUrl: 'https://fhir.example.test/R4/.well-known/smart-configuration' },
+  clientRegistrations: {
+    smartLaunch: {
+      authMethod: 'public_pkce',
+      launchUrl: 'https://medgnosis.example.test/api/v1/ehr/launch/42',
+      redirectUris: ['https://medgnosis.example.test/api/v1/ehr/launch/callback'],
+      scopesRequested: 'launch openid fhirUser patient/*.rs',
+    },
+    backendServices: {
+      authMethod: 'private_key_jwt',
+      jwksUrl: 'https://medgnosis.example.test/.well-known/jwks.json',
+      privateKeyRef: 'env:EHR_BACKEND_PRIVATE_JWK_JSON?kid=backend-key-1&alg=RS384',
+      scopesRequested: 'system/*.rs',
+    },
+  },
+};
+
+describe('onboardingProfileQuery', () => {
+  it('needs a FHIR base URL before the profile can be requested', () => {
+    expect(onboardingProfileQuery(emptyTenantForm())).toBeNull();
+  });
+
+  it('sends vendor, environment, FHIR base, public base and tenant id', () => {
+    const form = {
+      ...emptyTenantForm('https://medgnosis.example.test'),
+      id: 42,
+      vendor: 'oracle_cerner' as const,
+      fhirBaseUrl: ' https://fhir.example.test/R4 ',
+    };
+    const params = new URLSearchParams(onboardingProfileQuery(form) ?? '');
+    expect(Object.fromEntries(params)).toEqual({
+      vendor: 'oracle_cerner',
+      environment: 'sandbox',
+      fhirBaseUrl: 'https://fhir.example.test/R4',
+      apiBaseUrl: 'https://medgnosis.example.test',
+      tenantId: '42',
+    });
+  });
+});
+
+describe('applyOnboardingProfile', () => {
+  it('fills recommended endpoints, scopes and auth methods', () => {
+    const form = applyOnboardingProfile(emptyTenantForm(), PROFILE);
+    expect(form.smartConfigUrl).toBe(PROFILE.tenant.smartConfigUrl);
+    expect(form.smart).toMatchObject({
+      authMethod: 'public_pkce',
+      scopes: 'launch openid fhirUser patient/*.rs',
+      redirectUris: 'https://medgnosis.example.test/api/v1/ehr/launch/callback',
+      launchUrl: 'https://medgnosis.example.test/api/v1/ehr/launch/42',
+    });
+    expect(form.backend).toMatchObject({
+      authMethod: 'private_key_jwt',
+      scopes: 'system/*.rs',
+      jwksUrl: 'https://medgnosis.example.test/.well-known/jwks.json',
+      privateKeyRef: PROFILE.clientRegistrations.backendServices.privateKeyRef,
+    });
+  });
+
+  it('never overwrites operator-owned client ids or an existing key reference', () => {
+    const base = emptyTenantForm();
+    const typed = applyOnboardingProfile(
+      { ...base, smart: { ...base.smart, clientId: 'smart-app' }, backend: { ...base.backend, clientId: 'bulk-app', privateKeyRef: 'vault:custom' } },
+      PROFILE,
+    );
+    expect(typed.smart.clientId).toBe('smart-app');
+    expect(typed.backend.clientId).toBe('bulk-app');
+    expect(typed.backend.privateKeyRef).toBe('vault:custom');
+
+    const stored = applyOnboardingProfile({ ...base, backend: { ...base.backend, hasPrivateKeyRef: true } }, PROFILE);
+    // Blank on edit means "keep the stored reference", so the profile must not fill it.
+    expect(stored.backend.privateKeyRef).toBe('');
   });
 });

@@ -217,21 +217,33 @@ Users, OIDC, audit, system health (now split across Runtime, Alerting and Confor
 review and ETL run all carried over.
 
 **Owner decisions 2026-12-20**
-1. **Eliminate drift.** It is a regulator concern, not a clinician one; the scope question is open (B1).
+1. **Eliminate drift.** It is a regulator concern, not a clinician one. Follow-up confirmed: SQL becomes the only evaluator; CQL promotion, nightly CQL/QDM work and the QDM bridge are retired (B1).
 2. Restore full tenant/client registration.
 3. Beta scope for Bulk Data is left to engineering.
 4. Retire legacy FHIR endpoints.
 5. Retire the mat-view refresh.
-6. Never-wired APIs: explanation requested (B6).
+6. Never-wired APIs: onboarding-profile is wired as a fill button, patient-context-refresh is kept without UI, the rest are retired (B6).
 7. Delete legacy code, and adopt replace-then-remove as a core practice (`CLAUDE.md` rule 5).
 
-- [ ] **B1 Eliminate semantic drift.** Remove the drift dossier, worklist, review/assignee/comments
-  routes and services (`measureSemanticDriftDossier.ts`, about 2.3k lines), their tests and mocks, and
-  the drift references in QDM bridge ops and the roadmap ledger. Migrations 078/093 tables keep their
-  data until a confirmed drop migration.
-  **Open:** does this also retire CQL promotion (SQL stays the sole authoritative evaluator) and the
-  nightly QDM/CQL shadow refresh? The answer decides whether QDM bridge status and issue triage
-  return to the console.
+- [x] **B1 Eliminate drift; SQL is the only evaluator (done 2026-12-20).** Owner confirmed the wider
+  scope: CQL promotion, the nightly CQL artifact load and QDM shadow refresh, and the QDM bridge all go.
+  - Removed: drift dossier/worklist/review/assignee/comment routes, `measureSemanticDriftDossier`,
+    `measureReconciliation`, the `qdm/` services, the QDM ingest hook (bulk import, SMART launch sync and
+    patient-context refresh), `cqlEngineLoader`, `cqlMeasureEvaluator`, `cqlEngineClient`,
+    `qicoreExport`, `measureDossier`, `measureEvaluator`, `measureReportStore`, the `cql-engine`
+    compose service, the CQL/QDM smoke scripts, `npm run qdm:shadow-refresh`, the `CQL_*`,
+    `QDM_SHADOW_*` and `MEASURE_EVALUATOR` env vars, nightly steps 12–13, and the CQL engine
+    health/alert/command-center signals.
+  - Also retired with them: `/measures/:code/dossier`, `/admin/measure-promotion-configs*`,
+    `/admin/qdm-bridge/*`, tenant `/qdm/cql-load` and ingest-run `/qdm-normalization`, and
+    `/admin/stats` (only the deleted legacy Dashboard tab used it).
+  - `$evaluate-measure` and the MeasureReport export now build a summary MeasureReport from the SQL
+    counts (`summaryMeasureReport.ts`, score = numerator / (denominator − exclusions)).
+  - Measure queries pin `fact_measure_result.source = 'sql_bundle'`; the promotion-config join is gone.
+  - Data kept: `measure_promotion_config`, `measure_report`, `qdm_event`, the 078/093 drift tables and the
+    256 `qdm-cql/cql_shadow` result rows stay read-only until a confirmed drop migration.
+  - Roadmap ledger: the QDM bridge, semantic-drift and QDM-expansion items are removed, so the
+    deliverable count changes.
 - [x] **B2 EHR tenant registration (done 2026-12-20):**
   - New `TenantRegistrationDrawer` and a pure `tenantForm.ts` produce the nested body; editing sends
     the tenant id.
@@ -241,31 +253,46 @@ review and ETL run all carried over.
   - Server upsert now keeps any stored value the request omits, so an edit no longer resets status,
     issuer, org, key references, approval or enabled state.
   - E2E contract test asserts the body shape.
-- [ ] **B3 Bulk Data (beta scope):**
-  - Restore job cancel (`POST …/bulk-jobs/:id/cancel`); it is a safety control on a running EHR job.
-  - Keep manual system export.
-  - Defer schedule creation and import replay/resume until a live tenant needs continuous sync.
-- [ ] **B4 Retire legacy FHIR endpoints:**
-  - Remove the "Legacy FHIR" Interop section, `/admin/fhir-endpoints` routes, `FhirTab`, types and mocks.
-  - `phm_edw.fhir_endpoint` holds three seeded rows shown as real integrations (Memorial Hermann
-    "connected · 42,350 patients", Geisinger, Cleveland Clinic). The drop migration needs owner
-    confirmation.
-- [ ] **B5 Retire mat-view refresh** (`POST /admin/refresh-mat-views`). "Run ETL" and the nightly
-  job already refresh the views and measure results.
-- [ ] **B6 Never-wired APIs** (OMOP person/condition/measurement export, `/admin/analytics/overview`,
-  `refresh-measures`, tenant `capabilities` / `onboarding-profile` / `test-connection` /
-  `patient-context-refresh`): wire, retire, or keep per the owner's answer.
-- [ ] **B7 HFE:** the ingest-run inspector renders raw JSON (`JSON.stringify(selectedRun)`); replace it
-  with a labelled summary.
-- [ ] **B8 Admin E2E contract:** every admin mutation control is asserted present and posting to the
-  right endpoint with the right body shape. Mocks validate request bodies, not just paths.
-- [ ] **B9 Delete legacy code** (approved):
-  - `AdminPage.tsx`, the 11 old `*Tab.tsx` files and their tests.
-  - `DashboardPage.tsx` + `pages/dashboard/*` (`MOCK_SCHEDULE`) and `/patients/:id/classic`.
-  - First extract the pieces live pages still import: `IdentityReviewTab` exports used by
-    `IdentityStewardshipPage`, and `RoadmapTab` used by `ReleaseInfoPage`.
-  - Migrate Abby's legacy `ADMIN_TABS` aliases to the 15-page registry.
-  - Follow the parity and deletion checks in `CLAUDE.md` rule 5.
+- [x] **B3 Bulk Data (beta scope, done 2026-12-20):**
+  - Job cancel restored: shown only for `accepted`/`in_progress` jobs, behind a Tier-1 guard that
+    requires a reason. The reason is written to the `ehr_bulk_cancel` audit entry.
+  - Manual system export kept.
+  - Deferred: schedule creation and import replay/resume. These are API-only for now; the runbook
+    documents `/bulk-imports` with `resumeFailedOnly`.
+- [x] **B4 Retire legacy FHIR endpoints (done 2026-12-20):** Interop "Legacy FHIR Probes" section,
+  `/admin/fhir-endpoints*`, `FhirTab`, the types and the mocks are removed. Migration
+  `096_drop_legacy_fhir_endpoint.sql` drops `phm_edw.fhir_endpoint` and its three seeded rows (owner
+  approved).
+- [x] **B5 Retire mat-view refresh (done 2026-12-20):** `/admin/refresh-mat-views` and
+  `/admin/refresh-measures` removed. "Run ETL" and the nightly job cover both.
+- [x] **B6 Never-wired APIs (done 2026-12-20):**
+  - Wired: `onboarding-profile` is the drawer's "Fill recommended settings" button. It fills the SMART
+    configuration URL, redirect and launch URLs, JWKS URL, scopes and auth methods, and never touches
+    client ids or stored key references.
+  - Kept without UI: `patient-context-refresh`, which the SMART/worker paths use.
+  - Retired: the OMOP person/condition/measurement exports (`/admin/omop/cohort` kept),
+    `/admin/analytics/overview`, `refresh-measures`, tenant `capabilities`, `test-connection` and
+    `diagnostics` (`POST /discover` is the one diagnostics route).
+- [x] **B7 HFE (done 2026-12-20):** the ingest-run inspector is now `IngestRunSummary`: next action, run
+  timing, resource, warehouse and error counts. It never renders the metadata blob. Unit and E2E tests
+  assert no `<pre>` and no metadata leak.
+- [ ] **B8 Admin E2E contract (partial).** Body-validating contract tests now cover: diagnostics
+  (`/discover`), HL7v2 ingest, tenant create/edit, Bulk cancel (path + reason) and onboarding-profile
+  fill (query + resulting upsert).
+  **Remaining:** the Warehouse pipeline runner, Access (invite/role/deactivate), Identity
+  merge/unmerge, Alerting dispatch body, Knowledge and AI-CDS mutations.
+- [x] **B9 Delete legacy code (done 2026-12-20):**
+  - Deleted: `AdminPage.tsx`; the Audit, AuthProviders, Dashboard, EhrIntegrations, Etl, Fhir,
+    IdentityReview, MeasureGovernance, SystemHealth and Users `*Tab.tsx` files and their tests;
+    `DashboardPage.tsx` and `pages/dashboard/*`.
+  - Moved: the EMPI types to `clinical/identityTypes.ts`; `RoadmapTab` became `ops/RoadmapLedger.tsx`.
+  - Abby: `open_admin_tab` resolves only the 15 canonical page ids (`findAdminNavItem`). The legacy
+    alias map, `legacyTabIds` and `ADMIN_TABS` are gone, and the Abby prompt no longer lists aliases.
+  - **Deferred:** `/patients/:patientId/classic` (PatientDetailPage) is still routed. Deleting it needs
+    a parity audit against the cockpit chart first (rule 5). Tracked as **B10**.
+- [ ] **B10 Classic patient chart parity audit:** diff the API calls and controls of
+  `PatientDetailPage` and its tabs against the cockpit patient view. Then port or retire each
+  capability and delete the classic route.
 
 ### Phase C — Broken wiring & ops hygiene (P1, one small branch)
 

@@ -15,7 +15,7 @@ import type {
   AbbyProviderName,
   AbbyWebSearchMode,
 } from '@medgnosis/shared';
-import type { AdminTab } from '../pages/admin/helpers.js';
+import type { AdminNavId } from '../pages/admin/navRegistry.js';
 
 export interface AbbyMessageItem {
   id: string;
@@ -83,11 +83,11 @@ interface AbbyStoreState {
   threads: AbbyThread[];
   tasks: AbbyTaskItem[];
   facts: AbbyMemoryFact[];
-  activeAdminTab: AdminTab;
+  activeAdminTab: AdminNavId;
 
   // Preferences & Admin Tab sync
   setPrefs: (partial: Partial<AbbyPrefs>) => void;
-  setActiveAdminTab: (tab: AdminTab) => void;
+  setActiveAdminTab: (tab: AdminNavId) => void;
 
   // Threads
   createThread: (title?: string) => string;
@@ -124,7 +124,7 @@ export const useAbbyStore = create<AbbyStoreState>()(
       threads: [initialThread],
       tasks: [],
       facts: [],
-      activeAdminTab: 'dashboard',
+      activeAdminTab: 'command',
 
       setPrefs: (partial) => set((s) => ({ prefs: { ...s.prefs, ...partial } })),
 

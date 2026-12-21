@@ -59,7 +59,7 @@ aggregate counts and endpoint host only.
 
 1. Open Admin -> System Health.
 2. Check `EHR Sync Alerts` for the last dispatch status and issue counts.
-3. Open Admin -> EHR Integrations for the affected tenant.
+3. Open Admin -> Clinical Interop (`/admin/platform/interop`) for the affected tenant.
 4. Review tenant readiness evidence first:
    - Backend credential status
    - Backend token endpoint and latest token expiry
@@ -69,7 +69,7 @@ aggregate counts and endpoint host only.
    - Worker failures and overdue polls
    - Patient/resource stale counts
    - Crosswalk conflict targets
-   - Bulk import/QDM replay summaries
+   - Bulk import summaries
 6. If the alert involves FHIR auth/rate-limit/token issues, follow
    [FHIR Auth And Rate-Limit Triage](#fhir-auth-and-rate-limit-triage).
 7. If the alert involves Bulk import files, follow
@@ -82,7 +82,7 @@ Use this checklist when issue codes include `fhir_auth_failures_24h`,
 `backend_token_failures_24h`, `backend_token_rate_limit_spike_1h`, or
 `fhir_network_failures_24h`.
 
-- Open Admin -> EHR Integrations for the affected tenant.
+- Open Admin -> Clinical Interop (`/admin/platform/interop`) for the affected tenant.
 - Review readiness evidence for backend credential status, token endpoint, latest
   token expiry, and token requests in the last 24 hours.
 - Run the explicit backend token-check action if backend-token issue codes are
@@ -111,14 +111,14 @@ Closure evidence should include aggregate counts only:
 Use this checklist when the issue code is `patient_resource_stale` or
 `crosswalk_stale_resource`.
 
-- Confirm the stale count and resource type in EHR Integrations.
+- Confirm the stale count and resource type in Clinical Interop.
 - Verify the tenant has backend-services credentials ready for refresh.
 - Run the explicit backend token-check action if token evidence is expired or
   missing.
-- Trigger a tenant or patient-context refresh from the EHR Integrations controls
+- Trigger a tenant or patient-context refresh from the Clinical Interop controls
   when credentials are ready.
 - If Bulk is the expected bootstrap path, run or schedule a Bulk export and then
-  verify import/QDM replay state.
+  verify import and EDW hydration state in the ingest run summary.
 - Re-open sync status after refresh completes.
 - Confirm stale counts decrease or record the tenant/vendor reason they remain.
 - Dispatch an EHR sync alert snapshot manually after closure if external alerting
@@ -130,7 +130,6 @@ Closure evidence should include:
 - Pre/post stale counts
 - Pre/post issue codes
 - Relevant Bulk job id or ingest-run id
-- Whether QDM replay state is `replayed`, `failed`, or not applicable
 - Any follow-up vendor credential or scope action
 
 ## Bulk Incident Rehearsal
@@ -141,12 +140,10 @@ Use this checklist when issue codes include `bulk_worker_failures_24h`,
 
 - Confirm `medgnosis-worker` is active.
 - Review System Health queue counts for `EHR Bulk import`.
-- Open the tenant Bulk job panel in EHR Integrations.
+- Open the tenant Bulk job panel in Clinical Interop.
 - For active overdue jobs, verify the next poll time and worker logs.
 - For failed import files, use failed-file-only resume after correcting importer
   errors.
-- For completed jobs with staged resources and missing QDM replay, run the linked
-  QDM replay action.
 - If a schedule is overdue, confirm next-run and last-failure state before
   manually kicking off a new export.
 - Dispatch an EHR sync alert snapshot after the rehearsal and verify audit

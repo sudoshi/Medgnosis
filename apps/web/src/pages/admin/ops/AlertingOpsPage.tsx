@@ -26,13 +26,13 @@ const INCIDENT_RUNBOOKS = [
   },
   {
     title: 'EHR Bulk Replay & Dead-Letter Recovery',
-    path: 'docs/superpowers/runbooks/',
-    scope: 'Failed NDJSON file resume, QDM replay, stalled Bulk poll remediation',
+    path: 'docs/superpowers/runbooks/ehr-bulk-replay-dead-letter.md',
+    scope: 'Failed NDJSON file resume, Bulk job cancel, stalled Bulk poll remediation',
   },
   {
-    title: 'Production Worker & HAPI CQL Sidecar Restart',
-    path: 'docs/superpowers/runbooks/',
-    scope: 'medgnosis-worker systemd recovery & CQL clinical-reasoning smoke',
+    title: 'Production Worker Restart',
+    path: 'docs/superpowers/runbooks/worker-restart.md',
+    scope: 'medgnosis-worker systemd recovery, queue drain & post-restart checks',
   },
   {
     title: 'SanteMPI EMPI & ATNA Audit Watchdog',

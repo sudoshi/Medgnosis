@@ -234,3 +234,64 @@ export function buildTenantUpsertPayload(form: TenantForm): TenantUpsertPayload 
 
   return payload;
 }
+
+/**
+ * Subset of GET /ehr/admin/onboarding-profile used to pre-fill the form.
+ * Mirrors EhrOnboardingProfile in apps/api/src/services/ehr/onboardingProfile.ts.
+ */
+export interface EhrOnboardingProfileFill {
+  tenant: { smartConfigUrl: string };
+  clientRegistrations: {
+    smartLaunch: {
+      authMethod: EhrClientAuthMethod;
+      launchUrl?: string;
+      redirectUris: string[];
+      scopesRequested: string;
+    };
+    backendServices: {
+      authMethod: EhrClientAuthMethod;
+      jwksUrl?: string;
+      privateKeyRef: string;
+      scopesRequested: string;
+    };
+  };
+}
+
+export function onboardingProfileQuery(form: TenantForm): string | null {
+  const fhirBaseUrl = form.fhirBaseUrl.trim();
+  if (!fhirBaseUrl) return null;
+  const params = new URLSearchParams({ vendor: form.vendor, environment: form.environment, fhirBaseUrl });
+  const apiBaseUrl = form.apiBaseUrl.trim();
+  if (apiBaseUrl) params.set('apiBaseUrl', apiBaseUrl);
+  if (form.id !== null) params.set('tenantId', String(form.id));
+  return params.toString();
+}
+
+/**
+ * Applies the vendor profile's recommended endpoints, scopes and auth methods.
+ * Client ids and credential references are operator-owned: the profile only
+ * fills the private key reference when none is entered or stored.
+ */
+export function applyOnboardingProfile(form: TenantForm, profile: EhrOnboardingProfileFill): TenantForm {
+  const smart = profile.clientRegistrations.smartLaunch;
+  const backend = profile.clientRegistrations.backendServices;
+  const keepKeyRef = form.backend.privateKeyRef.trim() !== '' || form.backend.hasPrivateKeyRef;
+  return {
+    ...form,
+    smartConfigUrl: profile.tenant.smartConfigUrl,
+    smart: {
+      ...form.smart,
+      authMethod: smart.authMethod,
+      scopes: smart.scopesRequested,
+      redirectUris: smart.redirectUris.join('\n'),
+      launchUrl: smart.launchUrl ?? form.smart.launchUrl,
+    },
+    backend: {
+      ...form.backend,
+      authMethod: backend.authMethod,
+      scopes: backend.scopesRequested,
+      jwksUrl: backend.jwksUrl ?? form.backend.jwksUrl,
+      privateKeyRef: keepKeyRef ? form.backend.privateKeyRef : backend.privateKeyRef,
+    },
+  };
+}

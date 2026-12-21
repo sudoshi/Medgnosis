@@ -26,7 +26,7 @@ import type {
   IdentityReview,
   IdentityReviewPerson,
   MergeLogEntry,
-} from '../IdentityReviewTab.js';
+} from './identityTypes.js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 

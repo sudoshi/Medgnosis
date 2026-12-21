@@ -216,9 +216,8 @@ systemctl is-active medgnosis-worker
 
 Do not clear Redis/BullMQ keys as a first response; retry and failed-job
 retention are the recovery surface. A `masked` worker is not a deploy failure.
-For the full worker and CQL recovery procedure, escalation rules, and post-restart
-evidence, use
-[worker-and-cql-sidecar-restart.md](worker-and-cql-sidecar-restart.md).
+For the full worker recovery procedure, escalation rules, and post-restart
+evidence, use [worker-restart.md](worker-restart.md).
 
 ## 5. Solr Core Rebuild From DB
 
@@ -278,35 +277,7 @@ Then confirm search works through the public app (global search returns results)
 and check the admin System Health Solr core rows for per-core health and document
 counts. The reindex `etl_log` rows should show `success` with expected row counts.
 
-## 6. CQL / HAPI Sidecar Restart And Reload
-
-The CQL engine is a HAPI FHIR clinical-reasoning sidecar. It is optional for
-SQL-authoritative dashboards (SQL remains the default measure evaluator) but
-required for CQL/QDM smoke, MeasureReport evidence, and reconciliation. Do not
-flip `MEASURE_EVALUATOR=cql` globally during an incident unless a governed
-promotion path is already accepted.
-
-Quick identification and restart:
-
-```bash
-docker ps --filter 'name=medgnosis-cql-engine' --filter 'name=medgnosis-cql-engine-smoke'
-docker compose --profile cql ps cql-engine
-docker compose --profile cql restart cql-engine
-```
-
-If the container is missing or unhealthy:
-
-```bash
-docker compose --profile cql up -d cql-engine
-```
-
-For the full sidecar runbook, including readiness checks, host smoke-sidecar
-recreation, CMS122 test-deck proofs, and bounded non-authoritative shadow
-refresh, use
-[worker-and-cql-sidecar-restart.md](worker-and-cql-sidecar-restart.md) and
-[qdm-bridge-operations.md](qdm-bridge-operations.md).
-
-## 7. EHR Tenant Incident Response
+## 6. EHR Tenant Incident Response
 
 Use this entry point for EHR tenant problems: stale patient/resource data,
 crosswalk collisions, backend-token/readiness failures, FHIR 401/403/429 spikes,
@@ -323,7 +294,7 @@ Then work the tenant from the admin UI:
 
 - `/admin` -> `System Health` -> `EHR Sync Alerts` for last dispatch and issue
   counts, and aggregate EHR/FHIR tenant readiness.
-- `/admin` -> `EHR Integrations` for the affected tenant's readiness evidence,
+- `/admin/platform/interop` (Clinical Interop) for the affected tenant's readiness evidence,
   sync status, crosswalk conflicts, and Bulk job/file/schedule state.
 
 For PHI-safe alert routing, FHIR auth/rate-limit triage, stale-data closure, and
@@ -332,10 +303,10 @@ the Bulk incident rehearsal checklist, use
 identity-merge policy decisions on the parallel identity track, not in EHR
 incident response.
 
-## 8. Bulk Import Replay
+## 7. Bulk Import Replay
 
 Do not duplicate the Bulk recovery procedure here. For completed-job import,
-failed-file-only resume, QDM replay, dead-letter triage, the replay decision
+failed-file-only resume, job cancel, dead-letter triage, the replay decision
 matrix, and PHI-light operator SQL, use
 [ehr-bulk-replay-dead-letter.md](ehr-bulk-replay-dead-letter.md).
 

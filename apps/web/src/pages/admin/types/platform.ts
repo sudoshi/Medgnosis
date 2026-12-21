@@ -127,16 +127,3 @@ export interface AdminUserSession {
   ip_address: string | null;
   is_active: boolean;
 }
-
-export interface QdmBridgeRunRow {
-  run_id: number;
-  operation: string;
-  status: string;
-  measure_code: string | null;
-  started_at: string;
-  completed_at: string | null;
-  duration_ms: number | null;
-  records_processed: number | null;
-  issue_count: number | null;
-  summary: Record<string, unknown> | null;
-}

@@ -1,5 +1,5 @@
 // =============================================================================
-// Admin — Roadmap Tab (Application Delivery & Capability Status Table)
+// Admin — Roadmap ledger (application delivery & capability status table)
 // Dense Phansalkar status ledger replacing multi-column Kanban panels with
 // instant track filtering, completion telemetry, inline status management,
 // and expandable deliverable checklists.
@@ -14,16 +14,13 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
-  ClipboardCheck,
   Clock3,
   Cpu,
-  Database,
   FileCheck2,
   GitBranch,
   Globe2,
   Network,
   RefreshCcw,
-  Scale,
   Search,
   ServerCog,
   ShieldCheck,
@@ -113,16 +110,16 @@ const INITIAL_ROADMAP_ITEMS: RoadmapItem[] = [
   },
   {
     id: 'standards-foundation',
-    title: 'FHIR R4 / CQL / DEQM / VSAC Foundation',
+    title: 'FHIR R4 / DEQM / VSAC Foundation',
     track: 'Standards',
     status: 'complete',
     icon: Globe2,
-    description: 'US Core/QI-Core projection, VSAC terminology bindings, CQL sidecar execution, MeasureReport persistence, and DEQM/QRDA export paths.',
-    evidence: 'FHIR services, CQL loader/client, MeasureReport store, DEQM, QRDA, and VSAC services are implemented.',
+    description: 'US Core/QI-Core projection, VSAC terminology bindings, FHIR MeasureReports built from the SQL evaluator, and DEQM/QRDA export paths.',
+    evidence: 'FHIR services, SQL-sourced MeasureReport ($evaluate-measure), DEQM, QRDA, and VSAC services are implemented.',
     tasks: [
       { label: 'US Core and QI-Core constants and resource projections', done: true },
       { label: 'VSAC value-set service and version-pinned measure bindings', done: true },
-      { label: 'CQL sidecar execution seam', done: true },
+      { label: 'FHIR MeasureReport from the SQL measure evaluator', done: true },
       { label: 'MeasureReport, DEQM, and QRDA Cat I/III export endpoints', done: true },
     ],
   },
@@ -141,21 +138,7 @@ const INITIAL_ROADMAP_ITEMS: RoadmapItem[] = [
       { label: 'Bulk Data job kickoff, polling ledger, and scheduling', done: true },
     ],
   },
-  {
-    id: 'qdm-bridge',
-    title: 'FHIR / QDM Dimensional Bridge',
-    track: 'Quality Analytics',
-    status: 'complete',
-    icon: Scale,
-    description: 'QDM evidence spine, EDW-to-QI-Core projection, CQL shadow star rows, reconciliation, and source-aware lineage.',
-    evidence: 'Migrations 068–092, QDM services, CQL shadow refresh, reconciliation, and lineage views are live.',
-    tasks: [
-      { label: 'QDM event and FHIR crosswalk foundation', done: true },
-      { label: 'CQL MeasureReport evidence persistence', done: true },
-      { label: 'Shadow fact_measure_result materialization', done: true },
-      { label: 'PHI-safe bridge run and issue ledger', done: true },
-    ],
-  },
+
   {
     id: 'governance-ui',
     title: 'Governance, EMPI & Admin Operations',
@@ -163,44 +146,16 @@ const INITIAL_ROADMAP_ITEMS: RoadmapItem[] = [
     status: 'complete',
     icon: ShieldCheck,
     description: 'Auth provider management, System Health, Measure Governance, EMPI Identity Review, live ETL pipeline controls, and Audit Log.',
-    evidence: 'All 11 Admin tabs harmonized with E2E smoke coverage and live operational actions.',
+    evidence: 'Admin console pages with E2E smoke coverage and live operational actions.',
     tasks: [
       { label: 'Admin auth-provider and MFA/session security management', done: true },
-      { label: 'Measure Governance promotion, drift worklist & reviewer workflow', done: true },
+      { label: 'Measure Governance library, lifecycle, and reporting exports', done: true },
       { label: 'EMPI Identity Review steward merge & un-merge queue', done: true },
       { label: 'Live ETL pipeline runner (mat views, measures, cohort flags)', done: true },
     ],
   },
-  {
-    id: 'semantic-drift',
-    title: 'CMS122 Semantic Drift Adjudication',
-    track: 'Clinical Governance',
-    status: 'active',
-    icon: ClipboardCheck,
-    description: 'Clinically adjudicate CMS122 vs DM-02 residual drift buckets before any CQL-authoritative promotion decision.',
-    evidence: 'CMS122 remains safely in cql_shadow with sql_bundle authority while drift dossier rows are reviewed.',
-    tasks: [
-      { label: 'Persist aggregate and patient-level drift classifications', done: true },
-      { label: 'Expose compact worklist, reviewer workflow, and audited detail route', done: true },
-      { label: 'Clinically adjudicate residual drift buckets', done: false },
-      { label: 'Approve or reject CQL-authoritative baseline promotion', done: false },
-    ],
-  },
-  {
-    id: 'qdm-expansion',
-    title: 'QDM Datatype Expansion',
-    track: 'Bridge Expansion',
-    status: 'active',
-    icon: Database,
-    description: 'Extend QDM bridge beyond CMS122 vertical slice to broader timing, medication duration, negation, and actor/entity relations.',
-    evidence: 'Vertical slice live in production; medication duration & negation fixtures queued next.',
-    tasks: [
-      { label: 'Patient, diagnosis, encounter, and lab evidence slice', done: true },
-      { label: 'Medication duration and negation fixtures', done: false },
-      { label: 'Actor/entity relationship bridge', done: false },
-      { label: 'QDM-first star ETL for additional facts', done: false },
-    ],
-  },
+
+
   {
     id: 'production-onboarding',
     title: 'Production Customer EHR Onboarding',
@@ -233,16 +188,16 @@ const INITIAL_ROADMAP_ITEMS: RoadmapItem[] = [
   },
   {
     id: 'scheduled-ops',
-    title: 'Scheduled Bridge & Nightly ETL Automation',
+    title: 'Scheduled Nightly ETL Automation',
     track: 'Operations',
     status: 'next',
     icon: RefreshCcw,
-    description: 'Automate scheduled QDM shadow refresh and star-schema ETL runs with stale-run alerting and retention policies.',
+    description: 'Automate star-schema ETL runs with stale-run alerting and retention policies.',
     evidence: 'Manual pipeline runner, PHI-safe run ledger, and issue tracking are live.',
     tasks: [
-      { label: 'On-demand ETL and shadow refresh controls', done: true },
+      { label: 'On-demand ETL controls', done: true },
       { label: 'Cron schedule definition and retention policy', done: false },
-      { label: 'Alerting for stale or failed bridge/ETL runs', done: false },
+      { label: 'Alerting for stale or failed ETL runs', done: false },
       { label: 'Historical evidence volume and latency telemetry', done: false },
     ],
   },
@@ -284,11 +239,11 @@ const STATUS_META: Record<RoadmapStatus, { label: string; chip: string; bar: str
   next:     { label: 'Next',     chip: 'info',    bar: 'bg-info',    icon: Circle       },
 };
 
-export function RoadmapTab() {
+export function RoadmapLedger() {
   const [items, setItems] = useState<RoadmapItem[]>(INITIAL_ROADMAP_ITEMS);
   const [statusFilter, setStatusFilter] = useState<'all' | RoadmapStatus>('all');
   const [query, setQuery] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>('semantic-drift');
+  const [expandedId, setExpandedId] = useState<string | null>('production-onboarding');
 
   const counts = useMemo(() => {
     const complete = items.filter((i) => i.status === 'complete').length;

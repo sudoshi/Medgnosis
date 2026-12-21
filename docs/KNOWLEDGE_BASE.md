@@ -51,7 +51,7 @@ Per `aetheris/UBUNTU_MIGRATION_HANDOFF.md` & `aetheris/docs/ARCHITECTURE_AND_DEV
 3. **Never let LLMs compute deterministic clinical math or override hard drug-safety vetoes** — deterministic Layer 2 + Layer 4 Verification Gate remain authoritative.
 4. **FDA §3060 Criterion 4**: Every recommendation exposes raw longitudinal values/note spans, exact mathematical inputs, cited guideline authority/grade/year, and ranked differentials — zero autonomous order execution.
 5. **Zero interruptive clinical modals**: Use preattentive chromatic discipline, tabular numerals (`tabular-nums`), and non-interruptive staging.
-6. **SQL remains the authoritative quality-measure evaluator** (`MEASURE_EVALUATOR=sql`); CQL/QDM promotion is strictly per-measure and evidence-gated.
+6. **SQL is the only quality-measure evaluator.** CQL execution, the QDM bridge, semantic-drift review and CQL promotion were retired on 2026-12-20; FHIR MeasureReports are built from the SQL results. Their tables are retained, read-only, until an approved drop migration.
 
 ---
 
@@ -69,9 +69,9 @@ Superseded or retired features are deleted, not left unrouted. Capability parity
 | `packages/shared/` | Shared TypeScript types, Zod schemas, constants (43 tests). |
 | `packages/solr/` | Solr client, 6 entity indexers, query builders, PG CDC listener (`medgnosis-cdc`), benchmarks (18 tests). |
 | `aetheris/` | Reference prototype & specs (`aegis-clinical-cockpit/`, `aegis-clinical-engine/` 12/12 tests, `docs/` HFE specs, RTX 3080 scripts). |
-| `docker/` & `docker-compose.yml` | Containers for nginx, api, worker, redis, solr, mailpit, HAPI CQL (`cql`), SanteMPI + ATNA ARR (`mpi`). |
+| `docker/` & `docker-compose.yml` | Containers for nginx, api, worker, redis, solr, mailpit, SanteMPI + ATNA ARR (`mpi`). |
 | `docs/` | Active plans (`docs/superpowers/plans/`), devlogs (`docs/superpowers/devlogs/`), runbooks (`docs/superpowers/runbooks/`), CDSS Research Compendium (2026), CDSS Roadmap, EMPI setup. |
-| `scripts/` | Deploy/auto-deploy scripts, systemd units, FHIR/DEQM/QRDA/QPP/CQL validators, CMS bundle fetcher, Authentik provisioner. |
+| `scripts/` | Deploy/auto-deploy scripts, systemd units, FHIR/DEQM/QRDA/QPP validators, CMS bundle fetcher, Authentik provisioner. |
 | `archive/` | Legacy Laravel/PHP + Next.js (>2 years old). Historical reference only. |
 
 ### Active Host Services
@@ -82,10 +82,10 @@ Superseded or retired features are deleted, not left unrouted. Capability parity
 
 ## 4. Medgnosis Backend, Data & Interoperability Summary
 
-- **Hybrid Warehouse (`packages/db/`):** `phm_edw` (3NF, ~1,005,791 active patients, 17 FHIR resource families hydrated, clinical rules, EHR tenant/Bulk/QDM/EMPI tables), `phm_star` (Kimball star schema, `mv_dashboard_stats`, measure strata, MeasureReports, semantic drift dossiers), `public` (auth/OIDC/MFA/sessions/audit).
+- **Hybrid Warehouse (`packages/db/`):** `phm_edw` (3NF, ~1,005,791 active patients, 17 FHIR resource families hydrated, clinical rules, EHR tenant/Bulk/EMPI tables), `phm_star` (Kimball star schema, `mv_dashboard_stats`, measure strata), `public` (auth/OIDC/MFA/sessions/audit).
 - **API Surface (`apps/api/src/routes/index.ts`):** Unprefixed `/health`, `/cds-services` (CDS Hooks 2.0.1 + `/feedback`), `/.well-known/jwks.json`; plus 30 `/api/v1/*` route families covering auth, patients, dashboard, measures, bundles, care-gaps, alerts, cds, insights, search, fhir, admin, clinical-notes, orders, rules, value-sets, problem-list, population-finder, close-the-loop, risk-models, auto-orders, amp, mtm, surveillance, glucometrics, supernote, data-quality, cohorts, coding, ehr.
 - **16 BullMQ Workers (`apps/api/src/worker.ts`):** `rules-engine`, `ai-insights`, `measure-calculator`, `population-finder`, `close-the-loop`, `risk-model`, `auto-orders`, `amp`, `mtm`, `surveillance`, `data-quality`, `cohort-flags`, `ehr-bulk-import`, `ehr-patient-context-refresh`, `mpi-feed`, `nightly-scheduler`.
-- **Standards:** FHIR R4 & Da Vinci DEQM 5.0.0 validated offline-by-default in CI; QRDA Cat I/III & QPP JSON structural checks passing in CI; HAPI clinical-reasoning CQL/QDM shadow-governance live; SanteMPI EMPI Phase 0 deployed + Phase 1 sidecar running.
+- **Standards:** FHIR R4 & Da Vinci DEQM 5.0.0 validated offline-by-default in CI; QRDA Cat I/III & QPP JSON structural checks passing in CI; SanteMPI EMPI Phase 0 deployed + Phase 1 sidecar running.
 
 ---
 

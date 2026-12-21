@@ -4,7 +4,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, Zap } from 'lucide-react';
+import { Save, Wand2, Zap } from 'lucide-react';
 import { api, apiErrorMessage } from '../../../services/api.js';
 import { useToast } from '../../../stores/ui.js';
 import { InspectorDrawer } from '../components/InspectorDrawer.js';
@@ -20,6 +20,9 @@ import {
   TENANT_STATUSES,
   tenantFormFromDetail,
   VENDOR_PRESETS,
+  applyOnboardingProfile,
+  onboardingProfileQuery,
+  type EhrOnboardingProfileFill,
   type TenantForm,
   type TenantStatus,
 } from './tenantForm.js';
@@ -73,6 +76,19 @@ export function TenantRegistrationDrawer({ open, onClose, editing }: TenantRegis
   const setSmart = (patch: Partial<TenantForm['smart']>) => setForm((f) => ({ ...f, smart: { ...f.smart, ...patch } }));
   const setBackend = (patch: Partial<TenantForm['backend']>) =>
     setForm((f) => ({ ...f, backend: { ...f.backend, ...patch } }));
+
+  const profileQuery = onboardingProfileQuery(form);
+  const fillRecommended = useMutation({
+    mutationFn: (query: string) =>
+      api.get<{ profile: EhrOnboardingProfileFill }>(`/ehr/admin/onboarding-profile?${query}`),
+    onSuccess: (res) => {
+      const profile = res.data?.profile;
+      if (!profile) return;
+      setForm((f) => applyOnboardingProfile(f, profile));
+      toast.success('Recommended endpoints, scopes and auth methods filled in. Review before saving.');
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, 'Could not load the vendor onboarding profile')),
+  });
 
   const save = useMutation({
     mutationFn: () => api.post('/ehr/admin/tenants', buildTenantUpsertPayload(form)),
@@ -177,6 +193,26 @@ export function TenantRegistrationDrawer({ open, onClose, editing }: TenantRegis
         <Field label="Medgnosis public base URL" hint="Used to derive the SMART callback, launch URL and JWKS URL when left blank below.">
           <Input type="url" value={form.apiBaseUrl} onChange={(e) => set('apiBaseUrl', e.target.value)} className="font-data text-xs" />
         </Field>
+        <div className="flex items-center justify-between gap-2 neo-well px-2.5 py-2">
+          <p className="text-[10.5px] text-dim">
+            Fill the SMART configuration URL, redirect and launch URLs, JWKS URL, scopes and auth methods from the
+            vendor&apos;s onboarding profile. Client ids and credential references are left as entered.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="h-7 px-2 text-[11px] gap-1 shrink-0"
+            disabled={profileQuery === null || fillRecommended.isPending}
+            title={profileQuery === null ? 'Enter the FHIR base URL first' : undefined}
+            onClick={() => {
+              if (profileQuery) fillRecommended.mutate(profileQuery);
+            }}
+          >
+            <Wand2 size={11} />
+            <span>Fill recommended settings</span>
+          </Button>
+        </div>
 
         <div className={sectionTitle}>SMART App Launch client</div>
         <div className="grid grid-cols-2 gap-3">

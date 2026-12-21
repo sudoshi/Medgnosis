@@ -5,7 +5,6 @@
 //      edit drawer population, and wiring all 6 previously unused endpoints)
 //   2. External Clinical Feeds Registry (Epic FHIR, LIS, RIS/PACS Orthanc,
 //      and HL7v2 Surveillance intake/tick)
-//   3. Legacy FHIR R4 Probes (clearly badged deprecated table fhir_endpoint)
 // =============================================================================
 
 import { useEffect, useMemo, useState } from 'react';
@@ -14,8 +13,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   AlertTriangle,
-  Database,
-  Globe,
   Play,
   PlugZap,
   Plus,
@@ -25,20 +22,21 @@ import {
 } from 'lucide-react';
 import { api, apiErrorMessage } from '../../../services/api.js';
 import { useToast } from '../../../stores/ui.js';
-import { fmtDateTime, StatusBadge } from '../helpers.js';
+import { fmtDateTime } from '../helpers.js';
 import { AdminActionGuard } from '../components/AdminActionGuard.js';
 import { InspectorDrawer } from '../components/InspectorDrawer.js';
 import { TenantRegistrationDrawer } from './TenantRegistrationDrawer.js';
+import { IngestRunSummary } from './IngestRunSummary.js';
 import { QueryError } from '../../../components/QueryError.js';
 import type {
   EhrBulkJob,
+  EhrBulkJobStatus,
   EhrBulkSchedule,
   EhrIngestRun,
   EhrTenant,
   EhrTenantDetail,
   EhrTenantReadinessEvidence,
   EhrTenantSyncStatus,
-  FhirEndpoint,
 } from '../types.js';
 import type { ExternalIntegrationItem } from '../types/platform.js';
 import { Button } from '@/components/ui/button';
@@ -52,20 +50,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-type InteropSection = 'tenants' | 'external-feeds' | 'legacy-fhir';
+type InteropSection = 'tenants' | 'external-feeds';
 type TenantSubTab = 'readiness' | 'sync' | 'bulk' | 'ingest';
 
+// Only jobs the EHR has not finished can be cancelled (bulkData.cancelBulkExportJob).
+const CANCELABLE_BULK_STATUSES: ReadonlySet<EhrBulkJobStatus> = new Set(['accepted', 'in_progress']);
 export function ClinicalInteropPage() {
   const toast = useToast();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialSection: InteropSection =
-    searchParams.get('view') === 'legacy-fhir'
-      ? 'legacy-fhir'
-      : searchParams.get('view') === 'external-feeds'
-        ? 'external-feeds'
-        : 'tenants';
+    searchParams.get('view') === 'external-feeds' ? 'external-feeds' : 'tenants';
 
   const [section, setSection] = useState<InteropSection>(initialSection);
   const [tenantTab, setTenantTab] = useState<TenantSubTab>('readiness');
@@ -74,6 +70,7 @@ export function ClinicalInteropPage() {
   const [selectedRun, setSelectedRun] = useState<EhrIngestRun | null>(null);
   const [hl7Sample, setHl7Sample] = useState('');
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+  const [cancelJob, setCancelJob] = useState<EhrBulkJob | null>(null);
 
   // Queries
   const tenantsQ = useQuery({
@@ -135,12 +132,6 @@ export function ClinicalInteropPage() {
     enabled: section === 'external-feeds',
   });
 
-  const legacyFhirQ = useQuery({
-    queryKey: ['admin', 'fhir-endpoints'],
-    queryFn: () => api.get<{ endpoints: FhirEndpoint[] }>('/admin/fhir-endpoints'),
-    enabled: section === 'legacy-fhir',
-  });
-
   // Mutations
 
   const diagnosticsMut = useMutation({
@@ -161,12 +152,6 @@ export function ClinicalInteropPage() {
     onError: (err) => toast.error(apiErrorMessage(err, 'Backend token check failed')),
   });
 
-  const qdmCqlLoadMut = useMutation({
-    mutationFn: () => api.post(`/ehr/admin/tenants/${selectedTenantId}/qdm/cql-load`, {}),
-    onSuccess: () => toast.success('Tenant QDM/QI-Core evidence loaded into CQL sidecar'),
-    onError: (err) => toast.error(apiErrorMessage(err, 'QDM/CQL load failed')),
-  });
-
   const bulkKickoffMut = useMutation({
     mutationFn: () => api.post(`/ehr/admin/tenants/${selectedTenantId}/bulk-exports`, { exportLevel: 'system' }),
     onSuccess: () => {
@@ -177,14 +162,18 @@ export function ClinicalInteropPage() {
     onError: (err) => toast.error(apiErrorMessage(err, 'Bulk export kickoff failed')),
   });
 
-  const replayQdmMut = useMutation({
-    mutationFn: (runId: string) =>
-      api.post(`/ehr/admin/tenants/${selectedTenantId}/ingest-runs/${encodeURIComponent(runId)}/qdm-normalization`, {}),
+  const bulkCancelMut = useMutation({
+    mutationFn: (vars: { jobId: string; reason: string }) =>
+      api.post(
+        `/ehr/admin/tenants/${selectedTenantId}/bulk-jobs/${encodeURIComponent(vars.jobId)}/cancel`,
+        vars.reason ? { reason: vars.reason } : {},
+      ),
     onSuccess: () => {
-      toast.success('QDM normalization replay completed');
-      void qc.invalidateQueries({ queryKey: ['ehr', 'admin', 'ingest-runs', selectedTenantId] });
+      toast.success('Bulk Data export cancelled');
+      setCancelJob(null);
+      void qc.invalidateQueries({ queryKey: ['ehr', 'admin', 'bulk-jobs', selectedTenantId] });
     },
-    onError: (err) => toast.error(apiErrorMessage(err, 'QDM replay failed')),
+    onError: (err) => toast.error(apiErrorMessage(err, 'Bulk export cancel failed')),
   });
 
   const surveillanceTickMut = useMutation({
@@ -200,16 +189,6 @@ export function ClinicalInteropPage() {
       setHl7Sample('');
     },
     onError: (err) => toast.error(apiErrorMessage(err, 'HL7v2 ingestion failed')),
-  });
-
-  const legacyProbeMut = useMutation({
-    mutationFn: (vars: { id: number; action: 'test' | 'sync' }) =>
-      api.post(`/admin/fhir-endpoints/${vars.id}/${vars.action}`, {}),
-    onSuccess: (_res, vars) => {
-      toast.success(vars.action === 'test' ? 'CapabilityStatement probe succeeded' : 'Probe timestamp recorded');
-      void qc.invalidateQueries({ queryKey: ['admin', 'fhir-endpoints'] });
-    },
-    onError: (err) => toast.error(apiErrorMessage(err, 'FHIR probe failed')),
   });
 
   const selectedTenant = tenants.find((t) => t.id === selectedTenantId) ?? null;
@@ -235,7 +214,7 @@ export function ClinicalInteropPage() {
           <div className="min-w-0">
             <h2 className="text-xs font-bold text-bright truncate">Clinical Interoperability &amp; External Feeds</h2>
             <p className="text-[10.5px] text-dim truncate">
-              EHR tenants (Epic / Oracle Health / SMART), Bulk Data, LIS, RIS/PACS Orthanc, HL7v2 surveillance &amp; legacy FHIR probes
+              EHR tenants (Epic / Oracle Health / SMART), Bulk Data, LIS, RIS/PACS Orthanc &amp; HL7v2 surveillance
             </p>
           </div>
         </div>
@@ -244,7 +223,6 @@ export function ClinicalInteropPage() {
           {([
             ['tenants', 'EHR Tenants & Bulk'],
             ['external-feeds', 'LIS · PACS · HL7v2'],
-            ['legacy-fhir', 'Legacy FHIR Probes'],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -351,16 +329,6 @@ export function ClinicalInteropPage() {
                     >
                       Token Check
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={qdmCqlLoadMut.isPending}
-                      onClick={() => qdmCqlLoadMut.mutate()}
-                      className="h-7 px-2 text-[11px] gap-1"
-                    >
-                      <Database size={11} />
-                      <span>Load QDM → CQL</span>
-                    </Button>
                   </div>
                 </div>
 
@@ -370,7 +338,7 @@ export function ClinicalInteropPage() {
                     ['readiness', 'Readiness & Discovery'],
                     ['sync', 'Sync & Crosswalk'],
                     ['bulk', 'Bulk Data & Schedules'],
-                    ['ingest', 'Ingest Runs & QDM'],
+                    ['ingest', 'Ingest Runs'],
                   ] as const).map(([id, label]) => (
                     <button
                       key={id}
@@ -533,19 +501,20 @@ export function ClinicalInteropPage() {
                           <TableHead>Level</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead>Created</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {bulkJobs.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={4} className="py-5 text-center text-xs text-ghost">
+                            <TableCell colSpan={5} className="py-5 text-center text-xs text-ghost">
                               No Bulk Data jobs recorded for this tenant.
                             </TableCell>
                           </TableRow>
                         ) : (
                           bulkJobs.map((job) => (
                             <TableRow key={job.id}>
-                              <TableCell className="font-data text-xs text-bright">#{job.id}</TableCell>
+                              <TableCell className="font-data text-xs text-bright" title={job.id}>#{job.id.slice(0, 8)}</TableCell>
                               <TableCell className="text-xs text-dim">{job.exportLevel}</TableCell>
                               <TableCell>
                                 <span className={`sig-chip text-[9px] ${job.status === 'completed' ? 'optimal' : job.status === 'failed' ? 'critical' : 'info'}`}>
@@ -553,6 +522,19 @@ export function ClinicalInteropPage() {
                                 </span>
                               </TableCell>
                               <TableCell className="font-data text-[11px] text-ghost">{fmtDateTime(job.createdAt)}</TableCell>
+                              <TableCell className="text-right">
+                                {CANCELABLE_BULK_STATUSES.has(job.status) && (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    className="h-7 text-[11px]"
+                                    disabled={bulkCancelMut.isPending}
+                                    onClick={() => setCancelJob(job)}
+                                  >
+                                    Cancel export
+                                  </Button>
+                                )}
+                              </TableCell>
                             </TableRow>
                           ))
                         )}
@@ -564,7 +546,7 @@ export function ClinicalInteropPage() {
                 {tenantTab === 'ingest' && (
                   <div className="neo-surface p-0 overflow-hidden">
                     <div className="px-3.5 py-2.5 border-b border-edge/25 flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-bright">Recent Ingest Runs &amp; QDM Replay</h4>
+                      <h4 className="text-xs font-bold text-bright">Recent Ingest Runs</h4>
                       <span className="font-data text-[10px] text-ghost">{ingestRuns.length} runs</span>
                     </div>
                     <Table>
@@ -574,7 +556,7 @@ export function ClinicalInteropPage() {
                           <TableHead>Mode</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead className="text-right">Staged</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
+                          <TableHead>Started</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -591,7 +573,7 @@ export function ClinicalInteropPage() {
                               className="cursor-pointer hover:bg-[var(--bg-surface-hover)]/70"
                               onClick={() => setSelectedRun(run)}
                             >
-                              <TableCell className="font-data text-xs font-semibold text-bright">#{run.id}</TableCell>
+                              <TableCell className="font-data text-xs font-semibold text-bright" title={run.id}>#{run.id.slice(0, 8)}</TableCell>
                               <TableCell className="text-xs text-dim">{run.mode}</TableCell>
                               <TableCell>
                                 <span className={`sig-chip text-[9px] ${run.status === 'succeeded' ? 'optimal' : 'caution'}`}>
@@ -601,20 +583,7 @@ export function ClinicalInteropPage() {
                               <TableCell className="text-right font-data text-xs tabular-nums">
                                 {run.resourcesStaged.toLocaleString()}
                               </TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  className="h-7 text-[11px]"
-                                  disabled={replayQdmMut.isPending}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    replayQdmMut.mutate(run.id);
-                                  }}
-                                >
-                                  Replay QDM
-                                </Button>
-                              </TableCell>
+                              <TableCell className="font-data text-[11px] text-ghost">{fmtDateTime(run.startedAt)}</TableCell>
                             </TableRow>
                           ))
                         )}
@@ -625,7 +594,7 @@ export function ClinicalInteropPage() {
               </>
             ) : (
               <div className="neo-surface p-8 text-center text-xs text-ghost">
-                Select or register an EHR tenant to manage SMART launch, Bulk Data, and QDM sync.
+                Select or register an EHR tenant to manage SMART launch, Bulk Data, and resource sync.
               </div>
             )}
           </section>
@@ -709,81 +678,6 @@ export function ClinicalInteropPage() {
         </div>
       )}
 
-      {/* SECTION 3: Legacy FHIR Endpoints (Clearly Marked Deprecated) */}
-      {section === 'legacy-fhir' && (
-        <div className="space-y-3">
-          <div className="neo-surface px-4 py-2.5 border border-amber/35 flex flex-wrap items-center justify-between gap-2 text-xs text-amber">
-            <div className="flex items-center gap-2">
-              <AlertTriangle size={14} className="shrink-0" />
-              <span>
-                <strong>Legacy Table Notice (phm_edw.fhir_endpoint):</strong> Production SMART/Bulk EHR integrations live under{' '}
-                <strong>EHR Tenants &amp; Bulk</strong> (<code className="font-data">ehr_tenant</code>). Endpoints below perform read-only <code className="font-data">/metadata</code> CapabilityStatement probes only.
-              </span>
-            </div>
-            <Button size="sm" variant="secondary" className="h-7 text-xs" onClick={() => switchSection('tenants')}>
-              Go to EHR Tenants
-            </Button>
-          </div>
-
-          <section className="neo-surface p-0 overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Endpoint</TableHead>
-                  <TableHead>Base URL</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Probe</TableHead>
-                  <TableHead className="text-right">Probe Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(legacyFhirQ.data?.data?.endpoints ?? []).length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-6 text-center text-xs text-ghost">
-                      No legacy FHIR endpoints registered.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  (legacyFhirQ.data?.data?.endpoints ?? []).map((ep) => (
-                    <TableRow key={ep.endpoint_id}>
-                      <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <Globe size={12} className="text-info" />
-                          <span className="text-xs font-semibold text-bright">{ep.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-data text-[11px] text-dim max-w-[260px] truncate">{ep.base_url}</TableCell>
-                      <TableCell><StatusBadge status={ep.status} /></TableCell>
-                      <TableCell className="font-data text-[11px] text-ghost">{fmtDateTime(ep.last_sync_at)}</TableCell>
-                      <TableCell className="text-right space-x-1">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          className="h-7 text-[11px]"
-                          disabled={legacyProbeMut.isPending}
-                          onClick={() => legacyProbeMut.mutate({ id: ep.endpoint_id, action: 'test' })}
-                        >
-                          Probe /metadata
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 text-[11px]"
-                          disabled={legacyProbeMut.isPending}
-                          onClick={() => legacyProbeMut.mutate({ id: ep.endpoint_id, action: 'sync' })}
-                        >
-                          Probe &amp; Timestamp
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </section>
-        </div>
-      )}
-
       <TenantRegistrationDrawer
         open={tenantDrawer !== 'closed'}
         onClose={() => setTenantDrawer('closed')}
@@ -795,14 +689,10 @@ export function ClinicalInteropPage() {
         open={Boolean(selectedRun)}
         onClose={() => setSelectedRun(null)}
         eyebrow="PHI-Light Ingest Run Detail"
-        title={selectedRun ? `Ingest Run #${selectedRun.id}` : ''}
+        title={selectedRun ? `Ingest Run #${selectedRun.id.slice(0, 8)}` : ''}
         subtitle={selectedRun ? `${selectedRun.mode} · ${selectedRun.status}` : undefined}
       >
-        {selectedRun && (
-          <pre className="neo-well p-3 font-data text-[11px] overflow-x-auto text-dim">
-            {JSON.stringify(selectedRun, null, 2)}
-          </pre>
-        )}
+        {selectedRun && <IngestRunSummary run={selectedRun} />}
       </InspectorDrawer>
 
       {/* Tier-1 Guard for Bulk $export Kickoff */}
@@ -815,6 +705,33 @@ export function ClinicalInteropPage() {
         confirmLabel="Enqueue Bulk Export"
         pending={bulkKickoffMut.isPending}
         onConfirm={() => bulkKickoffMut.mutate()}
+      />
+
+      {/* Tier-1 Guard for Bulk $export Cancel */}
+      <AdminActionGuard
+        open={cancelJob !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancelJob(null);
+        }}
+        tier={1}
+        requireReason
+        reasonPlaceholder="Why is this export being cancelled? (logged to the audit trail, no PHI)"
+        title={`Cancel Bulk Data export for ${selectedTenant?.name ?? 'Tenant'}`}
+        description="Sends a DELETE to the EHR's Bulk Data status URL and marks the job cancelled. Files already staged stay in staging; the job cannot be resumed."
+        impactItems={
+          cancelJob
+            ? [
+                { label: 'Job', value: cancelJob.id.slice(0, 8) },
+                { label: 'Level', value: cancelJob.exportLevel },
+                { label: 'Status', value: cancelJob.status, tone: 'caution' },
+              ]
+            : []
+        }
+        confirmLabel="Cancel export"
+        pending={bulkCancelMut.isPending}
+        onConfirm={({ reason }) => {
+          if (cancelJob) bulkCancelMut.mutate({ jobId: cancelJob.id, reason });
+        }}
       />
     </div>
   );

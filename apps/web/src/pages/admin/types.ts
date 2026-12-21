@@ -2,16 +2,6 @@
 // Admin — Shared types
 // =============================================================================
 
-export interface AdminStats {
-  total_providers: number;
-  active_patients: number;
-  open_care_gaps: number;
-  star_bundle_rows: number;
-  star_composite_rows: number;
-  last_etl_status: string | null;
-  last_etl_at: string | null;
-}
-
 export interface AdminUser {
   id: string;
   email: string;
@@ -199,7 +189,7 @@ export interface SystemHealth {
   standards: {
     status: HealthStatusWire;
     checks: Array<{
-      key: 'cql' | 'fhir' | 'deqm';
+      key: 'fhir' | 'deqm';
       label: string;
       status: HealthStatusWire;
       runtime_configured: boolean;
@@ -337,15 +327,6 @@ export interface SystemObservability {
     active: number;
     failure_rate_24h: number | null;
   };
-  cql_engine: {
-    status: HealthStatusWire;
-    runtime_configured: boolean;
-    available: boolean;
-  };
-  qdm_bridge: {
-    status: HealthStatusWire;
-    blocking_issues: number;
-  };
 }
 
 export type SystemAlertDispatchStatus = 'sent' | 'skipped' | 'failed';
@@ -381,106 +362,6 @@ export interface SystemAlertDispatchResult {
   warningIssueCount: number;
   statusCode?: number;
   error?: string;
-}
-
-export interface MeasurePromotionConfig {
-  measureCode: string;
-  promotionMode: string;
-  authoritativeSource: string;
-  tolerance: number;
-  evaluatorSource: string | null;
-  requireReconciliationAgreement: boolean;
-  metadata: {
-    latestShadowMaterialization?: {
-      sqlCounts?: PopulationCounts;
-      cqlCounts?: PopulationCounts;
-      deltas?: PopulationCounts;
-      evaluationScope?: string;
-      measureReportId?: number;
-      reconciliationRunId?: number;
-      reconciliationStatus?: string;
-      source?: string;
-    };
-    [key: string]: unknown;
-  };
-  latestReconciliationRun?: {
-    id: number;
-    status: string;
-    agree: boolean;
-    promotionEligible: boolean;
-    evaluationScope: string;
-    deltas: PopulationCounts;
-    computedAt: string;
-  } | null;
-}
-
-export interface PopulationCounts {
-  denominator: number;
-  numerator: number;
-  exclusion: number;
-}
-
-export interface MeasureTestDeckCoverage {
-  status: 'passed';
-  testDeck: string;
-  artifactYear: number;
-  subjectCount: number;
-  evidenceSource: string;
-  representativeSubject: string;
-  representativeExpected: {
-    initialPopulation: number;
-    denominator: number;
-    denominatorExclusion: number;
-    numerator: number;
-  };
-  populationSmoke: {
-    initialPopulation: number;
-    denominator: number;
-    denominatorExclusion: number;
-    numerator: number;
-    score: number;
-  };
-  promotionGate: string;
-}
-
-export interface MeasureValueSet {
-  value_set_oid: string;
-  name: string;
-  vsac_cms_id: string;
-  qdm_category: string | null;
-  code_count: number;
-}
-
-export interface MeasureDossier {
-  measureCode: string;
-  binding: {
-    ecqm_id: string | null;
-    ecqm_version: string | null;
-    fhir_measure_url: string | null;
-    fhir_library_url: string | null;
-    reporting_period_start: string | null;
-    reporting_period_end: string | null;
-    status: string;
-  } | null;
-  valueSets?: MeasureValueSet[];
-  components: {
-    fhirLibraryUrl: string | null;
-    fhirMeasureUrl: string | null;
-    elm: string | null;
-    testDeckCoverage: MeasureTestDeckCoverage | null;
-    measureReport: {
-      reportType: string;
-      periodStart: string;
-      periodEnd: string;
-      initialPopulation: number;
-      denominator: number;
-      numerator: number;
-      denominatorExclusion: number;
-      measureScore: number | null;
-      source: string;
-      computedAt: string;
-    } | null;
-  };
 }
 
 // ─── Reporting artifact exports (Phase 5) ─────────────────────────────────────
@@ -522,176 +403,11 @@ export interface MeasureExportResponse {
   };
 }
 
-export interface DriftFlags {
-  denominator: boolean;
-  numerator: boolean;
-  exclusion: boolean;
-}
-
-export interface SemanticDriftWorklistRow {
-  dossierPatientId: number;
-  patientId: number | null;
-  patientRef: string | null;
-  patientKey: number | null;
-  sql: DriftFlags;
-  cql: DriftFlags;
-  localGapStatus: string | null;
-  denominatorDrift: string;
-  numeratorDrift: string;
-  exclusionDrift: string;
-  classification: Record<string, unknown>;
-  evidenceSummary: Record<string, unknown>;
-  cqlPopulationCounts: Record<string, number>;
-  hasSubjectReport: boolean;
-  reviewBuckets: {
-    localGap: string;
-    hba1c: string;
-    qdmEvidenceVolume: string;
-    denominatorPrerequisites: string;
-    cqlSubjectPopulation: string;
-  };
-  reviewPriority: number;
-  reviewHint: string;
-  reviewState: DriftReviewState;
-  assigneeUserId: string | null;
-  reviewUpdatedAt: string | null;
-  commentCount: number;
-  createdAt: string;
-}
-
-export type DriftReviewState = 'open' | 'in_review' | 'resolved' | 'accepted' | 'dismissed';
-
-export const DRIFT_REVIEW_STATES: readonly DriftReviewState[] = [
-  'open',
-  'in_review',
-  'resolved',
-  'accepted',
-  'dismissed',
-];
-
-export interface DriftReview {
-  measureCode: string;
-  dossierId: number;
-  dossierPatientId: number;
-  patientId: number | null;
-  patientRef: string | null;
-  reviewState: DriftReviewState;
-  assigneeUserId: string | null;
-  reviewUpdatedAt: string | null;
-  reviewUpdatedBy: string | null;
-}
-
-export interface DriftComment {
-  id: number;
-  driftPatientId: number;
-  authorUserId: string | null;
-  body: string;
-  createdAt: string;
-}
-
-export interface SemanticDriftWorklist {
-  measureCode: string;
-  dossierId: number;
-  sourceMeasureCode: string | null;
-  reconciliationRunId: number | null;
-  measureReportId: number | null;
-  period: { start: string; end: string };
-  semanticRelationship: string;
-  generatedAt: string;
-  filters: {
-    denominatorDrift: string | null;
-    numeratorDrift: string | null;
-    exclusionDrift: string | null;
-    patientId: number | null;
-  };
-  pagination: {
-    limit: number;
-    offset: number;
-    total: number;
-    returned: number;
-    hasMore: boolean;
-  };
-  classificationCounts: Record<string, unknown>;
-  rows: SemanticDriftWorklistRow[];
-}
-
-export interface SemanticDriftDetail {
-  measureCode: string;
-  dossierId: number;
-  dossierPatientId: number;
-  sourceMeasureCode: string | null;
-  reconciliationRunId: number | null;
-  measureReportId: number | null;
-  period: { start: string; end: string };
-  semanticRelationship: string;
-  generatedAt: string;
-  worklistRow: SemanticDriftWorklistRow;
-  measureReportEvidence: {
-    id: number;
-    measureReportId: number;
-    source: string;
-    period: { start: string; end: string };
-    flags: DriftFlags;
-    measureValue: number | null;
-    computedAt: string;
-    qdmEvidenceCount: number;
-    fhirSubjectReportPresent: boolean;
-    qdmEvidence: unknown[];
-    fhirSubjectReport: Record<string, unknown> | null;
-  } | null;
-}
-
-export interface QdmBridgeOperationalStatus {
-  operation: string;
-  measureCode: string | null;
-  latestRunId: string;
-  latestStatus: string;
-  latestStartedAt: string;
-  latestCompletedAt: string | null;
-  openIssueCount: number;
-  openBlockingIssueCount: number;
-  latestResult: Record<string, unknown>;
-  latestError: Record<string, unknown> | null;
-}
-
-export interface QdmBridgeIssue {
-  id: string;
-  runId: string | null;
-  issueType: string;
-  severity: string;
-  status: string;
-  measureCode: string | null;
-  patientId: number | null;
-  patientRef: string | null;
-  qdmEventId: number | null;
-  sourceTable: string | null;
-  sourceId: number | null;
-  message: string;
-  details: Record<string, unknown>;
-  createdAt: string;
-  resolvedAt: string | null;
-  resolvedBy: string | null;
-}
-
-export interface FhirEndpoint {
-  endpoint_id: number;
-  name: string;
-  ehr_type: string;
-  base_url: string;
-  auth_type: string;
-  status: string;
-  version: string;
-  patients_linked: number;
-  last_sync_at: string | null;
-  notes: string | null;
-}
-
 export type EhrVendor = 'epic' | 'oracle_cerner' | 'smart_generic' | 'hapi' | 'other';
 export type EhrEnvironment = 'sandbox' | 'staging' | 'production';
 export type EhrClientType = 'smart_launch' | 'backend_services' | 'cds_hooks';
 export type EhrIngestRunMode = 'incremental' | 'backfill' | 'bulk' | 'manual';
 export type EhrIngestRunStatus = 'running' | 'succeeded' | 'failed' | 'canceled';
-export type EhrIngestRunQdmReplayStatus = 'not_ready' | 'ready' | 'replayed' | 'failed';
 export type EhrBulkJobStatus = 'accepted' | 'in_progress' | 'completed' | 'failed' | 'canceled';
 export type EhrBulkExportLevel = 'system' | 'group' | 'patient';
 export type EhrBulkScheduleSinceMode = 'none' | 'fixed' | 'last_success';
@@ -794,13 +510,6 @@ export interface EhrIngestRunOperationalSummary {
   continuationPagesRemaining: number | null;
   edwResourcesHydrated: number | null;
   edwResourcesFailed: number | null;
-  qdmReplayStatus: EhrIngestRunQdmReplayStatus;
-  canReplayQdm: boolean;
-  qdmResourcesSeen: number | null;
-  qdmResourcesNormalized: number | null;
-  qdmResourcesFailed: number | null;
-  qdmEventsUpserted: number | null;
-  qdmLastReplayedAt: string | null;
 }
 
 export interface EhrIngestRun {
@@ -847,8 +556,6 @@ export interface EhrBulkImportFile {
   updatedAt: string;
 }
 
-export type EhrBulkQdmReplayStatus = 'not_ready' | 'ready' | 'replayed' | 'failed';
-
 export interface EhrBulkImportSummary {
   totalFiles: number;
   completedFiles: number;
@@ -860,17 +567,11 @@ export interface EhrBulkImportSummary {
   resourcesStaged: number;
   errorCount: number;
   canResumeFailedFiles: boolean;
-  canReplayQdm: boolean;
   ingestRunId: string | null;
   ingestStatus: string | null;
   ingestFinishedAt: string | null;
   edwResourcesHydrated: number | null;
   edwResourcesFailed: number | null;
-  qdmReplayStatus: EhrBulkQdmReplayStatus;
-  qdmResourcesNormalized: number | null;
-  qdmResourcesFailed: number | null;
-  qdmEventsUpserted: number | null;
-  qdmLastReplayedAt: string | null;
   recommendedAction: string;
 }
 
@@ -1185,13 +886,4 @@ export interface EtlLog {
 export interface Migration {
   migration_name: string;
   applied_at: string;
-}
-
-export interface StarCounts {
-  composite_rows: string;
-  bundle_rows: string;
-  detail_rows: string;
-  dim_patient_rows: string;
-  dim_provider_rows: string;
-  dim_bundle_rows: string;
 }

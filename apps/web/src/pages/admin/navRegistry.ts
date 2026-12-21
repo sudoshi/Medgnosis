@@ -28,8 +28,25 @@ import {
 export type AdminPillar = 'command' | 'clinical' | 'platform' | 'ops';
 export type AdminPersonaLens = 'all' | 'clinical' | 'platform' | 'security';
 
+export type AdminNavId =
+  | 'command'
+  | 'terminologies'
+  | 'measures'
+  | 'knowledge'
+  | 'identity'
+  | 'ai-cds'
+  | 'warehouse'
+  | 'interop'
+  | 'search-omop'
+  | 'access'
+  | 'runtime'
+  | 'conformance'
+  | 'alerts'
+  | 'audit'
+  | 'release';
+
 export interface AdminNavItem {
-  id: string;
+  id: AdminNavId;
   pillar: AdminPillar;
   path: string;
   label: string;
@@ -55,7 +72,6 @@ export interface AdminNavItem {
     | 'dqOpen'
     | 'alertStatus'
     | 'audit24h';
-  legacyTabIds?: readonly string[];
 }
 
 export interface AdminNavBand {
@@ -105,7 +121,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'clinical', 'platform', 'security'],
     tone: 'info',
     badgeKey: 'exceptions',
-    legacyTabIds: ['dashboard'],
   },
 
   // ── Pillar I: Core Clinical Administration ────────────────────────────────
@@ -132,7 +147,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'clinical'],
     tone: 'info',
     badgeKey: 'measureBlocked',
-    legacyTabIds: ['governance'],
   },
   {
     id: 'knowledge',
@@ -157,7 +171,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'clinical', 'security'],
     tone: 'critical',
     badgeKey: 'empiOpen',
-    legacyTabIds: ['identity'],
   },
   {
     id: 'ai-cds',
@@ -184,7 +197,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'platform'],
     tone: 'info',
     badgeKey: 'warehouseStale',
-    legacyTabIds: ['etl'],
   },
   {
     id: 'interop',
@@ -192,12 +204,11 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     path: '/admin/platform/interop',
     label: 'Clinical Interop',
     shortLabel: 'Interop',
-    description: 'EHR tenants, SMART/Bulk, QDM/CQL load, LIS, RIS/PACS, HL7v2 & legacy FHIR',
+    description: 'EHR tenants, SMART/Bulk, LIS, RIS/PACS & HL7v2 surveillance feeds',
     icon: PlugZap,
     personas: ['all', 'platform'],
     tone: 'info',
     badgeKey: 'interopIssues',
-    legacyTabIds: ['ehr', 'fhir'],
   },
   {
     id: 'search-omop',
@@ -222,7 +233,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'security', 'platform'],
     tone: 'info',
     badgeKey: 'pendingInvites',
-    legacyTabIds: ['users', 'auth'],
   },
 
   // ── Pillar III: Ancillary Monitoring, Security & Ops ──────────────────────
@@ -237,7 +247,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'platform'],
     tone: 'critical',
     badgeKey: 'workerFailed',
-    legacyTabIds: ['health'],
   },
   {
     id: 'conformance',
@@ -274,7 +283,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     personas: ['all', 'security'],
     tone: 'info',
     badgeKey: 'audit24h',
-    legacyTabIds: ['audit'],
   },
   {
     id: 'release',
@@ -285,42 +293,13 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     description: 'Delivery readiness tracker, environment metadata & release checklists',
     icon: KanbanSquare,
     personas: ['all', 'platform'],
-    legacyTabIds: ['roadmap'],
   },
 ] as const;
 
-export const LEGACY_ADMIN_TAB_TO_PATH: Record<string, string> = {
-  dashboard: '/admin',
-  command: '/admin',
-  users: '/admin/platform/access',
-  auth: '/admin/platform/access?view=auth',
-  access: '/admin/platform/access',
-  health: '/admin/ops/runtime',
-  runtime: '/admin/ops/runtime',
-  governance: '/admin/clinical/measures',
-  measures: '/admin/clinical/measures',
-  terminologies: '/admin/clinical/terminologies',
-  knowledge: '/admin/clinical/knowledge',
-  identity: '/admin/clinical/identity',
-  'ai-cds': '/admin/clinical/ai-cds',
-  fhir: '/admin/platform/interop?view=legacy-fhir',
-  ehr: '/admin/platform/interop',
-  interop: '/admin/platform/interop',
-  etl: '/admin/platform/warehouse',
-  warehouse: '/admin/platform/warehouse',
-  'search-omop': '/admin/platform/search-omop',
-  conformance: '/admin/ops/conformance',
-  alerts: '/admin/ops/alerts',
-  audit: '/admin/ops/audit',
-  roadmap: '/admin/ops/release',
-  release: '/admin/ops/release',
-};
-
-export function resolveAdminRouteFromLegacy(tabOrId: string | undefined | null): string {
-  if (!tabOrId) return '/admin';
-  const normalized = tabOrId.trim().toLowerCase();
-  if (normalized.startsWith('/admin')) return normalized;
-  return LEGACY_ADMIN_TAB_TO_PATH[normalized] ?? '/admin';
+export function findAdminNavItem(id: string | undefined | null): AdminNavItem | undefined {
+  if (!id) return undefined;
+  const normalized = id.trim().toLowerCase();
+  return ADMIN_NAV_ITEMS.find((item) => item.id === normalized);
 }
 
 export function matchAdminNavItem(pathname: string): AdminNavItem {

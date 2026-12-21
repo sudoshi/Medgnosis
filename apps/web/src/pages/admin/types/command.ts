@@ -43,7 +43,7 @@ export interface AdminCommandSummary {
     orgId: number | null;
   };
   truthSignals: {
-    measureEvaluator: 'sql' | 'cql' | string;
+    measureEvaluator: 'sql';
     surveillanceMode: 'simulated' | 'hl7v2' | string;
     cloudAiBaaSigned: boolean;
     localAuthEnabled: boolean;
