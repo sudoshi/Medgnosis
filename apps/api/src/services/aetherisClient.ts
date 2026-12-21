@@ -297,7 +297,8 @@ export async function verifyTierCSuspectWithMedGemma(
         prompt,
         stream: false,
         format: 'json',
-        options: { temperature: 0, num_predict: 200 },
+        think: false,
+        options: { temperature: 0, num_predict: 240 },
       }),
       signal: controller.signal,
     });
