@@ -1,10 +1,10 @@
 [Unit]
-Description=Run the SanteDB MPI audit ship-queue watchdog every 5 minutes
+Description=Run the SanteDB MPI audit ship-queue watchdog every 15 minutes (30 min after boot)
 
 [Timer]
-OnBootSec=5min
-OnUnitActiveSec=5min
-AccuracySec=30s
+OnBootSec=30min
+OnUnitActiveSec=15min
+AccuracySec=2min
 Persistent=true
 
 [Install]

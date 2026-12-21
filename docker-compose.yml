@@ -18,7 +18,7 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    restart: unless-stopped
+    restart: "no"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/nginx-health"]
       interval: 5s
@@ -52,7 +52,7 @@ services:
         condition: service_healthy
       solr:
         condition: service_healthy
-    restart: unless-stopped
+    restart: "no"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3002/health').then(r=>{if(!r.ok)throw 1}).catch(()=>process.exit(1))"]
       interval: 10s
@@ -83,7 +83,7 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-    restart: unless-stopped
+    restart: "no"
     deploy:
       resources:
         limits:
@@ -101,7 +101,7 @@ services:
       - "6379"
     volumes:
       - redis_data:/data
-    restart: unless-stopped
+    restart: "no"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -134,7 +134,7 @@ services:
       - solr_data:/var/solr
       - ./solr/search/conf:/opt/solr/server/solr/configsets/search/conf:ro
       - ./solr/clinical/conf:/opt/solr/server/solr/configsets/clinical/conf:ro
-    restart: unless-stopped
+    restart: "no"
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8983/solr/admin/info/system"]
       interval: 10s
@@ -155,7 +155,7 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
-    restart: unless-stopped
+    restart: "no"
     profiles:
       - dev
     networks:
@@ -178,7 +178,7 @@ services:
       hapi.fhir.enforce_referential_integrity_on_write: "false"
       hapi.fhir.allow_external_references: "true"
       JAVA_OPTS: "-Xmx1300m -Xms512m"
-    restart: unless-stopped
+    restart: "no"
     profiles:
       - cql
     deploy:
@@ -210,7 +210,7 @@ services:
       POSTGRES_DB: santedb
     volumes:
       - santedb_db_data:/var/lib/postgresql/data
-    restart: unless-stopped
+    restart: "no"
     profiles:
       - mpi
     networks:
@@ -228,7 +228,7 @@ services:
     volumes:
       - ./docker/santempi/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf:ro
       - santedb_arr_logs:/var/log/atna
-    restart: unless-stopped
+    restart: "no"
     profiles:
       - mpi
     networks:
@@ -270,7 +270,7 @@ services:
       - ./docker/santempi/santedb.audit_accountability.config.xml:/santedb/config/santedb.audit_accountability.config.xml:ro
     ports:
       - "8099:8080" # FHIR base at http://localhost:8099/fhir (host); santempi:8080 in-network
-    restart: unless-stopped
+    restart: "no"
     profiles:
       - mpi
     deploy:
