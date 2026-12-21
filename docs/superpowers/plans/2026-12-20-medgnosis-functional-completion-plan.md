@@ -1,0 +1,358 @@
+# Medgnosis Functional Completion Plan (Post-Aetheris)
+
+- **Date:** 2026-12-20
+- **Baseline:** `main` @ `70c15d2` (deployed, prod `/health` 200, CI + Migration Check green)
+- **Supersedes as the active task list:** `2026-06-18-medgnosis-application-completion-plan.md`
+  (kept as the item-level ledger; housekeeping changes listed in §7) and
+  `2026-12-20-medgnosis-aetheris-overhaul-plan.md` (complete; `feat/aetheris-overhaul` merged).
+- **Research basis:** four read-only audits at `70c15d2`. Each covered one area:
+  1. every unchecked completion-plan item (107);
+  2. every Admin roadmap ledger claim (60);
+  3. route-by-route UI wiring and fake behavior;
+  4. live runtime, CI, migrations and workers.
+
+  P0 findings below were re-verified by hand against source.
+
+> **Working rule:** the auto-deploy daemon ships any `.ts/.tsx/.css/.html` change under
+> `apps/*/src` and `packages/*/src` within 60 s, regardless of branch. All work in this plan
+> is done in a `git worktree` (e.g. `../Medgnosis-fc`) and merged to `main` per phase.
+
+---
+
+## 1. Where "41/60 deliverables" comes from
+
+`apps/web/src/pages/admin/RoadmapTab.tsx` (rendered by `/admin/ops/release` →
+`ops/ReleaseInfoPage.tsx`):
+
+- `INITIAL_ROADMAP_ITEMS` is a **hardcoded array of 15 items × exactly 4 tasks = 60**.
+- The counter is `items.flatMap(i => i.tasks).filter(t => t.done).length` → **41**.
+  - 8 items "complete" × 4 = 32
+  - CMS122 drift 2, QDM expansion 1, Prod onboarding 1, Validators 0, Scheduled ops 1,
+    Payer/ADT 1, Release 3 → +9
+- "Application Readiness %" is a different number: items with `status === 'complete'` / 15 =
+  8/15 = **53%**.
+- Nothing is computed from code, tests, the DB, or the completion plan. The 4-tasks-per-item
+  shape is editorial, so the denominator 60 has no meaning beyond "15 headings × 4 bullets".
+- The inline status dropdown only mutates React state and resets on reload.
+
+### Is 41 true?
+
+A claim-by-claim check against code gives **~38/60 actually done (31/60 strictly)**:
+
+| Verdict | Count | Items |
+|---|---:|---|
+| Verified | 36 | Includes 7 with material caveats (#22, #24, #34, #49, #51, #57, #58) |
+| Overstated (marked done, isn't) | 4 | #8 Gemini "escalation" (it's an alternate provider, no BAA gate); #10 Care Lists 6M trend (synthesized from `patient_id*31%7`, no history); #16 Surveillance/DQ (simulator default; DQ scorecard = 5 static rows from migration 043); #30 Measure Governance promotion/drift UI (now unreachable) |
+| Unverifiable in code | 1 | #5 Ollama version / GPU latency |
+| Understated (marked open, is done/partial) | 2 + 4 | Done: #46 DEQM validator samples (in CI), #51 stale/failed-run alerting (built, off by default). Partial: #38 negation fixtures, #43 sandbox evidence, #45 QI-Core fixtures (3, not a matrix), #50 nightly cron exists |
+
+Item-level descriptions are also stale:
+- "All 11 Admin tabs" → there are now 15 console pages.
+- "Production deploys gated by typecheck/lint/E2E/migration dry-run" → `auto-deploy.sh` runs
+  only build + local health. CI runs after the fact.
+- The E2E admin smoke runs entirely against mocks.
+
+**Fix:** Phase G replaces the static ledger with this plan's phases as the source, with
+per-task evidence links and no fake inline status editing.
+
+---
+
+## 2. Current state in one page
+
+**Solid and live:**
+- Auth/OIDC/MFA.
+- Patient search (Solr).
+- Measures, Bundles, Population Finder, Close-the-Loop, Anticipatory/AMP, Data Quality,
+  Coding/V28, Alerts.
+- Encounter Note / SuperNote.
+- Patient cockpit for **any** patient (not just the 4 archetypes).
+- EHR tenant registry / SMART / Backend Services / Bulk ledger (Epic sandbox tenant 2 proven).
+- QDM bridge + CQL shadow (SQL authoritative by default).
+- Aetheris sidecar on `:8010` with medgemma2 on GPU.
+- Abby 2.0.
+- 17 BullMQ workers; nightly 02:00 + 5-min surveillance.
+- 93/93 migrations applied.
+- `tsc` clean for api + web.
+
+**What's wrong, grouped:**
+
+| Group | Finding | Evidence |
+|---|---|---|
+| **Safety** | Cockpit "Commit to EHR" never sends `proposedTherapies`, so the Layer 4 drug-safety veto loops over an empty array | `PatientTodoDrawer.tsx:238-249` vs `routes/cockpit/index.ts:231,256` |
+| **Safety** | `commit-todo` inserts client-supplied ICD-10s as active chronic problems: no server re-derivation, no provenance, provider fallback `2816` | `routes/cockpit/index.ts:202-355, 292` |
+| **Safety** | `patients:write` is declared but never enforced; analysts can mutate clinical data | `services/auth/permissions.ts:11`, `utils/authz.ts:109` |
+| **Truthfulness** | "EHR FHIR R4 synced" / "FHIR R4 Task sync ready" messages; nothing is sent to an EHR | `routes/cockpit/index.ts:120-140, 353`; `PatientTodoDrawer.tsx:300` |
+| **Truthfulness** | Panel Command (`/dashboard`, the default home) KPIs are constants/floors/scaled counts, labeled `live_edw_hybrid`; always injects `SYN-AETH-*` demo patients; "top leverage" = unordered 800-row sample | `services/clinicalCore/panelCommand.ts:73-137, 256-517` |
+| **Truthfulness** | Cockpit missing-lab defaults (SBP 128, eGFR 80, HbA1c 5.5) make missing look normal; colonoscopy/mammogram always overdue and lung CT/AAA never fire for real patients | `patientCockpit.ts:700, 735, 1025-1032, 1316-1348` |
+| **Truthfulness** | Surveillance shows a live dot over simulated vitals; "Advance stream" writes random-walk data to `phm_rt` | `SurveillancePage.tsx:412, 452-470`; `services/surveillance.ts:147` |
+| **PHI** | Abby sends name/DOB/MRN to Gemini/OpenAI with no BAA gate (Anthropic has one); search grounding on by default; saved `ai_provider_settings` never read by Abby | `routes/abby/index.ts:332-378`; `contextBuilder.ts:91`; `config.ts:133` |
+| **PHI** | Access JWT (`/ws?token=`) written in plaintext to the API journal | `journalctl -u medgnosis-api` |
+| **Regression** | Admin rebuild (`44bb485`) unrouted `AdminPage.tsx`. Lost from the UI: measure CQL promotion, semantic-drift worklist/reviews, QDM bridge status/issue triage; Bulk replay/resume/cancel, Bulk schedule create; FHIR endpoint CRUD; mat-view refresh; tenant discover/test-connection. APIs intact, ~4k lines of dead tab code | `App.tsx:111-130`; `MeasureGovernanceTab.tsx`, `EhrIntegrationsTab.tsx` |
+| **Broken wiring** | Alert slide-over Acknowledge sends `PATCH`; route is `POST` → 404 | `AlertSlideOver.tsx:46` vs `routes/alerts/index.ts:52` |
+| **Broken wiring** | Admin HL7v2 ingest sends `{ raw }`; server reads `body.message` → 400 | `ClinicalInteropPage.tsx:293` vs `routes/surveillance/index.ts:106` |
+| **Broken wiring** | "SMART discovery refresh" calls `GET diagnostics`, not `POST /discover` | `ClinicalInteropPage.tsx:242-245` |
+| **Broken wiring** | Solr CDC selects `mo.order_datetime` (column is `start_datetime`); 667 queued events stuck | `packages/solr/src/sync/cdc-listener.ts:262` |
+| **Ops** | SanteMPI audit watchdog timer dead since Dec 9 ("unit to trigger vanished"), not wanted by `timers.target`; MPI is enabled | `scripts/santempi-audit-watchdog.timer` (uncommitted edit pending) |
+| **Ops** | Uncommitted: `docker-compose.yml` restart policy → `"no"`, watchdog timer cadence; untracked `aetheris/.../uv.lock` | `git status` |
+| **Ops** | 60 failed surveillance jobs (PG `CONNECT_TIMEOUT` Dec 19); 31 leftover nightly repeat keys; stale `mindlog-*` queues in the shared Redis | Redis |
+| **Local-only state** | Cockpit dispositions (Snooze 90d / Does Not Have / Dismiss / CDS override reason) live only in React state; no persist, no audit | `PatientSections.tsx:652, 755-848, 183-194` |
+| **Local-only state** | Settings notification/data toggles persisted but never read; roadmap dropdown local-only; Abby threads/tasks in localStorage | `SettingsPage.tsx:287-305, 382-394` |
+
+---
+
+## 3. Phased plan
+
+Order is by clinical risk first, then restoring what used to work, then completing workflows.
+Each phase is one worktree branch → merge → auto-deploy → prod health + targeted smoke →
+devlog entry. Every task ships with a regression test.
+
+### Phase A — Clinical safety & truthfulness (P0)
+
+Goal: nothing on screen claims a check, a sync, or a number that didn't happen.
+
+- [ ] **A1 Layer 4 on commit.**
+  - Drawer sends staged What-If therapies as `proposedTherapies: [{ ingredient, dailyDoseMg }]`,
+    which means therapy items need an RxNorm ingredient on the intervention model.
+  - Server **rejects** (422) any therapy-type intervention that arrives without an
+    ingredient, instead of silently skipping the veto.
+  - Tests: allergy veto, renal (eGFR) veto, K⁺ veto through the HTTP route.
+- [ ] **A2 Server-derived problem-list writes.**
+  - `commit-todo` accepts only `conditionId`s present in the server's own
+    `unlistedConditions` for that patient. Client-sent ICD-10/name are ignored.
+  - Migration adds `source` (`aetheris_cockpit`), `source_evidence_ref`, `entered_by_user_id`
+    to the problem-list write.
+  - Remove the `?? 2816` provider fallback: 422 if no provider can be resolved.
+- [ ] **A3 Enforce `patients:write`.** Add a `requirePermission('patients:write')` preHandler on
+  every clinical mutation: care gaps, notes, orders, problem list, cockpit commit/delegate,
+  close-the-loop resolve, population-finder dispositions. Route-family test matrix in
+  `utils/authz.test.ts`.
+- [ ] **A4 Honest integration labels.**
+  - Replace "EHR FHIR R4 synced", "FHIR R4 Task sync ready" and the static "Host EHR
+    Connected · FHIR R4 Auto-Mapped" with "Saved to Medgnosis (not sent to EHR)".
+  - Show EHR write-back only when a tenant with write scope actually received it, which is
+    future work.
+- [ ] **A5 Panel Command de-fabrication.** For each KPI either:
+  - compute it from data (panel size, today's schedule from encounters, open loops / AMP /
+    MTM / alerts **filtered by provider**); or
+  - mark it `modeled` with a visible "Modeled estimate" chip; or
+  - remove it.
+
+  Also:
+  - Rank "top leverage" with an `ORDER BY` on risk/gap burden within the provider panel.
+  - Archetype injection only when `AETHERIS_DEMO_ARCHETYPES=true` (default false in prod).
+  - Set `dataSource` honestly.
+- [ ] **A6 Missing ≠ normal.** Cockpit returns `null` + "No result on file" for missing
+  analytes. Calculators that need them report "insufficient data". Derive colonoscopy and
+  mammogram history from procedure/observation tables. Lung CT / AAA use smoking history
+  from observations when present, otherwise "unknown".
+- [ ] **A7 Surveillance source banner.** When the source is the simulator, show "SIMULATED
+  DATA" in place of the live dot. "Advance stream" is admin-only and non-prod-gated
+  (`SURVEILLANCE_ALLOW_SIMULATOR_TICK`).
+- [ ] **A8 Cloud AI PHI gate.**
+  - `GEMINI_BAA_SIGNED` / `OPENAI_BAA_SIGNED`, mirroring Anthropic; without one, Abby sends
+    de-identified context only.
+  - Search grounding defaults off.
+  - Abby reads `ai_provider_settings` (migration 094) as the runtime override.
+  - Add an AI-output disclaimer in the Abby panel and cockpit synthesis (completion-plan
+    item 543).
+- [ ] **A9 Redact `token` query param** in Fastify request/error serializers. Test that
+  a logged `/ws?token=` URL is masked.
+
+Exit: tests for A1–A9; Playwright cockpit commit spec asserts the veto path and honest labels;
+prod smoke on one real (non-archetype) patient.
+
+### Phase B — Restore admin capability lost in the console rebuild (P0/P1)
+
+APIs exist and are tested; this phase is UI wiring only.
+
+- [ ] **B1 Measure Governance** (`clinical/MeasureGovernancePage.tsx`):
+  - promotion configs + promote-to-CQL (dry-run, then confirm);
+  - semantic-drift dossier/worklist with review state, assignee, comments;
+  - QDM bridge status, runs, and issue triage (`PATCH /admin/qdm-bridge/issues/:id/triage`);
+  - per-measure `/measures/:code/dossier` deck evidence.
+
+  Port from `MeasureGovernanceTab.tsx`, restyled onto the console primitives.
+- [ ] **B2 Clinical Interop** (`platform/ClinicalInteropPage.tsx`):
+  - Bulk import replay, failed-file resume, job cancel, Bulk-job QDM replay;
+  - Bulk schedule create/edit;
+  - FHIR endpoint create/edit/delete;
+  - tenant `POST /discover`, `test-connection`, `capabilities`, `patient-context-refresh`,
+    `onboarding-profile`.
+- [ ] **B3 Warehouse:** re-add refresh-mat-views (`POST /admin/refresh-mat-views`) and
+  refresh-measures.
+- [ ] **B4 Admin E2E contract:** extend `admin-release-smoke.spec.ts` to assert every
+  mutation control above is present and posts to the right endpoint. This catches the next
+  rebuild regression.
+- [ ] **B5 Delete dead code** once B1–B4 land: `AdminPage.tsx`; the old tabs `DashboardTab`,
+  `UsersTab`, `AuthProvidersTab`, `SystemHealthTab`, `MeasureGovernanceTab`, `FhirTab`,
+  `EhrIntegrationsTab`, `EtlTab`, `AuditTab` and their tests; `DashboardPage.tsx` +
+  `pages/dashboard/*` (`MOCK_SCHEDULE`); `/patients/:id/classic`. Migrate Abby's legacy
+  `ADMIN_TABS` names to the 15-page registry. Before deletion, run `git log` on the worktree
+  merge-base to confirm the deletions (sweep-regression rule).
+
+### Phase C — Broken wiring & ops hygiene (P1, one small branch)
+
+- [ ] C1 Alert Acknowledge `api.patch` → `api.post` (`AlertSlideOver.tsx:46`) + test.
+- [ ] C2 HL7 ingest body `{ raw }` → `{ message }` (`ClinicalInteropPage.tsx:293`) + test.
+- [ ] C3 Discovery button → `POST /ehr/admin/tenants/:id/discover`.
+- [ ] C4 Solr CDC `mo.order_datetime` → `mo.start_datetime`. Drain the 667 queued
+  events and confirm `medgnosis-cdc` clean. Solr indexers/CDC also honor `active_ind`
+  (devlog open item 5), followed by a reindex.
+- [ ] C5 Watchdog timer:
+  - fix the Description ("every 15 minutes");
+  - commit the timer + `docker-compose.yml` restart-policy edits;
+  - `systemctl enable --now santempi-audit-watchdog.timer` (WantedBy `timers.target`);
+  - verify it fires.
+- [ ] C6 Decide on `aetheris/aegis-clinical-engine/uv.lock`. Recommend committing it,
+  since the systemd unit runs from the tree.
+- [ ] C7 Redis hygiene:
+  - clear the 31 stale `bull:medgnosis-nightly:repeat:*` job keys;
+  - retry or clean the 60 failed surveillance jobs after confirming the PG timeout cause;
+  - move or retire the `mindlog-*` queues (owner confirmation before deleting anything).
+
+### Phase D — Clinical workflow completion (P1)
+
+- [ ] **D1 Persist cockpit dispositions.**
+  - New `app.cockpit_disposition` table: patient, item ref, action, reason, user, expires_at
+    for snooze.
+  - API + audit, wired to `/population-finder/:id/reject` where it applies.
+  - Dispositions survive reload and suppress the item until expiry.
+- [ ] **D2 Care-gap actions:** close / defer / document-exception UI on the cockpit
+  prevention view and the patient care-gaps tab using the existing
+  `GET/PATCH /care-gaps` hooks.
+- [ ] **D3 Panel delegation creates real work:** delegation writes a care-team task
+  (reuse close-the-loop or a new `app.care_task`) visible in a worklist. Labeled "not sent
+  to EHR".
+- [ ] **D4 Surface hydrated EHR data:** immunizations, care plans, goals, care team,
+  medication dispense/administration, service requests in the patient workspace
+  (completion-plan items 312/608). Immunizations also feed cockpit prevention.
+- [ ] **D5 Close-the-loop outcomes:** wire `GET /close-the-loop/outcomes` into
+  `CloseTheLoopPage` (time-to-close, closure rate by type). Finish the scoped/windowed API +
+  desktop/mobile E2E (devlog open item 7).
+- [ ] **D6 Cohorts:** create + preview UI on `CohortManagerPage` (`POST /cohorts`,
+  `/cohorts/preview`).
+- [ ] **D7 Notes:** amend / delete (soft) for finalized notes (`/clinical-notes/:id/amend`)
+  with audit.
+- [ ] **D8 Rule families:** referral leakage, no-show risk, unresolved-critical-alert
+  escalation in `workers/rules-engine.ts`, with fixtures.
+- [ ] **D9 Real trends:** Care Lists sparklines from a nightly per-patient gap-count snapshot
+  (new small table written by the nightly job). Measures "vs last month" from
+  `fact_measure_result` history. Until then, remove both.
+- [ ] **D10 Settings honesty:** remove the notification/data toggles that nothing reads, or
+  wire the notification ones to alert dispatch. Add a self-service password-change section,
+  additive only and using the existing `change-password` endpoint (auth rules apply).
+
+### Phase E — Operator & release hardening (P1/P2)
+
+- [ ] E1 Admin "Run QDM/CQL shadow refresh" endpoint + button wrapping `runQdmShadowRefresh`
+  (bounded, audited, single-flight lock).
+- [ ] E2 Health: keep `/health` cheap; add `/health/deps` (Redis, worker heartbeat, Solr,
+  CQL sidecar, Aetheris sidecar, MPI). Auto-deploy and System Health use it.
+- [ ] E3 Auto-deploy gates: after build, run the public-hostname smoke and `/health/deps`,
+  and **fail loudly** (keep the previous `dist` and alert) instead of logging.
+  `deploy-production.sh:52` must exit non-zero on failure.
+- [ ] E4 API latency/error metrics: Fastify `onResponse` hook → per-route p50/p95/error-rate
+  rollup in Redis, shown on Runtime Ops.
+- [ ] E5 Audit durability: replace the swallowed failure (`plugins/audit.ts:35`) with a
+  durable outbox (Redis list → drain worker) + system alert on backlog. Audit cockpit
+  synthesis **successes** and Abby config `clear`/`offline`.
+- [ ] E6 Enable system + EHR-sync nightly alerts with a configured destination (owner picks
+  webhook/email). Schedule mat-view ETL in the nightly job. Turn on `QDM shadow nightly`
+  once E1 confirms runtime cost.
+- [ ] E7 Retention: `fhir_ingest_staging` purge after successful EDW hydration (N days),
+  export-artifact retention, audit retention + archive export. Policy values need an owner
+  decision; code defaults are conservative and configurable.
+- [ ] E8 Admin mutation contract tests for the untested routes: `revoke-sessions`,
+  `etl/run`, queue retry/resume, knowledge rule status.
+
+### Phase F — Standards & conformance (in-code portion, P2)
+
+- [ ] F1 FHIR MeasureReport fixtures (individual + summary) validated in CI.
+- [ ] F2 QRDA Cat I: emit QDM data-element entries, not only population organizers.
+- [ ] F3 QI-Core fixture matrix: Patient, Encounter, Condition, Observation (lab/vital),
+  MedicationRequest, Procedure, Immunization, negation rationale. Run in CI.
+- [ ] F4 DEQM: additional Gaps-in-Care bundles (open gap, closed gap, prospective).
+- [ ] F5 Public SMART Health IT launch regression in CI (no credentials needed).
+- [ ] F6 QDM: cumulative medication duration (daysSupply), actor/entity relationships
+  (performer/requester → QDM participant).
+- [ ] F7 Measure deck evidence tied to a persisted smoke-run execution, not a static record.
+  Extend the deck to CMS165/130/125 as shadow-only.
+- [ ] F8 Conformance page chips reflect last actual validator **results** (CI artifact or
+  local run record), not file existence. DQ scorecard computed by the DQ worker, not
+  migration-043 seed rows.
+
+### Phase G — Source of truth & docs (P2, runs alongside)
+
+- [ ] G1 **Roadmap ledger rebuilt:**
+  - Move it to `packages/shared/src/roadmap/ledger.ts` (typed, one entry per plan phase/task
+    with `evidence: string[]` file refs).
+  - Drop the fixed 4-task shape.
+  - Remove the local-only status dropdown.
+  - The KPI reads "N of M tasks verified" with the denominator defined by this plan.
+  - A unit test fails if an entry is marked done without evidence.
+- [ ] G2 README / `.env.example` truth pass:
+  - Gemini/OpenAI/Abby/`AETHERIS_ENGINE_URL` envs.
+  - Remove stale "gaps" that are done.
+  - Correct the surveillance and QDM-scheduling statements.
+  - Remove the BAA claim until A8 lands.
+- [ ] G3 Role/permission matrix runbook updated: `/abby`, `/cockpit`, `/admin/queues`,
+  `/admin/ai/provider`, `/admin/knowledge/*`, `patients:write` from A3. Access page reads
+  the matrix from `permissions.ts` (export it), not a static array.
+- [ ] G4 Known-limitations doc + user-visible link; admin workflow doc; measure governance
+  workflow doc.
+- [ ] G5 Update `current-state.md` (last updated 2026-06-26) to point here; record this
+  baseline.
+
+---
+
+## 4. Blocked on owner, clinical, or external input (not scheduled as code work)
+
+| Item | Needs | Unblocks |
+|---|---|---|
+| Provider identity binding (`resolveProviderId` `LIMIT 1` → `app_users.provider_id`) | Policy for analysts/admins; touches protected auth | Correct per-clinician panels; A5 provider filtering |
+| Two seeded demo provider accounts + `SYN-AETH` patients in prod | Keep, rebind, or disable | Completion-plan 507; A5 default |
+| CMS122 drift adjudication + promotion decision | Clinical reviewer | Roadmap #35/#36; any CQL-authoritative measure |
+| Production Epic / Oracle Health registration, interactive SMART launch cert | Vendor credentials | Completion-plan Phase 3 externals |
+| Cypress/CVU+, QPP validator runs | Tool access / accounts | F2 external pass, roadmap #47 |
+| BAA (Gemini/OpenAI), HIPAA program, safety governance, pilot site | Legal / org | A8 identified-PHI mode; Phase 9 |
+| Backup/restore drill for the 345 GB warehouse | Ops window | Completion-plan 499–501 |
+| Retention periods (staging, exports, audit) | Compliance decision | E7 values |
+| Attribution rosters, payer claims/EOB, ADT/HIE feed | Data partner | Roadmap #54–#56 |
+| Remaining 5 high npm advisories (openai, zod, @fastify/swagger-ui majors) | Upgrade window | Security baseline |
+
+---
+
+## 5. Sequencing & sizing
+
+| Phase | Priority | Est. effort | Depends on |
+|---|---|---|---|
+| C Broken wiring & ops | P1 (do first, ~½ day, low risk) | S | — |
+| A Safety & truthfulness | P0 | L | A3 before D1–D3 |
+| B Restore admin capability | P0/P1 | M | — |
+| D Clinical workflows | P1 | L | A2, A3 |
+| E Operator & release | P1/P2 | M | E2 before E3 |
+| F Standards in-code | P2 | M | — |
+| G Source of truth | P2 | S | G1 after A–B land |
+
+Recommended order: **C → A → B → D → E → F**, with G alongside. C goes first because it is
+small and fixes things that are broken today. A and B are the gate for calling the product
+"functionally complete".
+
+## 6. Definition of functionally complete
+
+1. No user-visible number, status, or sync claim that isn't computed from data or explicitly
+   labeled modeled/simulated.
+2. Every safety gate described in the guardrails executes on every path that can commit
+   clinical content.
+3. Every admin capability that has an API has a reachable, E2E-asserted control, or is
+   documented as API-only.
+4. Every clinician action that looks persistent is persisted and audited.
+5. The roadmap ledger is generated from evidence-backed entries.
+
+## 7. Housekeeping on the 2026-06-18 completion plan
+
+- Tick now (done in code): lines 286, 293, 300, 342.
+- Annotate as **regressed until Phase B** (UI lost in `44bb485`): 318, 319, 320, 362, 371,
+  372, 430, 443, 446, 449; weakened 465.
+- Item counts at `70c15d2`: 107 unchecked = 4 done-in-code, 44 partial, 18 open-code,
+  41 open-external.

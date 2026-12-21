@@ -10,6 +10,7 @@ devlogs do not override the current codebase state.
 
 ## Active Completion Track
 
+- **[Functional completion plan (2026-12-20)](plans/2026-12-20-medgnosis-functional-completion-plan.md) — ACTIVE task list as of `70c15d2`.** Post-Aetheris audit: P0 safety/truthfulness gaps, admin capabilities lost in the console rebuild, and the 41/60 roadmap explanation. The 2026-06-18 plan below remains the item-level ledger.
 - [Application completion plan](plans/2026-06-18-medgnosis-application-completion-plan.md) - phased todo list for unfinished application work.
 - [EHR integration current-state devlog](devlogs/2026-06-17-ehr-integration-current-state-devlog.md) - current EHR/SMART/Bulk/QDM integration status and gaps.
 - [FHIR/QDM bridge completion devlog](devlogs/2026-06-18-fhir-qdm-dimensional-bridge-completion.md) - completed QDM/CQL shadow-governance milestone and CMS122 promotion hold evidence.
