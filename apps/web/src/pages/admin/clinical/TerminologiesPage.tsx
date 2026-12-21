@@ -66,7 +66,7 @@ export function TerminologiesPage() {
   const codes = codesQ.data?.data ?? [];
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
@@ -159,15 +159,15 @@ export function TerminologiesPage() {
 
       {/* Tab 1: Code Systems Matrix + Measure Bridge Drift */}
       {subTab === 'vocab' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
-          <section className="xl:col-span-5 neo-surface p-0 overflow-hidden min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch xl:flex-1 xl:min-h-0 xl:grid-rows-[minmax(0,1fr)]">
+          <section className="xl:col-span-5 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
             <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
                 Standard Reference Vocabularies
               </h3>
               <span className="sig-chip info text-[8.5px]">Standard DB</span>
             </div>
-            <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
@@ -207,8 +207,8 @@ export function TerminologiesPage() {
             </div>
           </section>
 
-          <section className="xl:col-span-7 neo-surface p-0 overflow-hidden min-w-0">
-            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+          <section className="xl:col-span-7 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between shrink-0">
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Measure ↔ VSAC Bridge &amp; Version Drift
               </h3>
@@ -216,7 +216,7 @@ export function TerminologiesPage() {
                 {summary?.measureBridges.length ?? 0} measures
               </span>
             </div>
-            <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
@@ -273,7 +273,7 @@ export function TerminologiesPage() {
 
       {/* Tab 2: Interactive VSAC Value Set Explorer */}
       {subTab === 'explorer' && (
-        <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
           <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
@@ -299,7 +299,7 @@ export function TerminologiesPage() {
               <QueryError what="VSAC value sets catalog" onRetry={() => void catalogQ.refetch()} />
             </div>
           ) : (
-            <div className="max-h-[420px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>

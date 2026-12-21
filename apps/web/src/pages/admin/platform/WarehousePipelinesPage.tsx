@@ -139,7 +139,7 @@ export function WarehousePipelinesPage() {
   const displayResult = polledJob?.result ?? syncResult;
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       {/* Header + Pre-Flight Guarded Pipeline Command Bar */}
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -342,15 +342,15 @@ export function WarehousePipelinesPage() {
 
       {/* Tab 1: Star Mat Views + Top EDW Tables */}
       {workbenchTab === 'views' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
-          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch xl:flex-1 xl:min-h-0 xl:grid-rows-[minmax(0,1fr)]">
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
             <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
                 Star Materialized Views · phm_star
               </h3>
               <span className="font-data text-[10px] text-ghost">{schema?.starMatViews.length ?? 0} views</span>
             </div>
-            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
@@ -382,14 +382,14 @@ export function WarehousePipelinesPage() {
             </div>
           </section>
 
-          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
-            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between shrink-0">
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 EDW Scale — Largest Tables · phm_edw
               </h3>
               <span className="font-data text-[10px] text-ghost">Top 12 by row count</span>
             </div>
-            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
@@ -419,14 +419,14 @@ export function WarehousePipelinesPage() {
 
       {/* Tab 2: ETL Run History + Searchable Migration Ledger */}
       {workbenchTab === 'ledgers' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
-          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch xl:flex-1 xl:min-h-0 xl:grid-rows-[minmax(0,1fr)]">
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
             <div className="px-3 py-2 border-b border-edge/25">
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Recent ETL Execution Ledger · phm_edw.etl_log
               </h3>
             </div>
-            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
@@ -466,8 +466,8 @@ export function WarehousePipelinesPage() {
             </div>
           </section>
 
-          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0">
-            <div className="px-3 py-1.5 border-b border-edge/25 flex items-center justify-between gap-2">
+          <section className="xl:col-span-6 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
+            <div className="px-3 py-1.5 border-b border-edge/25 flex items-center justify-between gap-2 shrink-0">
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
                 Migration Ledger · public._migrations
               </h3>
@@ -481,7 +481,7 @@ export function WarehousePipelinesPage() {
                 />
               </div>
             </div>
-            <div className="max-h-[340px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>

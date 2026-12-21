@@ -9,8 +9,8 @@ import { RoadmapTab } from '../RoadmapTab.js';
 
 export function ReleaseInfoPage() {
   return (
-    <div className="space-y-2.5 min-w-0">
-      <div className="neo-surface px-3 py-2 flex items-center gap-2">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
+      <div className="neo-surface px-3 py-2 flex items-center gap-2 shrink-0">
         <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
           <KanbanSquare size={14} strokeWidth={1.7} />
         </div>

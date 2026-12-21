@@ -329,7 +329,7 @@ export function RoadmapTab() {
   };
 
   return (
-    <div className="space-y-3.5 animate-fade-up">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 animate-fade-up">
       {/* Executive Application Status KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div className="neo-surface px-3.5 py-2.5">
@@ -387,8 +387,8 @@ export function RoadmapTab() {
       </div>
 
       {/* Application Status Table */}
-      <section className="neo-surface p-0 overflow-hidden">
-        <div className="px-3.5 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
+      <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
+        <div className="px-3.5 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">
             <FileCheck2 size={13} className="text-info" aria-hidden="true" />
             <span className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-info">
@@ -437,7 +437,7 @@ export function RoadmapTab() {
           </div>
         </div>
 
-        <div className="max-h-[450px] overflow-auto scrollbar-thin">
+        <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-auto scrollbar-thin">
           <table className="w-full border-collapse text-left">
             <thead className="sticky top-0 z-10">
               <tr className="bg-[var(--bg-surface-elevated)] border-b border-edge/25 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-dim">

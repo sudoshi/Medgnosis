@@ -109,7 +109,7 @@ export function AuditExplorerPage() {
   const total = auditQ.data?.data?.total ?? 0;
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
@@ -213,8 +213,8 @@ export function AuditExplorerPage() {
       </div>
 
       {/* Forensic Ledger Table */}
-      <section className="neo-surface p-0 overflow-hidden min-w-0">
-        <div className="max-h-[430px] overflow-y-auto scrollbar-thin">
+      <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
+        <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
               <TableRow>
@@ -291,7 +291,7 @@ export function AuditExplorerPage() {
       </section>
 
       {total > LIMIT && (
-        <div className="flex items-center justify-between text-xs text-ghost">
+        <div className="flex items-center justify-between text-xs text-ghost shrink-0 pb-0.5">
           <span className="tabular-nums">
             {offset + 1}–{Math.min(offset + LIMIT, total)} of {total.toLocaleString()}
           </span>

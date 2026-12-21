@@ -322,7 +322,7 @@ export function ClinicalInteropPage() {
   };
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
@@ -361,9 +361,9 @@ export function ClinicalInteropPage() {
 
       {/* SECTION 1: EHR Tenants Master-Detail */}
       {section === 'tenants' && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch xl:flex-1 xl:min-h-0 xl:grid-rows-[minmax(0,1fr)]">
           {/* Left Tenant Directory Rail */}
-          <aside className="xl:col-span-4 neo-surface p-0 overflow-hidden min-w-0">
+          <aside className="xl:col-span-4 neo-surface p-0 overflow-hidden min-w-0 flex flex-col xl:min-h-0">
             <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info">
                 Tenant Registry ({tenants.length})
@@ -381,7 +381,7 @@ export function ClinicalInteropPage() {
             ) : tenants.length === 0 ? (
               <div className="p-5 text-center text-xs text-ghost">No EHR tenants configured.</div>
             ) : (
-              <div className="divide-y divide-edge/15 max-h-[440px] overflow-y-auto scrollbar-thin">
+              <div className="divide-y divide-edge/15 min-h-[260px] max-h-[65vh] xl:max-h-none xl:flex-1 overflow-y-auto scrollbar-thin">
                 {tenants.map((t) => {
                   const active = t.id === selectedTenantId;
                   return (

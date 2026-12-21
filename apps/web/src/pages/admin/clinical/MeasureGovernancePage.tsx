@@ -157,7 +157,7 @@ export function MeasureGovernancePage() {
   const totals = library?.totals;
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       {/* Compact Header & Sub-View Switcher */}
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -250,7 +250,7 @@ export function MeasureGovernancePage() {
 
       {/* Sub-View 1: Full Quality Measures Library */}
       {subView === 'library' && (
-        <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
           {/* Single-Row Filter Bar */}
           <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
@@ -311,7 +311,7 @@ export function MeasureGovernancePage() {
             </div>
           </div>
 
-          <div className="max-h-[430px] overflow-y-auto scrollbar-thin">
+          <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                 <TableRow>

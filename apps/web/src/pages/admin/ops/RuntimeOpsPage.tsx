@@ -106,7 +106,7 @@ export function RuntimeOpsPage() {
     queueDomain === 'all' ? queues : queues.filter((q) => groupForQueue(q) === queueDomain);
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
@@ -217,8 +217,8 @@ export function RuntimeOpsPage() {
       )}
 
       {/* Unified BullMQ Queues Console with Domain Filter Pills */}
-      <section className="neo-surface p-0 overflow-hidden min-w-0">
-        <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2">
+      <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
+        <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info mr-1">
               BullMQ Workers &amp; Queues
@@ -241,7 +241,7 @@ export function RuntimeOpsPage() {
           </div>
           <span className="font-data text-[10px] text-ghost tabular-nums">{visibleQueues.length} queues</span>
         </div>
-        <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+        <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
               <TableRow>

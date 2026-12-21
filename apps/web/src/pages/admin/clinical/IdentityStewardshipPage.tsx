@@ -131,7 +131,7 @@ export function IdentityStewardshipPage() {
   );
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
@@ -214,7 +214,7 @@ export function IdentityStewardshipPage() {
       )}
 
       {subTab === 'queue' && (
-        <div className="space-y-2.5">
+        <div className="flex flex-col gap-2.5 lg:flex-1 lg:min-h-0">
           {/* Reason Filter Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1">
@@ -250,7 +250,7 @@ export function IdentityStewardshipPage() {
           )}
 
           {/* Side-by-Side Diff Adjudication Cards */}
-          <div className="space-y-2.5 max-h-[430px] overflow-y-auto scrollbar-thin pr-0.5">
+          <div className="space-y-2.5 min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin pr-0.5">
         {filteredReviews.map((review) => {
           const nameDiff = hasMismatch(review.persons, (p) => `${p.firstName} ${p.lastName}`);
           const dobDiff = hasMismatch(review.persons, (p) => p.dateOfBirth);
@@ -378,7 +378,7 @@ export function IdentityStewardshipPage() {
 
       {/* Recent Merge Audit Ledger with Safe Un-Merge */}
       {subTab === 'merges' && (
-        <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
           <div className="px-3 py-2 border-b border-edge/25 flex items-center justify-between">
             <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
               Recent Merge Ledger &amp; Reversibility
@@ -388,7 +388,7 @@ export function IdentityStewardshipPage() {
           {merges.length === 0 ? (
             <p className="p-6 text-center text-xs text-ghost">No merges recorded yet.</p>
           ) : (
-            <div className="divide-y divide-edge/15 max-h-[420px] overflow-y-auto scrollbar-thin">
+            <div className="divide-y divide-edge/15 min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
               {merges.map((entry) => (
                 <div key={entry.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="space-y-0.5 min-w-0">

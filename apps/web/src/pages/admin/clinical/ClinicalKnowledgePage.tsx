@@ -123,7 +123,7 @@ export function ClinicalKnowledgePage() {
   );
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0">
       <div className="neo-surface px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary-bg)] text-[var(--primary)] shrink-0">
@@ -218,8 +218,8 @@ export function ClinicalKnowledgePage() {
       </div>
 
       {tab === 'rules' && (
-        <section className="neo-surface p-0 overflow-hidden min-w-0">
-          <div className="max-h-[410px] overflow-y-auto scrollbar-thin">
+        <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
+          <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                 <TableRow>
@@ -295,8 +295,8 @@ export function ClinicalKnowledgePage() {
       )}
 
       {tab === 'bundles' && (
-        <section className="neo-surface p-0 overflow-hidden min-w-0">
-          <div className="max-h-[410px] overflow-y-auto scrollbar-thin">
+        <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
+          <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                 <TableRow>
@@ -348,8 +348,8 @@ export function ClinicalKnowledgePage() {
       )}
 
       {tab === 'risk-models' && (
-        <section className="neo-surface p-0 overflow-hidden min-w-0">
-          <div className="max-h-[410px] overflow-y-auto scrollbar-thin">
+        <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
+          <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                 <TableRow>
@@ -386,15 +386,15 @@ export function ClinicalKnowledgePage() {
       )}
 
       {tab === 'protocols' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-start">
-          <section className="neo-surface p-0 overflow-hidden min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-stretch lg:flex-1 lg:min-h-0 lg:grid-rows-[minmax(0,1fr)]">
+          <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:min-h-0">
             <div className="px-3 py-2 border-b border-edge/25 flex items-center gap-1.5">
               <ShieldCheck size={12} className="text-info" />
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Standing Auto-Order Protocols
               </h3>
             </div>
-            <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
@@ -421,14 +421,14 @@ export function ClinicalKnowledgePage() {
             </div>
           </section>
 
-          <section className="neo-surface p-0 overflow-hidden min-w-0">
-            <div className="px-3 py-2 border-b border-edge/25 flex items-center gap-1.5">
+          <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:min-h-0">
+            <div className="px-3 py-2 border-b border-edge/25 flex items-center gap-1.5 shrink-0">
               <Layers size={12} className="text-info" />
               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-bright">
                 Standard &amp; Custom Cohorts
               </h3>
             </div>
-            <div className="max-h-[380px] overflow-y-auto scrollbar-thin">
+            <div className="min-h-[260px] max-h-[60vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
                   <TableRow>
