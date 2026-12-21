@@ -26,10 +26,14 @@ vi.mock('../../services/superNote.js', () => ({
   getSuperNoteSubmissionArtifact: mockGetArtifact,
 }));
 
-vi.mock('../../utils/authz.js', () => ({
-  requirePatientAccess: vi.fn().mockResolvedValue(true),
-  scopedProviderId: vi.fn().mockReturnValue(7),
-}));
+vi.mock('../../utils/authz.js', async () => {
+  const actual = await vi.importActual<typeof import('../../utils/authz.js')>('../../utils/authz.js');
+  return {
+    ...actual,
+    requirePatientAccess: vi.fn().mockResolvedValue(true),
+    scopedProviderId: vi.fn().mockReturnValue(7),
+  };
+});
 
 import superNoteRoutes from './index.js';
 import type { JwtPayload } from '../../plugins/auth.js';
@@ -382,6 +386,43 @@ describe('POST /supernote/:patientId/submit-fhir — attested FHIR R4 EHR submis
 
     expect(res.statusCode).toBe(422);
     expect(res.json().error.code).toBe('SAFETY_GATE_VETO');
+    await app.close();
+  });
+
+  it('refuses read-only analyst role (403) on clinical write routes (augment, submit-fhir, finalize)', async () => {
+    const analystUser: JwtPayload = {
+      sub: 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff',
+      email: 'analyst@example.test',
+      role: 'analyst',
+      org_id: 'org-1',
+    };
+    const app = await buildApp(analystUser);
+
+    const augRes = await app.inject({ method: 'POST', url: '/42/augment', payload: {} });
+    expect(augRes.statusCode).toBe(403);
+
+    const subRes = await app.inject({
+      method: 'POST',
+      url: '/42/submit-fhir',
+      payload: {
+        executive_synthesis: 'Read-only analyst attempt.',
+        curated_actions: [],
+        attested: true,
+        attestation_statement: 'N/A',
+      },
+    });
+    expect(subRes.statusCode).toBe(403);
+
+    const finRes = await app.inject({
+      method: 'POST',
+      url: '/42/finalize',
+      payload: { ap: [{ icd10_code: 'I10', plan: 'Continue' }] },
+    });
+    expect(finRes.statusCode).toBe(403);
+
+    expect(mockAugment).not.toHaveBeenCalled();
+    expect(mockSubmitFhir).not.toHaveBeenCalled();
+    expect(mockFinalize).not.toHaveBeenCalled();
     await app.close();
   });
 });

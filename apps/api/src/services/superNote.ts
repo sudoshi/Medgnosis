@@ -18,6 +18,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { sql } from '@medgnosis/db';
+import { formatCkmRisk10 } from '@medgnosis/shared';
 import type {
   CockpitPatientResponse,
   SuperNoteAiAugmentationState,
@@ -287,7 +288,7 @@ export function synthesizeEbmActions(
           citation: iv.guideline,
         },
         patientBasis: [
-          `10Y AHA PREVENT CVD: ${cockpit.derived.prevent.total10}%`,
+          `10Y CKM CVD est.: ${formatCkmRisk10(cockpit.derived.prevent)}`,
           ...(cockpit.derived.kdigo ? [`KDIGO Stage: ${cockpit.derived.kdigo.code} (${cockpit.derived.kdigo.risk})`] : []),
           ...iv.linkedAnalytes.map((a) => `Target analyte: ${a}`),
         ],
@@ -307,15 +308,23 @@ export function synthesizeEbmActions(
     for (const prev of cockpit.preventionItems) {
       if (prev.status === 'up_to_date') continue;
       if (seenTitles.has(prev.title.toLowerCase())) continue;
+      const isNeedsHistory = prev.status === 'needs_history';
       const actionId = `prev-${prev.id}`;
       actions.push({
         actionId,
         domain: 'preventive_care_gap',
-        priority: prev.status === 'upgraded_diagnostic' ? 'high' : 'moderate',
+        priority:
+          prev.status === 'upgraded_diagnostic'
+            ? 'high'
+            : isNeedsHistory
+              ? 'routine'
+              : 'moderate',
         title: prev.title,
         clinicalRationale: prev.detail,
         recommendedOrder: prev.recommendedOrder,
-        defaultPlanText: `Order ${prev.recommendedOrder} (${prev.authority} ${prev.grade}).`,
+        defaultPlanText: isNeedsHistory
+          ? `Confirm screening history before ordering ${prev.recommendedOrder} (${prev.authority} ${prev.grade}).`
+          : `Order ${prev.recommendedOrder} (${prev.authority} ${prev.grade}).`,
         organSystem: prev.category === 'general' ? 'Preventive' : 'Cardiometabolic',
         ownerRole: 'PCP / RN Care Manager',
         evidence: {
@@ -330,13 +339,15 @@ export function synthesizeEbmActions(
           prev.detail,
           ...(prev.horizonNote ? [prev.horizonNote] : []),
         ],
-        projectedImpact: 'Closes prospective HEDIS / USPSTF quality care gap',
+        projectedImpact: isNeedsHistory
+          ? 'Verify prior external screening history before ordering'
+          : 'Closes prospective HEDIS / USPSTF quality care gap',
         safetyCheck: {
           status: 'clear',
           detail: 'Non-invasive screening / diagnostic proposal',
         },
         fhirResourceTarget: 'ServiceRequest',
-        defaultDisposition: 'accept',
+        defaultDisposition: isNeedsHistory ? 'defer' : 'accept',
         sourceCockpitId: prev.id,
       });
       seenTitles.add(prev.title.toLowerCase());
@@ -447,7 +458,9 @@ function buildCockpitTelemetry(cockpit: CockpitPatientResponse | null): SuperNot
     bmi: cockpit.vitals.bmi,
     safetyHazardCount: cockpit.safetyHazards.length,
     unlistedConditionCount: cockpit.unlistedConditions.length,
-    openCareGapCount: cockpit.preventionItems.filter((p) => p.status !== 'up_to_date').length,
+    openCareGapCount: cockpit.preventionItems.filter(
+      (p) => p.status !== 'up_to_date' && p.status !== 'needs_history',
+    ).length,
     layer4ChecksRun: cockpit.verification.checksRun,
     layer4Status: cockpit.verification.status,
     fdaPosture: cockpit.verification.fdaPosture,

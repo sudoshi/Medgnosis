@@ -733,8 +733,11 @@ export function SuperNotePage() {
               {telemetry.kdigoCode && (
                 <span className="sig-chip caution">{telemetry.kdigoCode}</span>
               )}
-              <span className="text-bright">
-                10Y PREVENT <strong>{telemetry.prevent10YrPct}%</strong>
+              <span className="text-bright" title="CKM cardiovascular risk heuristic (not published AHA PREVENT equations)">
+                10Y CKM est.{' '}
+                <strong>
+                  {telemetry.prevent10YrPct > 0 ? `${telemetry.prevent10YrPct}%` : 'Insufficient data'}
+                </strong>
               </span>
               {telemetry.fib4 != null && (
                 <span className="text-dim">FIB-4 {telemetry.fib4.toFixed(2)}</span>
