@@ -186,7 +186,7 @@ export interface DomainSummaryRow {
 }
 
 export interface ConditionRegisterResponse {
-  source: 'postgres' | 'canonical_seed';
+  source: 'database' | 'canonical_seed';
   assumptions: {
     paymentYear: number;
     baseRatePmpm: number;
@@ -205,7 +205,9 @@ export interface ConditionRegisterResponse {
     hccBearingCount: number;
     costModeledCount: number;
     netSavingCount: number;
-    oigFlaggedCount: number;
+    oigAuditFlagCount: number;
+    meanRevenuePerCaptureUsd: number;
+    liveSuspectTotal: number;
   };
 }
 

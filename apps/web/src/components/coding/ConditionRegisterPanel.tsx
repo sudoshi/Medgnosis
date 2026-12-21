@@ -111,7 +111,7 @@ export function ConditionRegisterPanel({ fillViewport = false }: ConditionRegist
                 <strong className="text-bright tabular-nums">{usd(reg.assumptions.revenuePerRaf)}</strong> / 1.000 RAF
               </span>
               <span className="sig-chip info text-[9px] uppercase font-bold">
-                {reg.source === 'postgres' ? 'Live EDW' : 'Canonical Seed'}
+                {reg.source === 'database' ? 'Live EDW' : 'Canonical Seed'}
               </span>
             </>
           )}
