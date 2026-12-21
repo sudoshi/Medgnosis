@@ -241,6 +241,12 @@ export interface PanelModelRow {
 export interface PanelModelResponse {
   assumptions: ConditionRegisterResponse['assumptions'];
   inputs: { panelSize: number; confirmPct: number; treatPct: number; useLiveCounts: boolean };
+  sourceSummary?: {
+    liveCountRows: number;
+    benchmarkRows: number;
+    liveSuspectTotal: number;
+    panelLiveSuspectTotal: number;
+  };
   totals: {
     membersCaptured: number;
     annualRevenueUsd: number;

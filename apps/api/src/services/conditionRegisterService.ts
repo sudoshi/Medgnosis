@@ -377,7 +377,7 @@ export async function getPanelModelData(params: PanelModelParams = {}) {
   );
 
   const rows = reg.entries.map((e) => {
-    const suspectCount = useLive && e.live_suspect_count > 0
+    const suspectCount = useLive
       ? e.live_suspect_count
       : ((e.default_suspect_per_10k ?? 0) * panelSize) / 10_000;
     const membersCaptured = suspectCount * confirmPct;
@@ -398,7 +398,7 @@ export async function getPanelModelData(params: PanelModelParams = {}) {
       incremental_raf: e.effective_incremental_raf,
       revenue_per_capture_usd: e.est_annual_revenue_usd,
       suspect_count: Number(suspectCount.toFixed(1)),
-      suspect_source: useLive && e.live_suspect_count > 0 ? 'live_edw' : 'benchmark_placeholder',
+      suspect_source: useLive ? 'live_edw' : 'benchmark_placeholder',
       members_captured: Number(membersCaptured.toFixed(1)),
       annual_revenue_usd: Math.round(annualRevenueUsd),
       gross_avoided_usd: Math.round(grossAvoidedUsd),
@@ -420,9 +420,18 @@ export async function getPanelModelData(params: PanelModelParams = {}) {
     { membersCaptured: 0, annualRevenueUsd: 0, grossAvoidedUsd: 0, interventionCostUsd: 0, netMedicalImpactUsd: 0 },
   );
 
+  const liveCountRows = rows.filter((r) => r.suspect_source === 'live_edw').length;
+  const liveSuspectTotal = rows.reduce((acc, r) => acc + (r.suspect_source === 'live_edw' ? r.suspect_count : 0), 0);
+
   return {
     assumptions: reg.assumptions,
     inputs: { panelSize, confirmPct, treatPct, useLiveCounts: useLive },
+    sourceSummary: {
+      liveCountRows,
+      benchmarkRows: rows.length - liveCountRows,
+      liveSuspectTotal,
+      panelLiveSuspectTotal: reg.headlines.liveSuspectTotal,
+    },
     totals: {
       ...totals,
       membersCaptured: Number(totals.membersCaptured.toFixed(1)),

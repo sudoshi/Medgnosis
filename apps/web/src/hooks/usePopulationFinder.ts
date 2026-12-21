@@ -57,6 +57,19 @@ export function usePopulationFinder(params: string | FinderFilterParams = 'pendi
 
 type DismissReason = 'does_not_have' | 'snooze';
 
+export interface TierCVerifyResult {
+  candidatePairsFound: number;
+  verifiedCount: number;
+  llmVerified: number;
+  affirmed: number;
+  vetoedUnverifiedSpan: number;
+  vetoedNegation: number;
+  fallbackDeterministic: number;
+  inserted: number;
+  dryRun: boolean;
+  elapsedMs: number;
+}
+
 export interface ExpandedScanResult {
   scanned: number;
   detected: number;
@@ -92,5 +105,11 @@ export function useFinderActions() {
     onSuccess: invalidate,
   });
 
-  return { accept, reject, dismiss, runExpanded };
+  const verifyTierC = useMutation({
+    mutationFn: (opts?: { maxVerifications?: number; dryRun?: boolean }) =>
+      api.post<TierCVerifyResult>('/population-finder/verify-tier-c', opts ?? { maxVerifications: 20 }),
+    onSuccess: invalidate,
+  });
+
+  return { accept, reject, dismiss, runExpanded, verifyTierC };
 }

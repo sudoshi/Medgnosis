@@ -10,6 +10,7 @@ import { finderDismissSchema } from '@medgnosis/shared';
 import { applyBulk, type BulkAction, type PlanEntry } from '../../services/problemListService.js';
 import { requirePatientWrite } from '../../utils/authz.js';
 import { runExpandedConditionFinder } from '../../services/conditionDetector.js';
+import { runTierCMedGemmaBatch } from '../../services/tierCBatchVerifier.js';
 
 interface CandidateRow {
   candidate_id: number;
@@ -120,6 +121,32 @@ export default async function populationFinderRoutes(fastify: FastifyInstance): 
     const limit = Math.max(1, Math.min(1000, Number(body.limit ?? 150) || 150));
     const result = await runExpandedConditionFinder(limit);
     await request.auditLog('scan', 'finder_expanded_v28', String(limit), result);
+    return reply.send({ success: true, data: result });
+  });
+
+  // POST /population-finder/verify-tier-c — local MedGemma 2 batch note verifier (Layer 4 span+negation gates)
+  fastify.post('/verify-tier-c', { preHandler: requirePatientWrite }, async (request, reply) => {
+    const body = (request.body ?? {}) as {
+      maxVerifications?: number;
+      maxNotes?: number;
+      conditionIds?: string[];
+      dryRun?: boolean;
+    };
+    const result = await runTierCMedGemmaBatch({
+      maxVerifications: Math.max(1, Math.min(100, Number(body.maxVerifications ?? 20) || 20)),
+      maxNotes: Math.max(10, Math.min(10_000, Number(body.maxNotes ?? 5000) || 5000)),
+      conditionIds: Array.isArray(body.conditionIds) ? body.conditionIds.slice(0, 30) : undefined,
+      dryRun: Boolean(body.dryRun),
+    });
+    await request.auditLog('verify_tier_c', 'finder_tier_c_medgemma', String(result.verifiedCount), {
+      candidatePairsFound: result.candidatePairsFound,
+      llmVerified: result.llmVerified,
+      affirmed: result.affirmed,
+      vetoedUnverifiedSpan: result.vetoedUnverifiedSpan,
+      vetoedNegation: result.vetoedNegation,
+      inserted: result.inserted,
+      dryRun: result.dryRun,
+    });
     return reply.send({ success: true, data: result });
   });
 

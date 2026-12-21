@@ -67,6 +67,7 @@ export function ConditionRegisterPanel({ fillViewport = false }: ConditionRegist
   const [panelSize, setPanelSize] = useState(10_000);
   const [confirmPct, setConfirmPct] = useState(40);
   const [treatPct, setTreatPct] = useState(50);
+  const [useLiveCounts, setUseLiveCounts] = useState(true);
 
   const registerQuery = useConditionRegister({
     domain,
@@ -81,6 +82,7 @@ export function ConditionRegisterPanel({ fillViewport = false }: ConditionRegist
     panelSize,
     confirmPct: confirmPct / 100,
     treatPct: treatPct / 100,
+    useLiveCounts,
   });
 
   const reg = registerQuery.data?.data;
@@ -399,10 +401,41 @@ export function ConditionRegisterPanel({ fillViewport = false }: ConditionRegist
         </div>
       ) : (
         <div className={fillViewport ? 'flex flex-col flex-1 min-h-0 gap-2.5' : 'space-y-3'}>
-          <div className="neo-surface p-3 grid grid-cols-1 md:grid-cols-3 gap-4 flex-shrink-0">
+          <div className="neo-surface p-3 flex flex-col gap-3 flex-shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-edge/20">
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="font-semibold text-bright">Suspect Count Source:</span>
+                <div className="inline-flex items-center rounded-md border border-edge/30 bg-[var(--bg-well)] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setUseLiveCounts(true)}
+                    className={`px-2.5 py-0.5 rounded text-[10.5px] font-semibold transition-colors ${
+                      useLiveCounts ? 'bg-[var(--bg-surface)] text-emerald shadow-xs' : 'text-dim hover:text-bright'
+                    }`}
+                  >
+                    Live EDW Suspects{mod?.sourceSummary ? ` (${mod.sourceSummary.panelLiveSuspectTotal.toLocaleString()})` : ''}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUseLiveCounts(false)}
+                    className={`px-2.5 py-0.5 rounded text-[10.5px] font-semibold transition-colors ${
+                      !useLiveCounts ? 'bg-[var(--bg-surface)] text-info shadow-xs' : 'text-dim hover:text-bright'
+                    }`}
+                  >
+                    Benchmark / 10k Scaling
+                  </button>
+                </div>
+              </div>
+              <span className="text-[10px] text-ghost">
+                {useLiveCounts
+                  ? `Strictly using live phm_edw.population_finder_candidate counts (${mod?.sourceSummary?.liveSuspectTotal?.toLocaleString() ?? 0} HCC-bearing suspects; 0 where none detected)`
+                  : `Scaling workbook default suspect rates per 10,000 members to ${panelSize.toLocaleString()} panel size`}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <label className="space-y-1 text-[11px]">
               <div className="flex justify-between">
-                <span className="font-semibold text-dim">MA / ACO-REACH Panel Size</span>
+                <span className="font-semibold text-dim">{useLiveCounts ? 'Panel Denominator (PMPM)' : 'MA / ACO-REACH Panel Size'}</span>
                 <span className="font-data font-bold text-bright tabular-nums">{panelSize.toLocaleString()}</span>
               </div>
               <input
@@ -447,6 +480,7 @@ export function ConditionRegisterPanel({ fillViewport = false }: ConditionRegist
                 className="w-full accent-[var(--primary)]"
               />
             </label>
+            </div>
           </div>
 
           {mod && (
@@ -513,7 +547,12 @@ export function ConditionRegisterPanel({ fillViewport = false }: ConditionRegist
                         )}
                       </td>
                       <td className="py-1.5 px-2 font-data text-[10.5px] text-dim">{r.primary_hcc ?? '—'}</td>
-                      <td className="py-1.5 px-2 text-right font-data text-[10.5px] tabular-nums text-dim">{r.suspect_count}</td>
+                      <td className="py-1.5 px-2 text-right font-data text-[10.5px] tabular-nums text-dim whitespace-nowrap">
+                        {r.suspect_count}
+                        <span className={`ml-1 text-[8px] font-bold uppercase ${r.suspect_source === 'live_edw' ? 'text-emerald' : 'text-ghost'}`}>
+                          {r.suspect_source === 'live_edw' ? 'EDW' : 'est'}
+                        </span>
+                      </td>
                       <td className="py-1.5 px-2 text-right font-data text-[10.5px] tabular-nums text-bright">{r.members_captured}</td>
                       <td className="py-1.5 px-2 text-right font-data text-[10.5px] tabular-nums font-semibold text-info">
                         {usd(r.annual_revenue_usd)}

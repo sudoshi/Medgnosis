@@ -17,6 +17,7 @@ import {
   Play,
   Search,
   ShieldAlert,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useToast } from '../stores/ui.js';
@@ -284,7 +285,7 @@ export function PopulationFinderPage() {
   const [domain, setDomain] = useState<string>('all');
   const [tier, setTier] = useState<string>('all');
   const { data, isLoading, isError, refetch } = usePopulationFinder({ status, domain, tier });
-  const { runExpanded } = useFinderActions();
+  const { runExpanded, verifyTierC } = useFinderActions();
   const toast = useToast();
 
   const candidates = data?.data ?? [];
@@ -294,6 +295,21 @@ export function PopulationFinderPage() {
     { key: 'accepted', label: 'Accepted' },
     { key: 'rejected', label: 'Dismissed' },
   ];
+
+  const handleVerifyTierC = (): void => {
+    verifyTierC.mutate(
+      { maxVerifications: 20, dryRun: false },
+      {
+        onSuccess: (res) => {
+          const d = res?.data;
+          toast.success(
+            `MedGemma 2 reviewed ${d?.verifiedCount ?? 0} notes · ${d?.affirmed ?? 0} affirmed · ${d?.vetoedNegation ?? 0} neg-vetoed · ${d?.inserted ?? 0} new`,
+          );
+        },
+        onError: () => toast.error('Tier C MedGemma batch failed or unauthorized'),
+      },
+    );
+  };
 
   const handleScan = (): void => {
     runExpanded.mutate(150, {
@@ -355,6 +371,17 @@ export function PopulationFinderPage() {
             >
               <Play size={10} aria-hidden="true" />
               <span>{runExpanded.isPending ? 'Scanning...' : 'Run 81-Condition Scan'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleVerifyTierC}
+              disabled={verifyTierC.isPending}
+              title="Run local MedGemma 2 Tier C/D verification across clinical, consult & diagnostic notes"
+              className="neo-btn py-0.5 px-2.5 text-[10.5px] disabled:opacity-50"
+            >
+              <Sparkles size={10} aria-hidden="true" />
+              <span>{verifyTierC.isPending ? 'Verifying...' : 'Verify Tier C (MedGemma)'}</span>
             </button>
 
             <Link to="/coding" className="neo-btn py-0.5 px-2 text-[10.5px]">
