@@ -7,7 +7,8 @@
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCircle2, ExternalLink, X, AlertTriangle, Info } from 'lucide-react';
-import { api } from '../../services/api.js';
+import { api, apiErrorMessage } from '../../services/api.js';
+import { useToast } from '../../stores/ui.js';
 import { relativeTime } from '../../utils/time.js';
 import { useCockpitStore } from '../../stores/cockpit.js';
 import { QueryError } from '../QueryError.js';
@@ -34,6 +35,7 @@ export function AlertSlideOver() {
   const open = useCockpitStore((s) => s.alertDrawerOpen);
   const setOpen = useCockpitStore((s) => s.setAlertDrawerOpen);
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['alerts', 'slide-over'],
@@ -43,10 +45,11 @@ export function AlertSlideOver() {
   });
 
   const acknowledge = useMutation({
-    mutationFn: (id: string) => api.patch(`/alerts/${id}/acknowledge`),
+    mutationFn: (id: string) => api.post(`/alerts/${id}/acknowledge`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['alerts'] });
     },
+    onError: (err) => toast.error(apiErrorMessage(err, 'Failed to acknowledge alert')),
   });
 
   if (!open) return null;

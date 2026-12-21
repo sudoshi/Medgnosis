@@ -59,7 +59,7 @@ export async function reindexEncounters(
         e.provider_id
       FROM phm_edw.encounter e
       LEFT JOIN phm_edw.organization o ON o.org_id = e.org_id
-      WHERE e.encounter_id > ${cursor}
+      WHERE e.encounter_id > ${cursor} AND e.active_ind = 'Y'
       ORDER BY e.encounter_id ASC
       LIMIT ${batchSize}
     `;

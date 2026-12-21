@@ -2407,8 +2407,9 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
     if (method === 'GET' && apiPath === '/admin/integrations/registry') {
       return fulfillJson(route, successBody({
         integrations: [
-          { id: 'epic-r4', name: 'Epic FHIR R4', type: 'fhir', status: 'configured', endpoint: 'https://fhir.epic.com/r4' },
-          { id: 'orthanc-pacs', name: 'Orthanc RIS/PACS', type: 'dicom', status: 'configured', endpoint: 'http://orthanc:8042' },
+          // Mirrors IntegrationDescriptor from apps/api/src/services/integrations/index.ts.
+          { key: 'epic-fhir', title: 'Epic (EHR) via FHIR R4 / SMART / UDAP', status: 'enabled', standards: ['FHIR R4', 'SMART on FHIR'], note: 'Release smoke fixture.' },
+          { key: 'ris-pacs', title: 'RIS / PACS (medical imaging)', status: 'planned', standards: ['DICOMweb (QIDO/WADO/STOW)'], note: 'Release smoke fixture.' },
         ],
         surveillanceSource: 'simulated',
       }));

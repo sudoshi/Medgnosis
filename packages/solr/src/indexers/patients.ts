@@ -76,7 +76,7 @@ export async function reindexPatients(
         ORDER BY prh.computed_at DESC
         LIMIT 1
       ) rh ON true
-      WHERE p.patient_id > ${cursor}
+      WHERE p.patient_id > ${cursor} AND p.active_ind = 'Y'
       ORDER BY p.patient_id ASC
       LIMIT ${batchSize}
     `;

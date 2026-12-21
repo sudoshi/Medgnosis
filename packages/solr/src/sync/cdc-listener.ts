@@ -15,46 +15,22 @@ import { sql } from '@medgnosis/db';
 import RedisLib from 'ioredis';
 const Redis = RedisLib.default ?? RedisLib;
 import { SolrClient } from '../client.js';
+import { CDC_TABLES, needsRowFetch, planCdcEvent } from './cdc-plan.js';
+import type { CdcEvent, SolrCore } from './cdc-plan.js';
 
 // ---------------------------------------------------------------------------
-// Types
+// Table mapping (single source: ./cdc-plan.ts)
 // ---------------------------------------------------------------------------
 
-interface CdcEvent {
-  table: string;
-  id: number;
-  op: 'INSERT' | 'UPDATE' | 'DELETE';
-}
-
-// Table -> Solr core mapping
-const TABLE_CORE_MAP: Record<string, string> = {
-  patient: 'search',
-  care_gap: 'search',
-  encounter: 'clinical',
-  condition_diagnosis: 'clinical',
-  observation: 'clinical',
-  medication_order: 'clinical',
-};
-
-// Table -> primary key column
-const TABLE_PK_MAP: Record<string, string> = {
-  patient: 'patient_id',
-  care_gap: 'care_gap_id',
-  encounter: 'encounter_id',
-  condition_diagnosis: 'condition_diagnosis_id',
-  observation: 'observation_id',
-  medication_order: 'medication_order_id',
-};
-
-// Table -> Solr doc_type + id prefix
-const TABLE_DOCTYPE_MAP: Record<string, string> = {
-  patient: 'patient',
-  care_gap: 'care_gap',
-  encounter: 'encounter',
-  condition_diagnosis: 'condition',
-  observation: 'observation',
-  medication_order: 'medication',
-};
+const TABLE_CORE_MAP: Record<string, SolrCore> = Object.fromEntries(
+  Object.entries(CDC_TABLES).map(([t, spec]) => [t, spec.core]),
+);
+const TABLE_PK_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(CDC_TABLES).map(([t, spec]) => [t, spec.pk]),
+);
+const TABLE_DOCTYPE_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(CDC_TABLES).map(([t, spec]) => [t, spec.docType]),
+);
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -121,7 +97,7 @@ async function fetchAndMapDoc(
           WHERE prh.patient_id = p.patient_id
           ORDER BY prh.computed_at DESC LIMIT 1
         ) rh ON true
-        WHERE p.patient_id = ${id}
+        WHERE p.patient_id = ${id} AND p.active_ind = 'Y'
       `;
       if (rows.length === 0) return null;
       const r = rows[0];
@@ -154,7 +130,7 @@ async function fetchAndMapDoc(
         FROM phm_edw.care_gap cg
         JOIN phm_edw.patient p ON p.patient_id = cg.patient_id
         LEFT JOIN phm_edw.measure_definition md ON md.measure_id = cg.measure_id
-        WHERE cg.care_gap_id = ${id}
+        WHERE cg.care_gap_id = ${id} AND cg.active_ind = 'Y'
       `;
       if (rows.length === 0) return null;
       const r = rows[0];
@@ -186,7 +162,7 @@ async function fetchAndMapDoc(
           e.disposition, e.provider_id
         FROM phm_edw.encounter e
         LEFT JOIN phm_edw.organization o ON o.org_id = e.org_id
-        WHERE e.encounter_id = ${id}
+        WHERE e.encounter_id = ${id} AND e.active_ind = 'Y'
       `;
       if (rows.length === 0) return null;
       const r = rows[0];
@@ -211,7 +187,7 @@ async function fetchAndMapDoc(
           cd.diagnosis_status, cd.onset_date
         FROM phm_edw.condition_diagnosis cd
         JOIN phm_edw.condition c ON c.condition_id = cd.condition_id
-        WHERE cd.condition_diagnosis_id = ${id}
+        WHERE cd.condition_diagnosis_id = ${id} AND cd.active_ind = 'Y'
       `;
       if (rows.length === 0) return null;
       const r = rows[0];
@@ -235,7 +211,7 @@ async function fetchAndMapDoc(
           ob.value_numeric, ob.value_text, ob.units,
           ob.observation_datetime
         FROM phm_edw.observation ob
-        WHERE ob.observation_id = ${id}
+        WHERE ob.observation_id = ${id} AND ob.active_ind = 'Y'
       `;
       if (rows.length === 0) return null;
       const r = rows[0];
@@ -259,11 +235,11 @@ async function fetchAndMapDoc(
         SELECT
           mo.medication_order_id, mo.patient_id, mo.encounter_id,
           mo.medication_id, m.medication_name,
-          mo.prescription_status, mo.order_datetime,
-          mo.start_date, mo.end_date
+          mo.prescription_status,
+          mo.start_datetime, mo.end_datetime
         FROM phm_edw.medication_order mo
         JOIN phm_edw.medication m ON m.medication_id = mo.medication_id
-        WHERE mo.medication_order_id = ${id}
+        WHERE mo.medication_order_id = ${id} AND mo.active_ind = 'Y'
       `;
       if (rows.length === 0) return null;
       const r = rows[0];
@@ -306,27 +282,13 @@ async function processBatch(batch: CdcEvent[]): Promise<void> {
   const clinicalDeletes: string[] = [];
 
   for (const event of batch) {
-    const core = TABLE_CORE_MAP[event.table];
-    const docType = TABLE_DOCTYPE_MAP[event.table];
-    const pk = TABLE_PK_MAP[event.table];
-    if (!core || !docType || !pk) continue;
-
-    if (event.op === 'DELETE') {
-      const solrId = `${docType}_${event.id}`;
-      if (core === 'search') {
-        searchDeletes.push(solrId);
-      } else {
-        clinicalDeletes.push(solrId);
-      }
+    const fetched = needsRowFetch(event) ? await fetchAndMapDoc(event.table, event.id) : null;
+    const action = planCdcEvent(event, fetched);
+    if (action.kind === 'skip') continue;
+    if (action.kind === 'delete') {
+      (action.core === 'search' ? searchDeletes : clinicalDeletes).push(action.solrId);
     } else {
-      const doc = await fetchAndMapDoc(event.table, event.id);
-      if (doc) {
-        if (core === 'search') {
-          searchDocs.push(doc);
-        } else {
-          clinicalDocs.push(doc);
-        }
-      }
+      (action.core === 'search' ? searchDocs : clinicalDocs).push(action.doc);
     }
   }
 
@@ -455,17 +417,14 @@ async function deltaReindex(): Promise<void> {
 
     if (rows.length === 0) continue;
 
-    const docs: Record<string, unknown>[] = [];
-    for (const row of rows) {
-      const doc = await fetchAndMapDoc(table, row.id as number);
-      if (doc) docs.push(doc);
+    // Route through the same planner as live events so rows soft-deleted in
+    // the window are removed from Solr rather than silently skipped.
+    const events: CdcEvent[] = rows.map((row) => ({ table, id: Number(row.id), op: 'UPDATE' }));
+    for (let i = 0; i < events.length; i += BATCH_MAX_DOCS) {
+      await processBatch(events.slice(i, i + BATCH_MAX_DOCS));
     }
-
-    if (docs.length > 0) {
-      await solr.update(core, docs);
-      totalDocs += docs.length;
-      console.log(`[cdc]   ${table}: ${docs.length} docs`);
-    }
+    totalDocs += events.length;
+    console.log(`[cdc]   ${table}: ${events.length} rows reconciled`);
   }
 
   if (totalDocs > 0) {
@@ -473,7 +432,7 @@ async function deltaReindex(): Promise<void> {
     await solr.softCommit('clinical');
   }
 
-  console.log(`[cdc] Delta reindex complete: ${totalDocs} docs`);
+  console.log(`[cdc] Delta reindex complete: ${totalDocs} rows`);
 }
 
 // ---------------------------------------------------------------------------

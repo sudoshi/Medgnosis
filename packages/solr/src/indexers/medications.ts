@@ -45,7 +45,7 @@ export async function reindexMedications(
         mo.prescription_status
       FROM phm_edw.medication_order mo
       JOIN phm_edw.medication m ON m.medication_id = mo.medication_id
-      WHERE mo.medication_order_id > ${cursor}
+      WHERE mo.medication_order_id > ${cursor} AND mo.active_ind = 'Y'
       ORDER BY mo.medication_order_id ASC
       LIMIT ${batchSize}
     `;

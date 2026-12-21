@@ -81,7 +81,7 @@ export async function reindexCareGaps(
       FROM phm_edw.care_gap cg
       JOIN phm_edw.patient p ON p.patient_id = cg.patient_id
       LEFT JOIN phm_edw.measure_definition md ON md.measure_id = cg.measure_id
-      WHERE cg.care_gap_id > ${cursor}
+      WHERE cg.care_gap_id > ${cursor} AND cg.active_ind = 'Y'
       ORDER BY cg.care_gap_id ASC
       LIMIT ${batchSize}
     `;

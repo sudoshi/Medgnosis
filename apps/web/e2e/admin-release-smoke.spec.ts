@@ -195,4 +195,37 @@ test.describe('Admin release smoke', () => {
     expect(unhandledApiRequests).toEqual([]);
     expect(runtimeErrors).toEqual([]);
   });
+
+  test('Clinical Interop mutation controls post to the routes the API exposes', async ({ page }) => {
+    const unhandledApiRequests: string[] = [];
+    const mutations: Array<{ method: string; path: string; body: unknown }> = [];
+
+    await seedAuthenticatedSession(page, standardAdminUser, standardAdminAuthTokens);
+    await mockAdminReleaseSmokeApis(page, unhandledApiRequests);
+    // Registered after the shared mock, so these take precedence for the mutations under test.
+    await page.route(/\/api\/v1\/(ehr\/admin\/tenants\/\d+\/(discover|diagnostics)|surveillance\/hl7v2\/ingest)$/, async (route) => {
+      const request = route.request();
+      mutations.push({
+        method: request.method(),
+        path: new URL(request.url()).pathname.replace(/^\/api\/v1/, ''),
+        body: request.postDataJSON() as unknown,
+      });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) });
+    });
+
+    await page.goto('/admin/platform/interop');
+    await page.getByRole('button', { name: 'Run diagnostics' }).click();
+    await expect.poll(() => mutations.map((m) => `${m.method} ${m.path}`)).toContainEqual(
+      expect.stringMatching(/^POST \/ehr\/admin\/tenants\/\d+\/discover$/),
+    );
+
+    await page.goto('/admin/platform/interop?view=external-feeds');
+    const sample = 'MSH|^~\\&|MONITOR|ICU|MEDGNOSIS|PHM|20261220120000||ORU^R01|1|P|2.5.1';
+    await page.locator('#hl7-ingest-box').fill(sample);
+    await page.getByRole('button', { name: 'Ingest HL7v2 Message' }).click();
+    await expect.poll(() => mutations.find((m) => m.path === '/surveillance/hl7v2/ingest')?.body).toEqual({ message: sample });
+
+    expect(mutations.some((m) => m.path.endsWith('/diagnostics'))).toBe(false);
+    expect(unhandledApiRequests).toEqual([]);
+  });
 });

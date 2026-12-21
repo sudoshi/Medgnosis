@@ -240,7 +240,7 @@ export function ClinicalInteropPage() {
   });
 
   const diagnosticsMut = useMutation({
-    mutationFn: () => api.get(`/ehr/admin/tenants/${selectedTenantId}/diagnostics`),
+    mutationFn: () => api.post(`/ehr/admin/tenants/${selectedTenantId}/discover`, {}),
     onSuccess: () => {
       toast.success('SMART discovery & CapabilityStatement snapshot refreshed');
       void qc.invalidateQueries({ queryKey: ['ehr', 'admin'] });
@@ -290,7 +290,7 @@ export function ClinicalInteropPage() {
   });
 
   const hl7IngestMut = useMutation({
-    mutationFn: () => api.post('/surveillance/hl7v2/ingest', { raw: hl7Sample }),
+    mutationFn: () => api.post('/surveillance/hl7v2/ingest', { message: hl7Sample }),
     onSuccess: () => {
       toast.success('HL7v2 ORU^R01 message ingested');
       setHl7Sample('');

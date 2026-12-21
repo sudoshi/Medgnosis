@@ -60,7 +60,7 @@ export async function reindexConditions(
         cd.onset_date
       FROM phm_edw.condition_diagnosis cd
       JOIN phm_edw.condition c ON c.condition_id = cd.condition_id
-      WHERE cd.condition_diagnosis_id > ${cursor}
+      WHERE cd.condition_diagnosis_id > ${cursor} AND cd.active_ind = 'Y'
       ORDER BY cd.condition_diagnosis_id ASC
       LIMIT ${batchSize}
     `;
