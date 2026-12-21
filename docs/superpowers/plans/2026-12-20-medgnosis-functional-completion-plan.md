@@ -110,28 +110,51 @@ devlog entry. Every task ships with a regression test.
 
 Goal: nothing on screen claims a check, a sync, or a number that didn't happen.
 
-- [ ] **A1 Layer 4 on commit.**
+**Status 2026-12-20:** A1–A9 shipped and deployed. Batch 1 (A1–A4, A9) is `0de1e06`, with
+migration 095 applied to prod. Batch 2 (A5–A8) is `6580f99`. A10 and A11 were found during the
+work and are still open. Deviations and findings:
+
+- A1: the drawer sends intervention ids only. The server maps them to therapies
+  (`interventionTherapies.ts`) and runs the gate on its own mapping, so the client
+  can't send a dose to suppress a veto. A route-aware NSAID veto was added.
+- A5: `AETHERIS_DEMO_ARCHETYPES` defaults to **true**, not false, so today's demo keeps
+  working. **Owner decision:** set it false for any clinical deployment.
+  Three Panel Command queues were silently 0 because of SQL errors on status values (fixed).
+  CRC, mammography, Shingrix, AAA and FIB-4 sectors have no measure behind them and show
+  "No measure data".
+- A6: deriving colonoscopy/mammogram/immunization history is **deferred**.
+  `phm_edw.procedure_performed` (195 M rows) and `phm_edw.immunization` (14.7 M) have no
+  `patient_id` index, so those items report `needs_history`. **Owner decision:** create
+  `procedure_performed(patient_id, procedure_id) WHERE active_ind='Y'` and an immunization
+  patient index in a maintenance window (heavy build I/O on the NVMe).
+- A7: the tick is also refused (409) whenever the source is a real feed, in any environment.
+- A8: the streaming chat route had its own Gemini path that skipped the gate; both routes now
+  share `executeAbbyTurn`. In de-identified mode the clinician's own typed message and history
+  still go to the provider, and the UI tells them not to type identifiers. Cloud STT/TTS
+  return 412 without a BAA. Prod runs local Ollama, so prod `phiMode` is `full`.
+
+- [x] **A1 Layer 4 on commit.**
   - Drawer sends staged What-If therapies as `proposedTherapies: [{ ingredient, dailyDoseMg }]`,
     which means therapy items need an RxNorm ingredient on the intervention model.
   - Server **rejects** (422) any therapy-type intervention that arrives without an
     ingredient, instead of silently skipping the veto.
   - Tests: allergy veto, renal (eGFR) veto, K⁺ veto through the HTTP route.
-- [ ] **A2 Server-derived problem-list writes.**
+- [x] **A2 Server-derived problem-list writes.**
   - `commit-todo` accepts only `conditionId`s present in the server's own
     `unlistedConditions` for that patient. Client-sent ICD-10/name are ignored.
   - Migration adds `source` (`aetheris_cockpit`), `source_evidence_ref`, `entered_by_user_id`
     to the problem-list write.
   - Remove the `?? 2816` provider fallback: 422 if no provider can be resolved.
-- [ ] **A3 Enforce `patients:write`.** Add a `requirePermission('patients:write')` preHandler on
+- [x] **A3 Enforce `patients:write`.** Add a `requirePermission('patients:write')` preHandler on
   every clinical mutation: care gaps, notes, orders, problem list, cockpit commit/delegate,
   close-the-loop resolve, population-finder dispositions. Route-family test matrix in
   `utils/authz.test.ts`.
-- [ ] **A4 Honest integration labels.**
+- [x] **A4 Honest integration labels.**
   - Replace "EHR FHIR R4 synced", "FHIR R4 Task sync ready" and the static "Host EHR
     Connected · FHIR R4 Auto-Mapped" with "Saved to Medgnosis (not sent to EHR)".
   - Show EHR write-back only when a tenant with write scope actually received it, which is
     future work.
-- [ ] **A5 Panel Command de-fabrication.** For each KPI either:
+- [x] **A5 Panel Command de-fabrication.** For each KPI either:
   - compute it from data (panel size, today's schedule from encounters, open loops / AMP /
     MTM / alerts **filtered by provider**); or
   - mark it `modeled` with a visible "Modeled estimate" chip; or
@@ -141,25 +164,43 @@ Goal: nothing on screen claims a check, a sync, or a number that didn't happen.
   - Rank "top leverage" with an `ORDER BY` on risk/gap burden within the provider panel.
   - Archetype injection only when `AETHERIS_DEMO_ARCHETYPES=true` (default false in prod).
   - Set `dataSource` honestly.
-- [ ] **A6 Missing ≠ normal.** Cockpit returns `null` + "No result on file" for missing
+- [x] **A6 Missing ≠ normal.** Cockpit returns `null` + "No result on file" for missing
   analytes. Calculators that need them report "insufficient data". Derive colonoscopy and
   mammogram history from procedure/observation tables. Lung CT / AAA use smoking history
   from observations when present, otherwise "unknown".
-- [ ] **A7 Surveillance source banner.** When the source is the simulator, show "SIMULATED
+- [x] **A7 Surveillance source banner.** When the source is the simulator, show "SIMULATED
   DATA" in place of the live dot. "Advance stream" is admin-only and non-prod-gated
   (`SURVEILLANCE_ALLOW_SIMULATOR_TICK`).
-- [ ] **A8 Cloud AI PHI gate.**
+- [x] **A8 Cloud AI PHI gate.**
   - `GEMINI_BAA_SIGNED` / `OPENAI_BAA_SIGNED`, mirroring Anthropic; without one, Abby sends
     de-identified context only.
   - Search grounding defaults off.
   - Abby reads `ai_provider_settings` (migration 094) as the runtime override.
   - Add an AI-output disclaimer in the Abby panel and cockpit synthesis (completion-plan
     item 543).
-- [ ] **A9 Redact `token` query param** in Fastify request/error serializers. Test that
+- [x] **A9 Redact `token` query param** in Fastify request/error serializers. Test that
   a logged `/ws?token=` URL is masked.
 
-Exit: tests for A1–A9; Playwright cockpit commit spec asserts the veto path and honest labels;
-prod smoke on one real (non-archetype) patient.
+- [ ] **A10 Implement the published AHA PREVENT equations** (Khan et al., *Circulation* 2024):
+  10- and 30-year total CVD, ASCVD and HF, base and full models.
+  - Today `calcPreventCvd` is a hand-tuned heuristic that was labelled "AHA PREVENT", and the
+    HTI-1 registry claimed it was validated. Both now say "PREVENT-inspired heuristic".
+  - Port coefficients from a vetted reference implementation (e.g. the `preventr` R package or
+    the AHA supplement). Never transcribe them from memory.
+  - Golden-vector tests come from the reference. Restore the "AHA PREVENT" label and the HTI-1
+    validation text only after those tests pass.
+- [ ] **A11 eGFR source discordance.** The cockpit shows a CKD-EPI 2021 eGFR recomputed from
+  creatinine, while KDIGO staging, the CKD ghost condition and SGLT2i triggers use the
+  lab-reported eGFR.
+  - Prod patient 5001: CKD-EPI 16.9 vs reported eGFR in G2 (Synthea creatinine/eGFR are
+    inconsistent).
+  - Pick one authoritative eGFR (reported if dated within N days, else computed). Show a
+    discordance flag when the two differ by more than 30 %. Never stage on one and display
+    the other. Needs a clinical sign-off on the rule.
+
+Exit: tests for A1–A9 ✅; Playwright cockpit commit spec asserts the veto path and honest
+labels ✅; prod smoke on one real (non-archetype) patient ✅ (patient 5001, 597 ms;
+CKM `assumed_optional`, screening `needs_history`, surfaced A11).
 
 ### Phase B — Restore admin capability lost in the console rebuild (P0/P1)
 
@@ -324,6 +365,9 @@ APIs exist and are tested; this phase is UI wiring only.
 | Production Epic / Oracle Health registration, interactive SMART launch cert | Vendor credentials | Completion-plan Phase 3 externals |
 | Cypress/CVU+, QPP validator runs | Tool access / accounts | F2 external pass, roadmap #47 |
 | BAA (Gemini/OpenAI), HIPAA program, safety governance, pilot site | Legal / org | A8 identified-PHI mode; Phase 9 |
+| `AETHERIS_DEMO_ARCHETYPES` default (true today) | Owner | A5 clinical posture |
+| Patient indexes on `procedure_performed` (195 M) / `immunization` (14.7 M) | Maintenance window | A6 screening-history derivation |
+| eGFR authority rule (reported vs computed) | Clinical reviewer | A11 |
 | Backup/restore drill for the 345 GB warehouse | Ops window | Completion-plan 499–501 |
 | Retention periods (staging, exports, audit) | Compliance decision | E7 values |
 | Attribution rosters, payer claims/EOB, ADT/HIE feed | Data partner | Roadmap #54–#56 |
