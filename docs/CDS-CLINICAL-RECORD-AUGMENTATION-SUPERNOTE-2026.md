@@ -150,12 +150,13 @@ To remain exempt **Non-Device CDS** (and avoid unapproved SaMD classification), 
 
 ---
 
-## 6. Human Factors Engineering (HFE) Guardrails for the SuperNote UI
+## 6. Human Factors Engineering (HFE) Guardrails & Clinical AI Ethos
 
-Aligned with Aetheris HFE specifications ([UBUNTU_MIGRATION_HANDOFF.md](../aetheris/UBUNTU_MIGRATION_HANDOFF.md)):
-1. **Zero Raw FHIR JSON in Clinician Surfaces:** Clinicians see a crisp, human-readable **Semantic FHIR Augmentation Manifest** (resource counts, LOINC note classification, vendor compatibility pill, and `AIAST` provenance badge) and a clean **FHIR Delivery Receipt**. Raw FHIR R4 JSON is available strictly via an explicit *"Download FHIR Bundle (.json)"* interop export button for integration engineers and HIM auditors.
-2. **Adaptive Neomorphism (Dark Obsidian & Daylight Ceramic Alabaster):** Full dual-theme token fidelity (`neo-surface`, `neo-well`, `sig-chip`, `tabular-nums`, preattentive chromatic discipline).
-3. **One Unified Clinical Documentation Surface:** The legacy TipTap SOAP note page (`EncounterNotePage.tsx`), `SOAPSectionEditor.tsx`, and all `"Note"` / `"New Note"` buttons are removed so clinicians transition seamlessly from Patient Cockpit staging → **AI-Augmented SuperNote** → **FHIR EHR Submission** in a single cognitive flow.
+Aligned with Aetheris HFE specifications ([UBUNTU_MIGRATION_HANDOFF.md](../aetheris/UBUNTU_MIGRATION_HANDOFF.md)) and Medgnosis's foundational clinical ethos:
+1. **Core Ethos — AI Augments, It Never Replaces the Human Element (Strictly Clinician-Only Abby):** AI exists solely to elevate clinician situational awareness, safety verification, and documentation fidelity—never to replace or interpose itself into the human clinician–patient relationship. **Abby 2.0 is strictly a back-of-house, clinician-only ambient assistant:** she must **never** interact with, speak to, message, or expose UI to patients; only clinicians and authorized care-team/operations staff are aware Abby exists. All bedside dialogue, clinical attestation, and patient handouts (including After-Visit Summaries) flow exclusively through the licensed clinician.
+2. **Zero Raw FHIR JSON in Clinician Surfaces:** Clinicians see a crisp, human-readable **Semantic FHIR Augmentation Manifest** (resource counts, LOINC note classification, vendor compatibility pill, and `AIAST` provenance badge) and a clean **FHIR Delivery Receipt**. Raw FHIR R4 JSON is available strictly via an explicit *"Download FHIR Bundle (.json)"* interop export button for integration engineers and HIM auditors.
+3. **Adaptive Neomorphism (Dark Obsidian & Daylight Ceramic Alabaster):** Full dual-theme token fidelity (`neo-surface`, `neo-well`, `sig-chip`, `tabular-nums`, preattentive chromatic discipline).
+4. **One Unified Clinical Documentation Surface:** The legacy TipTap SOAP note page (`EncounterNotePage.tsx`), `SOAPSectionEditor.tsx`, and all `"Note"` / `"New Note"` buttons are removed so clinicians transition seamlessly from Patient Cockpit staging → **AI-Augmented SuperNote** → **FHIR EHR Submission** in a single cognitive flow.
 
 ---
 

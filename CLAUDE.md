@@ -18,3 +18,6 @@ Read **[docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)** first for the complete
    - **Prove parity before deleting.** Diff the API calls and controls of the old and new code. Every capability the old code had must be reachable in the new UI, or deliberately retired and recorded in the active plan. The 2026-12-20 Admin rebuild silently lost Measure Governance and EHR client configuration because this step was skipped.
    - **Retiring code never deletes data.** Tables and rows stay until a separate drop migration the owner has explicitly confirmed.
    - Before merging, list the deletions (`git diff --stat main...HEAD --diff-filter=D`) and run both `tsc --noEmit` and `vite build`; the build catches unresolved imports that tsc misses.
+6. **Core Clinical AI Ethos — AI Augments, It Never Replaces the Human Element:**
+   - **Abby is strictly a clinician-only ambient harness.** Abby must **NEVER** interact with, speak to, message, or surface UI to patients—only authenticated clinicians and authorized care/operations staff should know Abby exists.
+   - All clinical communication, shared decision-making, attestation (`attested: true`), and delivery of written patient materials (such as After-Visit Summaries) occur exclusively through the licensed clinician. AI augments clinical cognition behind the scenes; it never steps between clinician and patient.
