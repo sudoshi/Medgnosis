@@ -123,7 +123,8 @@ export interface CockpitPreventionItem {
   title: string;
   authority: string;
   grade: string;
-  status: 'overdue' | 'due_soon' | 'up_to_date' | 'upgraded_diagnostic';
+  /** needs_history: Medgnosis has no record either way; confirm the history before ordering. */
+  status: 'overdue' | 'due_soon' | 'up_to_date' | 'upgraded_diagnostic' | 'needs_history';
   tone: CockpitTone;
   detail: string;
   recommendedOrder: string;
@@ -154,6 +155,7 @@ export interface CockpitSilentDrift {
 export interface CockpitDerivedIndices {
   ckdEpiEgfr: number | null;
   egfrSlope: number | null;
+  /** `a` is 'A?' when no uACR is on file; risk is then staged on the G category alone. */
   kdigo: { g: string; a: string; code: string; risk: string; tone: CockpitTone } | null;
   fib4: number | null;
   deRitis: number | null;
@@ -162,12 +164,23 @@ export interface CockpitDerivedIndices {
   bunCrRatio: number | null;
   cha2ds2Vasc: number | null;
   cockcroftGault: number | null;
-  prevent: {
-    total10: number;
-    ascvd10: number;
-    hf10: number;
-    total30: number;
-  };
+  /**
+   * CKM cardiovascular risk estimate. This is an approximation, NOT the published AHA
+   * PREVENT equations. When inputStatus is 'insufficient' the numeric fields are 0 and
+   * must not be displayed; use formatCkmRisk10().
+   */
+  prevent: CockpitCkmRisk;
+}
+
+export interface CockpitCkmRisk {
+  total10: number;
+  ascvd10: number;
+  hf10: number;
+  total30: number;
+  /** complete: all inputs measured; assumed_optional: optional inputs defaulted; insufficient: a required input is missing. */
+  inputStatus: 'complete' | 'assumed_optional' | 'insufficient';
+  missingInputs: string[];
+  assumedInputs: string[];
 }
 
 export interface CockpitVitalPoint {
@@ -303,6 +316,13 @@ export interface CockpitCoverageSector {
   openGapCount: number;
   authority: string;
   tone: CockpitTone;
+  /**
+   * 'care_gap': currentPct/openGapCount come from phm_edw.care_gap for measureCodes.
+   * 'no_data': no measure in the EDW covers this sector; currentPct/openGapCount are 0
+   * and must not be shown as coverage.
+   */
+  source: 'care_gap' | 'no_data';
+  measureCodes: string[];
 }
 
 export interface CockpitLeverageNode {
@@ -319,7 +339,8 @@ export interface CockpitLeverageNode {
   safetyScore: number;
   unlistedCount: number;
   safetyHazardCount: number;
-  prevent10Yr: number;
+  /** CKM 10-yr CVD estimate; null when its required inputs are missing. */
+  prevent10Yr: number | null;
   kdigoCode: string;
   headline: string;
   nextAction?: string;
@@ -378,11 +399,19 @@ export interface CockpitPanelCommandResponse {
     ampDueCount: number;
     autoOrdersPendingCosign: number;
     mtmReferralsOpen: number;
-    hccCapturePct: number;
+    /** No panel-level HCC capture source yet; the UI uses the HCC endpoint instead. */
+    hccCapturePct: number | null;
     criticalSurveillanceAlerts: number;
   };
+  /**
+   * Harm clusters, chart-truth rows and leverage nodes are computed over this
+   * evaluated sample, not the whole panel.
+   */
+  sample: { evaluatedPatients: number; demoArchetypes: number };
+  /** Dotted paths of values that are model estimates rather than counts from data. */
+  modeledFields: string[];
   sweepLatencyMs: number;
-  dataSource: 'live_edw_hybrid';
+  dataSource: 'live_edw';
 }
 
 export interface CockpitBatchSimulationResponse {

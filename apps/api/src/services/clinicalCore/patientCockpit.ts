@@ -4,8 +4,10 @@
 // =============================================================================
 
 import { sql } from '@medgnosis/db';
+import { CKM_RISK_LABEL, formatCkmRisk10 } from '@medgnosis/shared';
 import type {
   CockpitAllergy,
+  CockpitCkmRisk,
   CockpitAnalyteSeries,
   CockpitCadence,
   CockpitDerivedIndices,
@@ -72,6 +74,17 @@ export interface CanonicalObservationInput {
   sourceRef?: string;
 }
 
+/** LOINC 72166-2 Tobacco smoking status (value is a SNOMED CT finding as text). */
+const SMOKING_STATUS_LOINC = '72166-2';
+
+export function parseSmokingStatus(valueText: string): ClinicalProfileMeta['smokingStatus'] {
+  const v = valueText.toLowerCase();
+  if (/never/.test(v)) return 'never';
+  if (/ex-smoker|former|quit/.test(v)) return 'former';
+  if (/smokes|current|every day|some day|daily|light|heavy/.test(v)) return 'current';
+  return undefined;
+}
+
 export interface ClinicalProfileMeta {
   slug?: string;
   cadence?: CockpitCadence;
@@ -80,6 +93,8 @@ export interface ClinicalProfileMeta {
   yearsSinceQuit?: number;
   alcoholDrinksPerWk?: number;
   prematureCadFhx?: boolean;
+  /** From LOINC 72166-2 when the profile does not carry pack-years. */
+  smokingStatus?: 'never' | 'former' | 'current';
   lastColonoscopyYears?: number | null;
   lastMammogramYears?: number | null;
   lastCervicalYears?: number | null;
@@ -257,7 +272,7 @@ function buildUnlistedConditions(
     const lowEgfrCnt = egfrVals.slice(-3).filter((v) => v < 60).length;
     const highUacrCnt = uacrVals.slice(-3).filter((v) => v >= 30).length;
     if (lowEgfrCnt >= 2 || highUacrCnt >= 2) {
-      const kdigo = derived.kdigo ?? calcKdigoStage(latestObs['egfr'], latestObs['uacr'] ?? 12);
+      const kdigo = derived.kdigo ?? calcKdigoStage(latestObs['egfr'], latestObs['uacr'] ?? null);
       const icd = kdigo.g === 'G3b' ? 'N18.32' : 'N18.31';
       const slope = derived.egfrSlope ?? computeAnnualSlope(egfrVals);
       unlisted.push({
@@ -272,7 +287,7 @@ function buildUnlistedConditions(
         summary: `${lowEgfrCnt} sequential eGFR <60 (latest ${latestObs['egfr']}, slope ${slope}/yr) + uACR ${latestObs['uacr'] ?? 'N/A'} mg/g.`,
         evidenceTags: [
           `eGFR ${latestObs['egfr']}`,
-          `uACR ${latestObs['uacr'] ?? 0}`,
+          `uACR ${latestObs['uacr'] ?? 'not on file'}`,
           `Slope ${slope}/yr`,
         ],
         linkedAnalytes: ['egfr', 'scr', 'uacr', 'bun', 'k', 'co2'],
@@ -609,9 +624,16 @@ function buildOrganPanels(
         });
       }
       derivedBadges.push({
-        label: 'PREVENT 10Y',
-        value: `${derived.prevent.total10}%`,
-        tone: derived.prevent.total10 >= 15 ? 'critical' : derived.prevent.total10 >= 7.5 ? 'caution' : 'optimal',
+        label: 'CKM risk 10Y (est.)',
+        value: formatCkmRisk10(derived.prevent),
+        tone:
+          derived.prevent.inputStatus === 'insufficient'
+            ? 'info'
+            : derived.prevent.total10 >= 15
+              ? 'critical'
+              : derived.prevent.total10 >= 7.5
+                ? 'caution'
+                : 'optimal',
       });
       const dm = unlisted.find((u) => u.conditionId === 'unlisted-t2dm');
       if (dm) {
@@ -697,7 +719,9 @@ function buildPreventionItems(
 
   // General USPSTF / ACIP
   if (age >= 45 && age <= 75) {
-    const overdue = p.lastColonoscopyYears == null || p.lastColonoscopyYears > 10;
+    // undefined = Medgnosis has no screening source for this patient; null = known never screened.
+    const crcKnown = p.lastColonoscopyYears !== undefined;
+    const overdue = crcKnown && (p.lastColonoscopyYears == null || p.lastColonoscopyYears > 10);
     const hasGiAlert = hazards.some((h) => h.hazardId === 'haz-gi-anemia');
     items.push({
       id: 'prev-crc',
@@ -705,87 +729,134 @@ function buildPreventionItems(
       title: hasGiAlert ? 'Diagnostic Colonoscopy (Upgraded)' : 'Colorectal Cancer Screening',
       authority: hasGiAlert ? 'USPSTF / AGA' : 'USPSTF',
       grade: 'Grade A',
-      status: hasGiAlert ? 'upgraded_diagnostic' : overdue ? 'overdue' : 'up_to_date',
-      tone: hasGiAlert || overdue ? 'critical' : 'optimal',
+      status: hasGiAlert ? 'upgraded_diagnostic' : !crcKnown ? 'needs_history' : overdue ? 'overdue' : 'up_to_date',
+      tone: hasGiAlert || overdue ? 'critical' : !crcKnown ? 'info' : 'optimal',
       detail: hasGiAlert
         ? 'Microcytic anemia + falling MCV + NSAID exposure upgrades routine CRC screen to fast-track Diagnostic Colonoscopy.'
-        : overdue
-          ? `Last colonoscopy ${p.lastColonoscopyYears ?? '>10'} years ago (interval <= 10 yrs).`
-          : 'Colorectal cancer screening up to date.',
+        : !crcKnown
+          ? 'No colonoscopy, FIT or stool-DNA record is available to Medgnosis. Confirm screening history before ordering.'
+          : overdue
+            ? p.lastColonoscopyYears == null
+              ? 'No prior colorectal cancer screening documented.'
+              : `Last colonoscopy ${p.lastColonoscopyYears} years ago (interval <= 10 yrs).`
+            : 'Colorectal cancer screening up to date.',
       recommendedOrder: hasGiAlert ? 'Fast-Track GI Diagnostic Colonoscopy' : 'Colonoscopy or Annual FIT',
       linkedAnalytes: ['hgb', 'mcv', 'rdw'],
     });
   }
 
-  if (age >= 50 && age <= 80 && (p.packYears ?? 0) >= 20 && (p.yearsSinceQuit ?? 99) <= 15) {
-    items.push({
+  const smoking: ClinicalProfileMeta['smokingStatus'] =
+    p.smokingStatus ??
+    (p.packYears != null ? (p.packYears === 0 ? 'never' : p.yearsSinceQuit != null ? 'former' : 'current') : undefined);
+  const smokingSourceNote =
+    smoking === undefined
+      ? 'No smoking history is on file'
+      : `Smoking status on file: ${smoking}`;
+
+  if (age >= 50 && age <= 80) {
+    const ldctBase = {
       id: 'prev-ldct',
-      category: 'general',
+      category: 'general' as const,
       title: 'Annual LDCT Lung Cancer Screening',
       authority: 'USPSTF',
       grade: 'Grade B',
-      status: 'overdue',
-      tone: 'caution',
-      detail: `${p.packYears} pack-year smoking history, quit ${p.yearsSinceQuit} years ago — meets active USPSTF criteria.`,
       recommendedOrder: 'Low-Dose Chest CT (G0297)',
-    });
+    };
+    if (p.packYears != null) {
+      // Current smokers have no quit date: they are eligible.
+      if (p.packYears >= 20 && (p.yearsSinceQuit ?? 0) <= 15) {
+        items.push({
+          ...ldctBase,
+          status: 'overdue',
+          tone: 'caution',
+          detail:
+            p.yearsSinceQuit != null
+              ? `${p.packYears} pack-year smoking history, quit ${p.yearsSinceQuit} years ago — meets USPSTF criteria.`
+              : `${p.packYears} pack-year history, current smoker — meets USPSTF criteria.`,
+        });
+      }
+    } else if (smoking !== 'never') {
+      items.push({
+        ...ldctBase,
+        status: 'needs_history',
+        tone: 'info',
+        detail: `${smokingSourceNote}; pack-years are not recorded. Confirm >= 20 pack-years and quit <= 15 years before ordering LDCT.`,
+      });
+    }
   }
 
   if (input.sex === 'F' && age >= 40 && age <= 74) {
-    const mammoOverdue = p.lastMammogramYears == null || p.lastMammogramYears > 2;
+    const mammoKnown = p.lastMammogramYears !== undefined;
+    const mammoOverdue = mammoKnown && (p.lastMammogramYears == null || p.lastMammogramYears > 2);
     items.push({
       id: 'prev-mammo',
       category: 'general',
       title: 'Screening Mammography',
       authority: 'USPSTF 2024',
       grade: 'Grade B',
-      status: mammoOverdue ? 'overdue' : 'up_to_date',
-      tone: mammoOverdue ? 'caution' : 'optimal',
-      detail: mammoOverdue
-        ? `Last mammogram ${p.lastMammogramYears ?? '>2'} years ago (biennial interval).`
-        : 'Biennial mammography current.',
+      status: !mammoKnown ? 'needs_history' : mammoOverdue ? 'overdue' : 'up_to_date',
+      tone: !mammoKnown ? 'info' : mammoOverdue ? 'caution' : 'optimal',
+      detail: !mammoKnown
+        ? 'No mammography record is available to Medgnosis. Confirm screening history before ordering.'
+        : mammoOverdue
+          ? p.lastMammogramYears == null
+            ? 'No prior screening mammogram documented.'
+            : `Last mammogram ${p.lastMammogramYears} years ago (biennial interval).`
+          : 'Biennial mammography current.',
       recommendedOrder: 'Bilateral Screening Mammogram (77067)',
     });
   }
 
-  if (input.sex === 'M' && age >= 65 && age <= 75 && (p.packYears ?? 0) > 0 && !p.hasAaaUs) {
+  if (input.sex === 'M' && age >= 65 && age <= 75 && smoking !== 'never' && p.hasAaaUs !== true) {
+    const everSmoker = smoking === 'former' || smoking === 'current';
+    const aaaKnown = p.hasAaaUs === false;
     items.push({
       id: 'prev-aaa',
       category: 'general',
       title: 'One-Time AAA Abdominal Ultrasound',
       authority: 'USPSTF',
       grade: 'Grade B',
-      status: 'overdue',
-      tone: 'caution',
-      detail: 'Age 65–75 male ever-smoker with no one-time abdominal aortic aneurysm ultrasound.',
+      status: everSmoker && aaaKnown ? 'overdue' : 'needs_history',
+      tone: everSmoker && aaaKnown ? 'caution' : 'info',
+      detail: !everSmoker
+        ? `${smokingSourceNote}. AAA screening eligibility (ever-smoker) is unknown.`
+        : aaaKnown
+          ? 'Age 65–75 male ever-smoker with no one-time abdominal aortic aneurysm ultrasound.'
+          : 'Age 65–75 male ever-smoker. No AAA ultrasound record is available to Medgnosis; confirm before ordering.',
       recommendedOrder: 'Abdominal Aorta Duplex Ultrasound (G0389)',
     });
   }
 
-  if (age >= 50 && !p.hasPcv21) {
+  if (age >= 50 && p.hasPcv21 !== true) {
     items.push({
       id: 'prev-pcv21',
       category: 'general',
       title: 'Pneumococcal Vaccine (PCV21)',
       authority: 'ACIP 2025',
       grade: 'Routine >=50',
-      status: 'overdue',
+      status: p.hasPcv21 === false ? 'overdue' : 'needs_history',
       tone: 'info',
-      detail: 'ACIP lowered routine adult pneumococcal vaccination age to >= 50 years.',
+      detail:
+        p.hasPcv21 === false
+          ? 'ACIP lowered routine adult pneumococcal vaccination age to >= 50 years.'
+          : 'No immunization record is available to Medgnosis. Check the state registry / EHR before administering.',
       recommendedOrder: 'Administer PCV21 (CAPVAXIVE)',
     });
   }
 
-  if (age >= 50 && !p.hasShingrix) {
+  if (age >= 50 && p.hasShingrix !== true) {
     items.push({
       id: 'prev-shingrix',
       category: 'general',
       title: 'Recombinant Zoster (Shingrix 2-dose)',
       authority: 'ACIP',
       grade: 'Routine >=50',
-      status: 'overdue',
+      status: p.hasShingrix === false ? 'overdue' : 'needs_history',
       tone: 'info',
-      detail: 'Adult >= 50 years without documented recombinant zoster series.',
+      detail:
+        p.hasShingrix === false
+          ? 'Adult >= 50 years without documented recombinant zoster series.'
+          : 'No immunization record is available to Medgnosis. Check the state registry / EHR before administering.',
       recommendedOrder: 'Administer Shingrix Dose 1 of 2',
     });
   }
@@ -983,6 +1054,63 @@ function buildInterventions(
   return opts;
 }
 
+interface CkmRiskInputs {
+  sbp?: number | null;
+  nonhdl?: number | null;
+  ldl?: number | null;
+  hdl?: number | null;
+  egfr?: number | null;
+  uacr?: number | null;
+  hba1c?: number | null;
+  hscrp?: number | null;
+  bmi?: number | null;
+  bnp?: number | null;
+}
+
+/**
+ * Runs the CKM risk approximation only when its required inputs are measured; never
+ * substitutes a "normal" value for a missing SBP, lipid or eGFR. Optional inputs that are
+ * missing fall back to the calculator's reference values and are reported as assumed.
+ */
+export function computeCkmRisk(age: number, sex: 'M' | 'F', obs: CkmRiskInputs): CockpitCkmRisk {
+  const nonhdl = obs.nonhdl ?? (obs.ldl != null ? obs.ldl + 35 : null);
+  const missingInputs = [
+    obs.sbp == null ? 'SBP' : null,
+    nonhdl == null ? 'non-HDL/LDL cholesterol' : null,
+    obs.hdl == null ? 'HDL' : null,
+    obs.egfr == null ? 'eGFR' : null,
+  ].filter((x): x is string => x !== null);
+  const assumedInputs = [
+    obs.nonhdl == null && obs.ldl != null ? 'non-HDL (LDL + 35)' : null,
+    obs.uacr == null ? 'uACR' : null,
+    obs.hba1c == null ? 'HbA1c' : null,
+    obs.bmi == null ? 'BMI' : null,
+  ].filter((x): x is string => x !== null);
+
+  if (missingInputs.length > 0) {
+    return { total10: 0, ascvd10: 0, hf10: 0, total30: 0, inputStatus: 'insufficient', missingInputs, assumedInputs };
+  }
+  const risk = calcPreventCvd({
+    age,
+    sex,
+    sbp: obs.sbp!,
+    nonhdl: nonhdl!,
+    hdl: obs.hdl!,
+    egfr: obs.egfr!,
+    uacr: obs.uacr ?? undefined,
+    hba1c: obs.hba1c ?? undefined,
+    hscrp: obs.hscrp ?? undefined,
+    bmi: obs.bmi ?? undefined,
+    bnp: obs.bnp ?? null,
+  });
+  return {
+    ...risk,
+    inputStatus: assumedInputs.length > 0 ? 'assumed_optional' : 'complete',
+    missingInputs,
+    assumedInputs,
+  };
+}
+
 export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitPatientResponse {
   const t0 = performance.now();
   const { ctx, seriesByKey, latestObs, obsSeries, extractedFacts, mergedMeds, age } =
@@ -1000,12 +1128,12 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
   const cl = latestObs['cl'] ?? null;
   const co2 = latestObs['co2'] ?? null;
   const bun = latestObs['bun'] ?? null;
-  const weightKg = latestObs['weight'] ?? 80;
+  const weightKg = latestObs['weight'] ?? null;
 
   const derived: CockpitDerivedIndices = {
     ckdEpiEgfr: scr != null && scr > 0 ? calcCkdEpi2021(scr, age, input.sex) : egfr,
     egfrSlope: obsSeries['egfr'] && obsSeries['egfr'].length >= 2 ? computeAnnualSlope(obsSeries['egfr']) : null,
-    kdigo: egfr != null ? calcKdigoStage(egfr, uacr ?? 12) : null,
+    kdigo: egfr != null ? calcKdigoStage(egfr, uacr) : null,
     fib4: ast != null && alt != null && alt > 0 && plt != null && plt > 0 ? calcFib4(age, ast, alt, plt) : null,
     deRitis: ast != null && alt != null && alt > 0 ? calcDeRitis(ast, alt) : null,
     tgHdlRatio: tg != null && hdl != null && hdl > 0 ? calcTgHdlRatio(tg, hdl) : null,
@@ -1018,19 +1146,19 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
       htn: hasListedPrefix(input.listedConditions, 'I10') || (latestObs['sbp'] ?? 0) >= 140,
       dm: hasListedPrefix(input.listedConditions, 'E11') || (latestObs['hba1c'] ?? 0) >= 6.5,
     }),
-    cockcroftGault: scr != null && scr > 0 ? calcCockcroftGault(scr, age, weightKg, input.sex) : null,
-    prevent: calcPreventCvd({
-      age,
-      sex: input.sex,
-      sbp: latestObs['sbp'] ?? 128,
-      nonhdl: latestObs['nonhdl'] ?? (latestObs['ldl'] != null ? latestObs['ldl'] + 35 : 130),
-      hdl: hdl ?? 48,
-      egfr: egfr ?? 80,
-      uacr: uacr ?? 12,
-      hba1c: latestObs['hba1c'] ?? 5.5,
-      hscrp: latestObs['hscrp'] ?? 1.5,
-      bmi: latestObs['bmi'] ?? 26,
-      bnp: latestObs['bnp'] ?? null,
+    cockcroftGault:
+      scr != null && scr > 0 && weightKg != null ? calcCockcroftGault(scr, age, weightKg, input.sex) : null,
+    prevent: computeCkmRisk(age, input.sex, {
+      sbp: latestObs['sbp'],
+      nonhdl: latestObs['nonhdl'],
+      ldl: latestObs['ldl'],
+      hdl,
+      egfr,
+      uacr,
+      hba1c: latestObs['hba1c'],
+      hscrp: latestObs['hscrp'],
+      bmi: latestObs['bmi'],
+      bnp: latestObs['bnp'],
     }),
   };
 
@@ -1333,21 +1461,20 @@ export function simulatePatientInterventions(
     }
   }
 
-  const projEgfr = projected['egfr'] ?? cockpit.derived.ckdEpiEgfr ?? 75;
-  const projUacr = projected['uacr'] ?? 15;
-  const projKdigo = calcKdigoStage(projEgfr, projUacr);
-  const projPrevent = calcPreventCvd({
-    age: cockpit.patient.age,
-    sex: cockpit.patient.sex,
-    sbp: projSbp,
-    nonhdl: projected['nonhdl'] ?? (projected['ldl'] != null ? projected['ldl'] + 35 : 120),
-    hdl: projected['hdl'] ?? 46,
+  const projEgfr = projected['egfr'] ?? cockpit.derived.ckdEpiEgfr ?? null;
+  const projKdigo = projEgfr != null ? calcKdigoStage(projEgfr, projected['uacr'] ?? null) : null;
+  // Projected vitals start from measured baselines only; an unmeasured SBP/BMI stays missing.
+  const projPrevent = computeCkmRisk(cockpit.patient.age, cockpit.patient.sex, {
+    sbp: cockpit.vitals.sbp != null ? projSbp : null,
+    nonhdl: projected['nonhdl'],
+    ldl: projected['ldl'],
+    hdl: projected['hdl'],
     egfr: projEgfr,
-    uacr: projUacr,
-    hba1c: projected['hba1c'] ?? 5.6,
-    hscrp: projected['hscrp'] ?? 1.5,
-    bmi: projBmi,
-    bnp: projected['bnp'] ?? null,
+    uacr: projected['uacr'],
+    hba1c: projected['hba1c'],
+    hscrp: projected['hscrp'],
+    bmi: cockpit.vitals.bmi != null ? projBmi : null,
+    bnp: projected['bnp'],
   });
 
   const projFib4 =
@@ -1378,7 +1505,9 @@ export function simulatePatientInterventions(
 
   const lines: string[] = [
     `ASSESSMENT & PLAN — ${cockpit.patient.name} (${cockpit.patient.age}${cockpit.patient.sex}, MRN ${cockpit.patient.mrn})`,
-    `Baseline AHA PREVENT 10-Yr CVD Risk: ${cockpit.derived.prevent.total10}% -> Projected: ${projPrevent.total10}% (ARR -${eventsArrPct}%).`,
+    projPrevent.inputStatus === 'insufficient' || cockpit.derived.prevent.inputStatus === 'insufficient'
+      ? `${CKM_RISK_LABEL}: ${formatCkmRisk10(cockpit.derived.prevent)}; no projection.`
+      : `${CKM_RISK_LABEL}: ${cockpit.derived.prevent.total10}% -> Projected: ${projPrevent.total10}% (ARR -${eventsArrPct}%).`,
     '',
   ];
   if (cockpit.unlistedConditions.length > 0) {
@@ -1573,6 +1702,7 @@ export async function loadPatientCockpitFromDb(
 
   // Extract optional Aetheris profile metadata observation
   let profile: ClinicalProfileMeta = {};
+  let smokingStatus: ClinicalProfileMeta['smokingStatus'];
   const observations: CanonicalObservationInput[] = [];
   for (const o of obsRows) {
     if (o.observation_code === 'AETHERIS-PROFILE' && o.value_text) {
@@ -1582,6 +1712,10 @@ export async function loadPatientCockpitFromDb(
         profile = {};
       }
       continue;
+    }
+    if (o.observation_code === SMOKING_STATUS_LOINC && o.value_text && smokingStatus === undefined) {
+      // Rows are newest-first, so the first parseable value is the current status.
+      smokingStatus = parseSmokingStatus(o.value_text);
     }
     const key = LOINC_TO_KEY[o.observation_code];
     const num = o.value_numeric != null ? Number(o.value_numeric) : Number.NaN;
@@ -1594,6 +1728,10 @@ export async function loadPatientCockpitFromDb(
       unit: o.units ?? '',
       sourceRef: o.comments ?? undefined,
     });
+  }
+
+  if (smokingStatus !== undefined && profile.smokingStatus === undefined && profile.packYears == null) {
+    profile = { ...profile, smokingStatus };
   }
 
   const sex: 'M' | 'F' =

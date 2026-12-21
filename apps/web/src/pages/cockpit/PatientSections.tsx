@@ -32,6 +32,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
+import { CKM_RISK_LABEL } from '@medgnosis/shared';
 import type {
   CockpitOrganPanel,
   CockpitPatientResponse,
@@ -430,7 +431,7 @@ export function PatientOverviewSection({
                 <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
                   CKM Prognosis &amp; Risk Horizon
                 </div>
-                <h3 className="text-xs font-bold text-bright">AHA PREVENT™ &amp; KDIGO 2024</h3>
+                <h3 className="text-xs font-bold text-bright" title={CKM_RISK_LABEL}>CKM Risk (est.) &amp; KDIGO 2024</h3>
               </div>
               <button
                 type="button"

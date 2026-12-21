@@ -159,7 +159,7 @@ const samplePatientCockpit: CockpitPatientResponse = {
     bunCrRatio: 16,
     cha2ds2Vasc: 2,
     cockcroftGault: 65,
-    prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9 },
+    prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9, inputStatus: 'complete', missingInputs: [], assumedInputs: [] },
   },
   preventionItems: [
     {
@@ -248,11 +248,13 @@ const samplePanel: CockpitPanelCommandResponse = {
     ampDueCount: 20,
     autoOrdersPendingCosign: 8,
     mtmReferralsOpen: 6,
-    hccCapturePct: 70,
+    hccCapturePct: null,
     criticalSurveillanceAlerts: 2,
   },
+  sample: { evaluatedPatients: 30, demoArchetypes: 1 },
+  modeledFields: ['kpis.modifiableEvents10Yr', 'kpis.rafDelta', 'kpis.currentStars', 'kpis.projectedStars', 'chartTruthRows.rafDelta', 'batchProtocols.eventsAverted', 'batchProtocols.starsBoost', 'batchProtocols.effortMinutes'],
   sweepLatencyMs: 14.2,
-  dataSource: 'live_edw_hybrid',
+  dataSource: 'live_edw',
 };
 
 async function buildTestApp(auditSpy = vi.fn(async () => undefined)) {

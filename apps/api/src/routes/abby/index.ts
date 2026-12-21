@@ -20,7 +20,9 @@ import type {
   AbbyStatusResponse,
   AbbyTtsProviderName,
 } from '@medgnosis/shared';
+import { sql } from '@medgnosis/db';
 import { config } from '../../config.js';
+import { baaEnvVarFor, phiModeFor, providerMayReceivePhi } from '../../services/abby/phiGate.js';
 import {
   abbyActionSchema,
   extractFollowUps,
@@ -36,6 +38,7 @@ import {
 import {
   hydrateAbbyContext,
   runDeterministicAbbyFallback,
+  type HydratedAbbyContext,
 } from '../../services/abby/contextBuilder.js';
 
 const MULTIMODAL_BODY_LIMIT = 8 * 1024 * 1024;
@@ -328,6 +331,87 @@ export default async function abbyRoutes(
     ttsVoice: string;
   } | null = null;
 
+  // Admin-saved routing from Admin › AI Governance (ai_provider_settings, migration 094).
+  // Provider and model only: API keys stay in the environment and are never stored.
+  interface DbAbbySettings {
+    abby_provider: string | null;
+    abby_fast_model: string | null;
+    abby_deep_model: string | null;
+    ollama_base_url: string | null;
+    ollama_model: string | null;
+  }
+  const DB_SETTINGS_TTL_MS = 30_000;
+  let dbSettings: { loadedAt: number; row: DbAbbySettings | null } | null = null;
+
+  async function refreshDbSettings(): Promise<void> {
+    if (dbSettings && Date.now() - dbSettings.loadedAt < DB_SETTINGS_TTL_MS) return;
+    try {
+      const [row] = await sql<DbAbbySettings[]>`
+        SELECT abby_provider, abby_fast_model, abby_deep_model, ollama_base_url, ollama_model
+        FROM public.ai_provider_settings
+        WHERE setting_key = 'default'
+        LIMIT 1
+      `;
+      dbSettings = { loadedAt: Date.now(), row: row ?? null };
+    } catch (err) {
+      // Keep the last known routing; the env default applies if nothing was ever loaded.
+      fastify.log.warn({ err: err instanceof Error ? err.message : String(err) }, 'Abby: ai_provider_settings unavailable');
+      dbSettings = { loadedAt: Date.now(), row: dbSettings?.row ?? null };
+    }
+  }
+
+  function dbAiConfig(): AbbyProviderRuntimeConfig | null {
+    const row = dbSettings?.row;
+    if (!row?.abby_provider) return null;
+    switch (row.abby_provider) {
+      case 'ollama': {
+        const baseUrl = row.ollama_base_url || config.ollamaBaseUrl;
+        if (!baseUrl) return null;
+        return {
+          provider: 'ollama',
+          apiKey: null,
+          baseUrl,
+          model: row.abby_fast_model || row.ollama_model || config.abbyOllamaModel,
+          proModel: null,
+          liveModel: null,
+          ttsModel: null,
+          searchGrounding: false,
+        };
+      }
+      case 'gemini':
+        if (!config.geminiApiKey) return null;
+        return {
+          provider: 'gemini',
+          apiKey: config.geminiApiKey,
+          baseUrl: config.geminiBaseUrl,
+          model: row.abby_fast_model || config.geminiModel,
+          proModel: row.abby_deep_model || config.geminiProModel,
+          liveModel: config.geminiLiveModel,
+          ttsModel: config.geminiTtsModel,
+          searchGrounding: config.geminiSearchGrounding,
+        };
+      case 'offline':
+        return {
+          provider: 'offline',
+          apiKey: null,
+          baseUrl: null,
+          model: 'medgnosis-clinical-core',
+          proModel: null,
+          liveModel: null,
+          ttsModel: null,
+          searchGrounding: false,
+        };
+      default:
+        return null;
+    }
+  }
+
+  const baaFlags = () => ({
+    anthropicBaaSigned: config.anthropicBaaSigned,
+    geminiBaaSigned: config.geminiBaaSigned,
+    openaiBaaSigned: config.openaiBaaSigned,
+  });
+
   function envAiConfig(): AbbyProviderRuntimeConfig {
     if (config.abbyAiProvider === 'gemini' && config.geminiApiKey) {
       return {
@@ -390,7 +474,7 @@ export default async function abbyRoutes(
   }
 
   function effectiveAi(): AbbyProviderRuntimeConfig {
-    return runtimeOverride?.ai ?? envAiConfig();
+    return runtimeOverride?.ai ?? dbAiConfig() ?? envAiConfig();
   }
 
   function effectiveTts(): { provider: AbbyTtsProviderName; voice: string } {
@@ -411,6 +495,7 @@ export default async function abbyRoutes(
 
   // ── GET /api/v1/abby/status ──────────────────────────────────────────────
   fastify.get('/status', async (request) => {
+    await refreshDbSettings();
     const ai = effectiveAi();
     const tts = effectiveTts();
     const isAdmin = userIsAdmin((request.user as { role?: string } | undefined)?.role);
@@ -425,6 +510,7 @@ export default async function abbyRoutes(
       localSetupAllowed: config.nodeEnv !== 'production' || isAdmin,
       localOverrideActive: runtimeOverride !== null,
       isAdmin,
+      phiMode: phiModeFor(ai.provider, baaFlags()),
       capabilities: {
         liveVoice: isGemini && Boolean(ai.liveModel),
         stt: isGemini,
@@ -565,7 +651,7 @@ export default async function abbyRoutes(
         proModel,
         liveModel: config.geminiLiveModel || 'gemini-2.5-flash-native-audio-preview-12-2025',
         ttsModel: config.geminiTtsModel || 'gemini-2.5-flash-preview-tts',
-        searchGrounding: true,
+        searchGrounding: config.geminiSearchGrounding,
       },
       ttsProvider: 'gemini',
       ttsVoice: voice,
@@ -589,12 +675,23 @@ export default async function abbyRoutes(
     request: Parameters<typeof hydrateAbbyContext>[0],
     reply: Parameters<typeof hydrateAbbyContext>[1],
     parsed: z.infer<typeof chatBodySchema>,
-    onDelta?: (text: string) => void,
+    opts: {
+      onDelta?: (text: string) => void;
+      /** Already-hydrated context (the stream route hydrates before hijacking the reply). */
+      hydrated?: HydratedAbbyContext;
+      auditAction?: 'abby_chat' | 'abby_chat_stream';
+    } = {},
   ): Promise<AbbyChatResponse | null> {
-    const hydrated = await hydrateAbbyContext(request, reply, parsed.screen, parsed.message);
+    const { onDelta } = opts;
+    const hydrated =
+      opts.hydrated ?? (await hydrateAbbyContext(request, reply, parsed.screen, parsed.message));
     if (!hydrated) return null; // 403 already sent
 
+    await refreshDbSettings();
     const ai = effectiveAi();
+    const phiMode = phiModeFor(ai.provider, baaFlags());
+    // Without a BAA the model gets aggregates only, and attachments (which may be PHI) are not sent.
+    const contextText = phiMode === 'full' ? hydrated.promptText : hydrated.deidentifiedPromptText;
     const startedAt = performance.now();
     let payload: AbbyChatResponse;
 
@@ -603,7 +700,7 @@ export default async function abbyRoutes(
         const system = buildAbbySystemPrompt(
           parsed.persona,
           parsed.lang,
-          hydrated.promptText,
+          contextText,
           hydrated.isAdmin,
           false,
         );
@@ -612,7 +709,7 @@ export default async function abbyRoutes(
           system,
           history: parsed.history,
           message: parsed.message,
-          attachments: parsed.attachments as ReadonlyArray<AbbyAttachment>,
+          attachments: phiMode === 'full' ? (parsed.attachments as ReadonlyArray<AbbyAttachment>) : [],
           mode: parsed.mode,
           webSearch: parsed.webSearch,
           persona: parsed.persona,
@@ -681,11 +778,12 @@ export default async function abbyRoutes(
     }
 
     // PHI-safe audit log (never log prompt, message, or response prose!)
-    await request.auditLog('abby_chat', 'abby_assistant', undefined, {
+    await request.auditLog(opts.auditAction ?? 'abby_chat', 'abby_assistant', undefined, {
       provider: payload.provider,
       model: payload.model,
       patient_bound: hydrated.patientBound,
       admin_bound: hydrated.adminBound,
+      phi_mode: phiMode,
       mode: parsed.mode,
       action_count: payload.actions.length,
       attachment_count: parsed.attachments.length,
@@ -753,102 +851,14 @@ export default async function abbyRoutes(
     };
 
     try {
-      const ai = effectiveAi();
-      const startedAt = performance.now();
-      let payload: AbbyChatResponse;
-
-      try {
-        if (ai.provider === 'gemini' && ai.apiKey) {
-          const system = buildAbbySystemPrompt(
-            parsed.data.persona,
-            parsed.data.lang,
-            hydratedCheck.promptText,
-            hydratedCheck.isAdmin,
-            false,
-          );
-          const gemRes = await streamGeminiChat({
-            ai,
-            system,
-            history: parsed.data.history,
-            message: parsed.data.message,
-            attachments: parsed.data.attachments as ReadonlyArray<AbbyAttachment>,
-            mode: parsed.data.mode,
-            webSearch: parsed.data.webSearch,
-            persona: parsed.data.persona,
-            isAdmin: hydratedCheck.isAdmin,
-            fetchFn,
-            onDelta: (text) => {
-              if (text) sendEvent('delta', { text });
-            },
-          });
-          payload = {
-            reply: gemRes.reply,
-            spoken: gemRes.spoken,
-            actions: gemRes.actions,
-            citations: gemRes.citations,
-            searchQueries: gemRes.searchQueries,
-            drafts: gemRes.drafts,
-            followUps: gemRes.followUps,
-            grounded: gemRes.grounded,
-            provider: 'gemini',
-            model: gemRes.model,
-            contextLabel: hydratedCheck.contextLabel,
-            fdaPosture: 'Non-Device CDS (§3060 Compliant)',
-          };
-        } else if (ai.provider === 'ollama' && ai.baseUrl && ai.model) {
-          const system = buildAbbySystemPrompt(
-            parsed.data.persona,
-            parsed.data.lang,
-            hydratedCheck.promptText,
-            hydratedCheck.isAdmin,
-            true,
-          );
-          const ollamaRes = await streamOllamaChat({
-            baseUrl: ai.baseUrl,
-            model: ai.model,
-            system,
-            history: parsed.data.history,
-            message: parsed.data.message,
-            fetchFn,
-            onDelta: (text) => {
-              if (text) sendEvent('delta', { text });
-            },
-          });
-          const actions = inferSafeActionsFromMessage(parsed.data.message, hydratedCheck.isAdmin);
-          payload = {
-            reply: ollamaRes.reply,
-            spoken: markdownToSpoken(ollamaRes.reply),
-            actions,
-            followUps: ollamaRes.followUps,
-            provider: 'ollama',
-            model: ollamaRes.model,
-            contextLabel: hydratedCheck.contextLabel,
-            fdaPosture: 'Non-Device CDS (§3060 Compliant · Local GPU)',
-          };
-        } else {
-          payload = runDeterministicAbbyFallback(parsed.data.message, hydratedCheck);
-          const tokens = payload.reply.match(/\S+\s*/g) ?? [payload.reply];
-          for (const tok of tokens) sendEvent('delta', { text: tok });
-        }
-      } catch (err) {
-        request.log.warn(
-          { err: err instanceof Error ? err.message : String(err), provider: ai.provider },
-          'Abby stream upstream error — switching to deterministic fallback',
-        );
-        payload = runDeterministicAbbyFallback(parsed.data.message, hydratedCheck);
-        sendEvent('delta', { text: payload.reply });
-      }
-
-      await request.auditLog('abby_chat_stream', 'abby_assistant', undefined, {
-        provider: payload.provider,
-        model: payload.model,
-        patient_bound: hydratedCheck.patientBound,
-        admin_bound: hydratedCheck.adminBound,
-        mode: parsed.data.mode,
-        action_count: payload.actions.length,
-        duration_ms: Math.round(performance.now() - startedAt),
+      const payload = await executeAbbyTurn(request, reply, parsed.data, {
+        hydrated: hydratedCheck,
+        auditAction: 'abby_chat_stream',
+        onDelta: (text) => {
+          if (text) sendEvent('delta', { text });
+        },
       });
-
+      if (!payload) throw new Error('Abby turn produced no payload');
       sendEvent('done', payload);
     } catch {
       sendEvent('error', { code: 'STREAM_ERROR', message: 'Abby stream failed.' });
@@ -859,8 +869,18 @@ export default async function abbyRoutes(
 
   // ── POST /api/v1/abby/tts (Gemini Native HD TTS) ─────────────────────────
   fastify.post('/tts', async (request, reply) => {
+    await refreshDbSettings();
     const ai = effectiveAi();
     const tts = effectiveTts();
+    if (tts.provider !== 'none' && !providerMayReceivePhi(tts.provider, baaFlags())) {
+      return reply.status(412).send({
+        success: false,
+        error: {
+          code: 'BAA_REQUIRED',
+          message: `Cloud text-to-speech is disabled until ${baaEnvVarFor(tts.provider)}=true (spoken text can contain PHI).`,
+        },
+      });
+    }
     if (tts.provider !== 'gemini' || !ai.apiKey || !ai.baseUrl) {
       return reply.status(503).send({
         success: false,
@@ -907,7 +927,17 @@ export default async function abbyRoutes(
 
   // ── POST /api/v1/abby/transcribe (Gemini Multimodal STT) ─────────────────
   fastify.post('/transcribe', { bodyLimit: MULTIMODAL_BODY_LIMIT }, async (request, reply) => {
+    await refreshDbSettings();
     const ai = effectiveAi();
+    if (!providerMayReceivePhi(ai.provider, baaFlags())) {
+      return reply.status(412).send({
+        success: false,
+        error: {
+          code: 'BAA_REQUIRED',
+          message: `Cloud speech-to-text is disabled until ${baaEnvVarFor(ai.provider)}=true (dictation can contain PHI).`,
+        },
+      });
+    }
     if (ai.provider !== 'gemini' || !ai.apiKey || !ai.baseUrl || !ai.model) {
       return reply.status(503).send({
         success: false,

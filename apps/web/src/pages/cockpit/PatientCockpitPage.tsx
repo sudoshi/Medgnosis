@@ -654,7 +654,8 @@ export function PatientCockpitPage() {
                     : 'Deterministic Core Verified'}
               </span>
               <span className="text-[10px] font-data text-ghost">
-                {aiSynthesis.latencyMs.toFixed(0)}ms · {aiSynthesis.fdaPosture}
+                {aiSynthesis.latencyMs.toFixed(0)}ms · {aiSynthesis.fdaPosture} · AI-generated; verify
+                before signing
               </span>
             </div>
             <div className="flex items-center gap-1.5">

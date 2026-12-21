@@ -121,6 +121,8 @@ export interface AbbyStatusResponse {
   proModel: string | null;
   streaming: boolean;
   localSetupAllowed: boolean;
+  /** 'deidentified' when the active provider is a cloud model without a BAA: no patient data is sent. */
+  phiMode: 'full' | 'deidentified';
   localOverrideActive: boolean;
   isAdmin: boolean;
   capabilities: {

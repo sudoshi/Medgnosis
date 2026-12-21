@@ -17,6 +17,9 @@ export type * from './types/cockpit.js';
 export { ABBY_ACTION_TYPES } from './types/abby.js';
 export type * from './types/abby.js';
 
+// Utilities
+export { formatCkmRisk10, CKM_RISK_LABEL } from './utils/ckmRisk.js';
+
 // Constants
 export {
   API_PREFIX,

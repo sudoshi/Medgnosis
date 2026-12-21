@@ -5,7 +5,7 @@
 // and PHI-safe audit logging.
 // =============================================================================
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import type { CockpitPanelCommandResponse, CockpitPatientResponse } from '@medgnosis/shared';
 
@@ -29,8 +29,9 @@ vi.mock('@medgnosis/db', () => ({
   sql: vi.fn(async () => [{ total: 12, active: 10, pending: 2, n: 45 }]),
 }));
 
+const mockConfig = vi.hoisted(() => ({ geminiBaaSigned: false }));
 vi.mock('../../config.js', () => ({
-  config: {
+  config: Object.assign(mockConfig, {
     nodeEnv: 'development',
     abbyAiProvider: 'offline',
     geminiApiKey: '',
@@ -50,7 +51,8 @@ vi.mock('../../config.js', () => ({
     openaiApiKey: '',
     openaiBaseUrl: 'https://api.openai.com',
     openaiModel: 'gpt-4o-mini',
-  },
+    openaiBaaSigned: false,
+  }),
 }));
 
 vi.mock('../../utils/authz.js', () => ({
@@ -137,7 +139,7 @@ const samplePatient: CockpitPatientResponse = {
     bunCrRatio: 16,
     cha2ds2Vasc: 2,
     cockcroftGault: 65,
-    prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9 },
+    prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9, inputStatus: 'complete', missingInputs: [], assumedInputs: [] },
   },
   preventionItems: [],
   interventions: [],
@@ -178,11 +180,13 @@ const samplePanel: CockpitPanelCommandResponse = {
     ampDueCount: 18,
     autoOrdersPendingCosign: 6,
     mtmReferralsOpen: 5,
-    hccCapturePct: 70,
+    hccCapturePct: null,
     criticalSurveillanceAlerts: 1,
   },
+  sample: { evaluatedPatients: 30, demoArchetypes: 1 },
+  modeledFields: ['kpis.modifiableEvents10Yr', 'kpis.rafDelta', 'kpis.currentStars', 'kpis.projectedStars', 'chartTruthRows.rafDelta', 'batchProtocols.eventsAverted', 'batchProtocols.starsBoost', 'batchProtocols.effortMinutes'],
   sweepLatencyMs: 5,
-  dataSource: 'live_edw_hybrid',
+  dataSource: 'live_edw',
 };
 
 const sampleHealth = {
@@ -284,8 +288,10 @@ describe('Abby 2.0 (Glance-Architecture) Routes', () => {
   it('supports runtime Gemini 2.5 Flash/Pro configuration, SSE streaming, native tool calling, and <followups>', async () => {
     const auditSpy = vi.fn(async () => undefined);
     let capturedUrl = '';
-    const mockFetch = vi.fn(async (url: string | URL) => {
+    let capturedBody = '';
+    const mockFetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
       capturedUrl = String(url);
+      capturedBody = typeof init?.body === 'string' ? init.body : '';
       const sseBody = [
         `data: ${JSON.stringify({
           candidates: [
@@ -350,6 +356,10 @@ describe('Abby 2.0 (Glance-Architecture) Routes', () => {
 
     expect(streamRes.statusCode).toBe(200);
     expect(capturedUrl).toContain('gemini-2.5-pro:streamGenerateContent?alt=sse');
+    // No GEMINI_BAA_SIGNED: the cloud model gets de-identified context only.
+    expect(capturedBody).not.toContain('SYN-AETH-62M-88412');
+    expect(capturedBody).not.toContain('1964-08-14');
+    expect(capturedBody).toContain('no BAA on file');
     expect(streamRes.body).toContain('event: delta');
     expect(streamRes.body).toContain('event: done');
     expect(streamRes.body).toContain('stage_optimal_bundle');
@@ -357,5 +367,77 @@ describe('Abby 2.0 (Glance-Architecture) Routes', () => {
     // Audit never leaks patient name or message content
     expect(JSON.stringify(auditSpy.mock.calls)).not.toContain('Marcus Vance');
     expect(JSON.stringify(auditSpy.mock.calls)).not.toContain('Stage the optimal bundle');
+  });
+});
+
+describe('Abby cloud PHI gate', () => {
+  function geminiFetch(sink: { body: string }) {
+    return vi.fn(async (url: string | URL, init?: RequestInit) => {
+      if (String(url).includes('/v1beta/models?')) return new Response('{}', { status: 200 });
+      sink.body = typeof init?.body === 'string' ? init.body : '';
+      return new Response(
+        `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] })}\n\n`,
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    }) as unknown as typeof fetch;
+  }
+
+  afterEach(() => {
+    mockConfig.geminiBaaSigned = false;
+  });
+
+  it('sends the patient context to a cloud model only when its BAA is signed', async () => {
+    mockConfig.geminiBaaSigned = true;
+    const sink = { body: '' };
+    const app = await buildApp('admin', geminiFetch(sink));
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/abby/config/local',
+      payload: { provider: 'gemini', geminiApiKey: 'AIzaSyTestFakeKeyForUnitTest12345' },
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/abby/chat',
+      payload: { message: 'Summarize', screen: { route: '/patients/1005799', workspace: 'patient', patientId: '1005799' } },
+    });
+    const status = await app.inject({ method: 'GET', url: '/api/v1/abby/status' });
+
+    expect(res.statusCode).toBe(200);
+    expect(sink.body).toContain('SYN-AETH-62M-88412');
+    expect(status.json().data.phiMode).toBe('full');
+    await app.close();
+  });
+
+  it('reports deidentified mode and refuses cloud STT/TTS without a BAA', async () => {
+    const app = await buildApp('admin', geminiFetch({ body: '' }));
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/abby/config/local',
+      payload: { provider: 'gemini', geminiApiKey: 'AIzaSyTestFakeKeyForUnitTest12345' },
+    });
+
+    const status = await app.inject({ method: 'GET', url: '/api/v1/abby/status' });
+    const tts = await app.inject({ method: 'POST', url: '/api/v1/abby/tts', payload: { text: 'Hello' } });
+    const stt = await app.inject({
+      method: 'POST',
+      url: '/api/v1/abby/transcribe',
+      payload: { audio: 'AAAA', mimeType: 'audio/webm' },
+    });
+
+    expect(status.json().data.phiMode).toBe('deidentified');
+    expect(tts.statusCode).toBe(412);
+    expect(stt.statusCode).toBe(412);
+    expect(stt.json().error.code).toBe('BAA_REQUIRED');
+    await app.close();
+  });
+
+  it('runs local Ollama with full context and no BAA', async () => {
+    const app = await buildApp('provider');
+    const status = await app.inject({ method: 'GET', url: '/api/v1/abby/status' });
+
+    expect(status.json().data.provider).toBe('offline');
+    expect(status.json().data.phiMode).toBe('full');
+    await app.close();
   });
 });

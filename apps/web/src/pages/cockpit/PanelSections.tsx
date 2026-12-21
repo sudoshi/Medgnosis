@@ -24,6 +24,7 @@ import {
 import type { CockpitPanelCommandResponse } from '@medgnosis/shared';
 import { ChartTruthGhostBars } from '../../components/cockpit/viz/ChartTruthGhostBars.js';
 import { PanelCoverageRadarSVG } from '../../components/cockpit/viz/PanelCoverageRadarSVG.js';
+import { ModeledChip } from '../../components/cockpit/ModeledChip.js';
 import { QueryError } from '../../components/QueryError.js';
 import { useCockpitStore } from '../../stores/cockpit.js';
 import { useToast } from '../../stores/ui.js';
@@ -377,6 +378,7 @@ export function ChartTruthSection({ panel, onDrillDown }: SectionBaseProps) {
           <span className="sig-chip critical font-data tabular-nums">
             +{panel.kpis.totalUnlistedDx} Unlisted · +{panel.kpis.rafDelta.toFixed(2)} RAF
           </span>
+          <ModeledChip />
         </div>
 
         <ChartTruthGhostBars
@@ -543,9 +545,15 @@ export function CarePillarsSection({
               <span className="sig-chip info">{activeSector.authority}</span>
             </div>
             <div className="flex items-center justify-between text-xs font-data tabular-nums">
-              <span className="text-dim">Current: {activeSector.currentPct}%</span>
+              {activeSector.source === 'no_data' ? (
+                <span className="text-ghost">No measure data in the EDW</span>
+              ) : (
+                <>
+                  <span className="text-dim">Current: {activeSector.currentPct}%</span>
+                  <span className="text-crimson">{activeSector.openGapCount} open</span>
+                </>
+              )}
               <span className="text-emerald">Target: {activeSector.targetPct}%</span>
-              <span className="text-crimson">{activeSector.openGapCount} open</span>
             </div>
           </div>
         )}
@@ -599,8 +607,14 @@ export function CarePillarsSection({
                   />
                 </div>
                 <div className="flex items-center justify-between text-[10.5px] font-data text-dim tabular-nums">
-                  <span>{s.currentPct}%</span>
-                  <span>{s.openGapCount} gaps</span>
+                  {s.source === 'no_data' ? (
+                    <span className="text-ghost" title="No care-gap measure covers this sector">No measure data</span>
+                  ) : (
+                    <>
+                      <span title={s.measureCodes.join(', ')}>{s.currentPct}%</span>
+                      <span>{s.openGapCount} gaps</span>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -675,6 +689,7 @@ export function TeamDelegationSection({ panel, onDrillDown }: SectionBaseProps) 
                 <p className="text-xs font-bold text-bright leading-snug">{p.title}</p>
                 <p className="text-[11px] text-dim leading-snug">{p.guardrail}</p>
                 <div className="flex items-center justify-between pt-1 text-[10.5px] font-data tabular-nums">
+                  <ModeledChip />
                   <span className="text-emerald">-{p.eventsAverted} 10Y events</span>
                   <span className="text-info">+{p.starsBoost.toFixed(2)}★</span>
                   <span className="text-ghost">{p.effortMinutes}m</span>
@@ -834,7 +849,10 @@ export function ValueBasedVbcSection({
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5">
         <div className="neo-surface p-3.5">
-          <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">CMS Quality Stars</div>
+          <div className="flex items-center gap-1.5">
+            <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">CMS Quality Stars</div>
+            <ModeledChip />
+          </div>
           <div className="text-2xl font-bold font-data text-emerald tabular-nums mt-1">
             {panel.kpis.currentStars.toFixed(1)}★ → {projectedStars.toFixed(1)}★
           </div>
@@ -843,7 +861,11 @@ export function ValueBasedVbcSection({
         <div className="neo-surface p-3.5">
           <div className="text-[9.5px] uppercase font-bold tracking-[0.07em] text-dim">HCC Capture Rate</div>
           <div className="text-2xl font-bold font-data text-info tabular-nums mt-1">
-            {overallHcc ? `${Math.round(overallHcc.capture_pct)}%` : `${panel.legacyIntegrations.hccCapturePct}%`}
+            {overallHcc
+              ? `${Math.round(overallHcc.capture_pct)}%`
+              : panel.legacyIntegrations.hccCapturePct != null
+                ? `${panel.legacyIntegrations.hccCapturePct}%`
+                : '—'}
           </div>
           {overallHcc && (
             <p className="text-[10.5px] font-data text-dim mt-0.5 tabular-nums">

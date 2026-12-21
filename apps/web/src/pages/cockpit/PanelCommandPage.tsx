@@ -14,6 +14,7 @@ import { getGreeting } from '../../utils/time.js';
 import { QueryError } from '../../components/QueryError.js';
 import { LeverageMatrixSVG } from '../../components/cockpit/viz/LeverageMatrixSVG.js';
 import { PanelDelegationDrawer } from './PanelDelegationDrawer.js';
+import { ModeledChip } from '../../components/cockpit/ModeledChip.js';
 import {
   CarePillarsSection,
   ChartTruthSection,
@@ -200,6 +201,14 @@ export function PanelCommandPage() {
                   {panel.provider.panelSize.toLocaleString()} adults
                 </span>
               )}
+              {panel && (
+                <span
+                  className="text-[10px] font-data text-ghost tabular-nums whitespace-nowrap"
+                  title="Harms, chart truth and the leverage matrix are computed over this evaluated sample, not the whole panel."
+                >
+                  · {panel.sample.evaluatedPatients} evaluated
+                </span>
+              )}
             </div>
 
             {/* Compact Segmented Cadence Filter */}
@@ -207,8 +216,8 @@ export function PanelCommandPage() {
               {(
                 [
                   { key: 'all', label: 'All' },
-                  { key: 'today', label: `Today ${panel?.provider.todayScheduledTotal ?? 18}` },
-                  { key: 'async', label: `Async ${panel?.provider.asyncDeteriorators ?? 42}` },
+                  { key: 'today', label: `Today ${panel ? panel.leverageNodes.filter((n) => n.cadence === 'today').length : '—'}` },
+                  { key: 'async', label: `Async ${panel ? panel.leverageNodes.filter((n) => n.cadence !== 'today').length : '—'}` },
                 ] as const
               ).map((opt) => (
                 <button
@@ -233,6 +242,7 @@ export function PanelCommandPage() {
               <span className="text-[9.5px] font-bold uppercase tracking-[0.06em] text-dim">
                 10Y Events
               </span>
+              <ModeledChip />
               <span
                 className={`font-data text-[13.5px] font-extrabold tabular-nums ${
                   sim.hasSim ? 'text-emerald' : 'text-crimson'
@@ -250,7 +260,7 @@ export function PanelCommandPage() {
               className="neo-well px-2.5 py-1 flex items-center gap-2"
               title={
                 panel
-                  ? `${panel.kpis.totalUnlistedDx} unlisted conditions · +${panel.kpis.rafDelta.toFixed(2)} RAF`
+                  ? `${panel.kpis.totalUnlistedDx} unlisted conditions in ${panel.sample.evaluatedPatients} evaluated patients · +${panel.kpis.rafDelta.toFixed(2)} RAF (modeled)`
                   : 'Chart Truth Index'
               }
             >
@@ -298,6 +308,7 @@ export function PanelCommandPage() {
               <span className="text-[9.5px] font-bold uppercase tracking-[0.06em] text-dim">
                 Stars
               </span>
+              <ModeledChip />
               <span
                 className={`font-data text-[13.5px] font-extrabold tabular-nums ${
                   sim.hasSim && sim.projectedStars >= 4.3 ? 'text-emerald' : 'text-info'
@@ -638,7 +649,7 @@ export function PanelCommandPage() {
                             </div>
 
                             <div className="font-data text-[9.8px] text-info mt-0.5 truncate">
-                              Next: {pt.nextAction ?? `KDIGO ${pt.kdigoCode} · PREVENT ${pt.prevent10Yr}%`}
+                              Next: {pt.nextAction ?? `KDIGO ${pt.kdigoCode} · CVD est. ${pt.prevent10Yr == null ? 'n/a' : `${pt.prevent10Yr}%`}`}
                             </div>
                           </div>
 

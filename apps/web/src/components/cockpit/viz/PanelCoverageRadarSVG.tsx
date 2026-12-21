@@ -61,6 +61,8 @@ export function PanelCoverageRadarSVG({
       const rActual = rBase + (sec.currentPct / 100) * maxThickness;
       const simPct = Math.min(98, sec.currentPct + (isSimulated ? simulatedBoostPct : 0));
       const rSim = rBase + (simPct / 100) * maxThickness;
+      // A sector with no EDW measure is drawn as an empty, dashed wedge, never as 0% coverage.
+      const noData = sec.source === 'no_data';
       const baseColor = toneColor(sec.currentPct);
 
       return (
@@ -75,21 +77,26 @@ export function PanelCoverageRadarSVG({
             fill="var(--bg-well-deep)"
             stroke={isHov ? 'var(--sig-info)' : 'var(--border-subtle)'}
             strokeWidth={isHov ? 1.5 : 0.7}
-          />
-          {isSimulated && simPct > sec.currentPct && (
+            strokeDasharray={noData ? '2 2' : undefined}
+          >
+            {noData && <title>{`${sec.label}: no measure data`}</title>}
+          </path>
+          {!noData && isSimulated && simPct > sec.currentPct && (
             <path
               d={wedgePath(cx, cy, rActual, rSim, a0, a1)}
               fill="var(--sig-optimal)"
               fillOpacity={0.72}
             />
           )}
-          <path
-            d={wedgePath(cx, cy, rBase, rActual, a0, a1)}
-            fill={baseColor}
-            fillOpacity={isHov ? 0.92 : 0.65}
-            stroke={baseColor}
-            strokeWidth={0.7}
-          />
+          {!noData && (
+            <path
+              d={wedgePath(cx, cy, rBase, rActual, a0, a1)}
+              fill={baseColor}
+              fillOpacity={isHov ? 0.92 : 0.65}
+              stroke={baseColor}
+              strokeWidth={0.7}
+            />
+          )}
         </g>
       );
     });

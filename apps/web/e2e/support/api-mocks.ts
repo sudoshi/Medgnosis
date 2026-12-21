@@ -276,8 +276,8 @@ export const sampleCockpitPanelData = {
     },
   ],
   coverageSectors: [
-    { id: 'cov-crc', label: 'CRC Screen', ring: 'general', currentPct: 68, targetPct: 82, openGapCount: 42, authority: 'USPSTF A', tone: 'caution' },
-    { id: 'cov-sglt2', label: 'CKD SGLT2i', ring: 'specific', currentPct: 44, targetPct: 78, openGapCount: 24, authority: 'KDIGO 1A', tone: 'critical' },
+    { id: 'cov-crc', label: 'CRC Screen', ring: 'general', currentPct: 0, targetPct: 82, openGapCount: 0, authority: 'USPSTF A', tone: 'info', source: 'no_data', measureCodes: [] },
+    { id: 'cov-sglt2', label: 'CKD SGLT2i', ring: 'specific', currentPct: 44, targetPct: 78, openGapCount: 24, authority: 'KDIGO 1A', tone: 'critical', source: 'care_gap', measureCodes: ['CKD-09'] },
   ],
   leverageNodes: [
     {
@@ -324,11 +324,13 @@ export const sampleCockpitPanelData = {
     ampDueCount: 18,
     autoOrdersPendingCosign: 6,
     mtmReferralsOpen: 5,
-    hccCapturePct: 70,
+    hccCapturePct: null,
     criticalSurveillanceAlerts: 1,
   },
+  sample: { evaluatedPatients: 30, demoArchetypes: 1 },
+  modeledFields: ['kpis.modifiableEvents10Yr', 'kpis.rafDelta', 'kpis.currentStars', 'kpis.projectedStars', 'chartTruthRows.rafDelta', 'batchProtocols.eventsAverted', 'batchProtocols.starsBoost', 'batchProtocols.effortMinutes'],
   sweepLatencyMs: 14.2,
-  dataSource: 'live_edw_hybrid',
+  dataSource: 'live_edw',
 };
 
 export function buildSampleCockpitPatientData(id: string | number = 123) {
@@ -500,7 +502,7 @@ export function buildSampleCockpitPatientData(id: string | number = 123) {
       bunCrRatio: 16,
       cha2ds2Vasc: 2,
       cockcroftGault: 68,
-      prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9 },
+      prevent: { total10: 18.5, ascvd10: 12.6, hf10: 8.0, total30: 45.9, inputStatus: 'complete', missingInputs: [], assumedInputs: [] },
     },
     preventionItems: [
       {
@@ -1791,6 +1793,7 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
         proModel: 'gemini-2.5-pro',
         streaming: true,
         localSetupAllowed: true,
+        phiMode: 'full',
         localOverrideActive: false,
         isAdmin: true,
         capabilities: {
@@ -2544,6 +2547,7 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         proModel: 'gemini-2.5-pro',
         streaming: true,
         localSetupAllowed: true,
+        phiMode: 'full',
         localOverrideActive: false,
         isAdmin: true,
         capabilities: {

@@ -15,6 +15,8 @@ vi.mock('../../services/surveillance.js', () => ({
   streamTick: mockStreamTick,
   scoreAdmission: vi.fn().mockResolvedValue(null),
 }));
+const mockConfig = vi.hoisted(() => ({ isProd: false, surveillanceAllowSimulatorTick: false }));
+vi.mock('../../config.js', () => ({ config: mockConfig }));
 vi.mock('../../services/surveillance/factory.js', () => ({
   getSurveillanceSource: mockGetSource,
   getSurveillanceSourceStatus: mockGetStatus,
@@ -57,6 +59,48 @@ beforeEach(() => {
   mockStreamTick.mockResolvedValue({ ticked: 4, alerts: 2 });
   mockGetSource.mockReset();
   mockGetStatus.mockReset();
+  mockGetStatus.mockReturnValue({ mode: 'simulated', synthetic: true });
+  mockConfig.isProd = false;
+  mockConfig.surveillanceAllowSimulatorTick = false;
+});
+
+describe('surveillance simulator tick gate', () => {
+  it('refuses to inject synthetic vitals into a real feed', async () => {
+    mockGetStatus.mockReturnValue({ mode: 'hl7v2', synthetic: false });
+    const app = await buildApp();
+
+    const res = await app.inject({ method: 'POST', url: '/tick' });
+
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('TICK_NOT_ALLOWED');
+    expect(mockStreamTick).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('is off in production unless SURVEILLANCE_ALLOW_SIMULATOR_TICK is set', async () => {
+    mockConfig.isProd = true;
+    const app = await buildApp();
+
+    const blocked = await app.inject({ method: 'POST', url: '/tick' });
+    mockConfig.surveillanceAllowSimulatorTick = true;
+    const allowed = await app.inject({ method: 'POST', url: '/tick' });
+
+    expect(blocked.statusCode).toBe(409);
+    expect(allowed.statusCode).toBe(200);
+    expect(mockStreamTick).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it('reports tickAllowed and the reason on source-status', async () => {
+    mockConfig.isProd = true;
+    const app = await buildApp(PROVIDER_USER);
+
+    const res = await app.inject({ method: 'GET', url: '/source-status' });
+
+    expect(res.json().data).toMatchObject({ synthetic: true, tickAllowed: false });
+    expect(res.json().data.tickBlockedReason).toMatch(/SURVEILLANCE_ALLOW_SIMULATOR_TICK/);
+    await app.close();
+  });
 });
 
 describe('surveillance manual tick audit', () => {

@@ -59,10 +59,22 @@ export function calcDeRitis(astUL: number, altUL: number): number {
 /** KDIGO 2024 Chronic Kidney Disease G/A Risk Matrix classification. */
 export function calcKdigoStage(
   egfr: number,
-  uacr: number,
+  uacr: number | null,
 ): { g: string; a: string; code: string; risk: string; tone: CockpitTone } {
   const g =
     egfr >= 90 ? 'G1' : egfr >= 60 ? 'G2' : egfr >= 45 ? 'G3a' : egfr >= 30 ? 'G3b' : egfr >= 15 ? 'G4' : 'G5';
+  if (uacr == null) {
+    // No albuminuria result: never assume A1. Stage on G alone (the A1 column is the floor).
+    const gOnly =
+      g === 'G4' || g === 'G5'
+        ? { risk: 'Very High', tone: 'critical' as const }
+        : g === 'G3b'
+          ? { risk: 'High Risk', tone: 'critical' as const }
+          : g === 'G3a'
+            ? { risk: 'Moderate Risk', tone: 'caution' as const }
+            : { risk: 'uACR not measured', tone: 'info' as const };
+    return { g, a: 'A?', code: `${g}A?`, ...gOnly };
+  }
   const a = uacr < 30 ? 'A1' : uacr <= 300 ? 'A2' : 'A3';
 
   let risk: string;
@@ -99,7 +111,11 @@ export interface PreventInput {
   hfMult?: number;
 }
 
-/** Calibrated AHA PREVENT™ CKM 10-Yr & 30-Yr CVD / ASCVD / HF risk estimator. */
+/**
+ * CKM 10-/30-yr CVD, ASCVD and HF risk APPROXIMATION. This is not the published AHA
+ * PREVENT equations (Khan et al., Circulation 2024): the coefficients are heuristic and
+ * ASCVD/HF/30-yr are fixed multiples of the total. Replace before any clinical claim (plan A10).
+ */
 export function calcPreventCvd(input: PreventInput): {
   total10: number;
   ascvd10: number;

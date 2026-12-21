@@ -12,6 +12,31 @@ import {
 } from '../../services/surveillance/factory.js';
 import { Hl7v2SurveillanceSource } from '../../services/surveillance/hl7v2Source.js';
 import { isAdminRole } from '../../services/auth/permissions.js';
+import { config } from '../../config.js';
+
+/**
+ * The manual tick injects synthetic vitals, so it is only ever allowed when the
+ * active source is the simulator, and in production only when explicitly enabled.
+ */
+export function simulatorTickPolicy(
+  synthetic: boolean | undefined,
+  env: { isProd: boolean; allowInProd: boolean },
+): { tickAllowed: boolean; tickBlockedReason: string | null } {
+  if (synthetic !== true) {
+    return { tickAllowed: false, tickBlockedReason: 'The active surveillance source is a real feed; synthetic ticks are refused.' };
+  }
+  if (env.isProd && !env.allowInProd) {
+    return { tickAllowed: false, tickBlockedReason: 'Simulator tick is disabled in production (SURVEILLANCE_ALLOW_SIMULATOR_TICK).' };
+  }
+  return { tickAllowed: true, tickBlockedReason: null };
+}
+
+function currentTickPolicy() {
+  return simulatorTickPolicy(getSurveillanceSourceStatus()?.synthetic, {
+    isProd: config.isProd,
+    allowInProd: config.surveillanceAllowSimulatorTick,
+  });
+}
 
 export default async function surveillanceRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', fastify.authenticate);
@@ -69,6 +94,12 @@ export default async function surveillanceRoutes(fastify: FastifyInstance): Prom
     if (!isAdminRole(request.user.role)) {
       return reply.status(403).send({ success: false, error: { code: 'FORBIDDEN', message: 'Admin only' } });
     }
+    const policy = currentTickPolicy();
+    if (!policy.tickAllowed) {
+      return reply
+        .status(409)
+        .send({ success: false, error: { code: 'TICK_NOT_ALLOWED', message: policy.tickBlockedReason } });
+    }
     const result = await streamTick();
     await request.auditLog('surveillance_tick_run', 'surveillance_tick', undefined, {
       ticked: result.ticked,
@@ -82,7 +113,7 @@ export default async function surveillanceRoutes(fastify: FastifyInstance): Prom
   // Reports current source mode, whether it is synthetic (demo), the last
   // ingested event time, and healthy/stale/idle freshness. Aggregate, no PHI.
   fastify.get('/source-status', async (_request, reply) => {
-    return reply.send({ success: true, data: getSurveillanceSourceStatus() });
+    return reply.send({ success: true, data: { ...getSurveillanceSourceStatus(), ...currentTickPolicy() } });
   });
 
   // POST /surveillance/hl7v2/ingest — intake one raw HL7 v2 ORU message (admin).

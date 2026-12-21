@@ -27,12 +27,20 @@ test.describe('Tier 1 Panel Command Cockpit', () => {
     await expect(page.getByText(/Triple Whammy/i).first()).toBeVisible();
     await expect(page.getByText('Launch, Ehr').first()).toBeVisible();
 
+    // Provenance: sample size is shown and model estimates are labeled
+    await expect(page.getByText('· 30 evaluated')).toBeVisible();
+    await expect(page.getByLabel('Modeled estimate').first()).toBeVisible();
+
     // Navigate priority rail views
     await page.getByRole('button', { name: /Safety Hazards/i }).click();
     await expect(page.getByText(/Triple Whammy/i).first()).toBeVisible();
 
     await page.getByRole('button', { name: /Chart Truth/i }).click();
     await expect(page.getByText(/CKD Stage 3a/i).first()).toBeVisible();
+
+    // A sector without an EDW measure says so instead of showing a coverage %
+    await page.getByRole('button', { name: /Care Pillars/i }).click();
+    await expect(page.getByText('No measure data', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: /Team Delegation/i }).click();
     await expect(page.getByText(/PharmD Triple-Whammy/i).first()).toBeVisible();

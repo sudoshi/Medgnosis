@@ -100,6 +100,9 @@ export const config = {
   // Compliance gates — NEVER enable without BAA in place
   aiInsightsEnabled: optionalBool('AI_INSIGHTS_ENABLED', false),
   anthropicBaaSigned: optionalBool('ANTHROPIC_BAA_SIGNED', false),
+  // Without a vendor BAA, Abby sends that vendor de-identified context only.
+  geminiBaaSigned: optionalBool('GEMINI_BAA_SIGNED', false),
+  openaiBaaSigned: optionalBool('OPENAI_BAA_SIGNED', false),
 
   // AI provider: 'anthropic' (cloud, requires BAA) or 'ollama' (local, no BAA)
   aiProvider: optional('AI_PROVIDER', 'ollama') as 'anthropic' | 'ollama',
@@ -130,7 +133,8 @@ export const config = {
     'gemini-2.5-flash-native-audio-preview-12-2025',
   ),
   geminiTtsModel: optional('ABBY_GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
-  geminiSearchGrounding: optionalBool('ABBY_GEMINI_SEARCH_GROUNDING', true),
+  // Off by default: grounding sends query text to Google Search.
+  geminiSearchGrounding: optionalBool('ABBY_GEMINI_SEARCH_GROUNDING', false),
   openaiApiKey: process.env['OPENAI_API_KEY'] ?? '',
   openaiBaseUrl: optional('OPENAI_BASE_URL', 'https://api.openai.com'),
   openaiModel: optional('OPENAI_MODEL', 'gpt-4o-mini'),
@@ -143,6 +147,10 @@ export const config = {
 
   // Aetheris Python neuro-symbolic sidecar (optional GPU MedGemma synthesis + Layer 4 gate)
   aetherisEngineUrl: process.env['AETHERIS_ENGINE_URL'] ?? '',
+  // Seeded SYN-AETH golden archetypes in Panel Command (demo environments).
+  aetherisDemoArchetypes: optionalBool('AETHERIS_DEMO_ARCHETYPES', true),
+  // Manual simulator tick (POST /surveillance/tick) in production; never allowed for a real feed.
+  surveillanceAllowSimulatorTick: optionalBool('SURVEILLANCE_ALLOW_SIMULATOR_TICK', false),
   aetherisEngineTimeoutMs: Number(optional('AETHERIS_ENGINE_TIMEOUT_MS', '30000')),
 
   // Notifications — email via Resend

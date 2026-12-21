@@ -251,7 +251,7 @@ export function ClinicalNavRail({ mode, adminBadges, onRequestLogout }: Clinical
             badge: stagedPatientCount > 0 ? String(stagedPatientCount) : undefined,
             badgeTone: stagedPatientCount > 0 ? 'optimal' : 'nominal',
             tone: 'optimal',
-            tooltip: 'Live What-If Therapy Simulator (PREVENT, KDIGO, FIB-4)',
+            tooltip: 'Live What-If Therapy Simulator (CKM risk estimate, KDIGO, FIB-4)',
           },
           {
             id: 'pt-prevention',

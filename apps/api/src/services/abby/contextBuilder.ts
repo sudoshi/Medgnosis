@@ -8,6 +8,7 @@
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from '@medgnosis/db';
+import { formatCkmRisk10 } from '@medgnosis/shared';
 import type {
   AbbyAction,
   AbbyChatResponse,
@@ -31,6 +32,11 @@ export interface HydratedAbbyContext {
   isSuperAdmin: boolean;
   contextLabel: string;
   promptText: string;
+  /**
+   * Context safe for a cloud model without a BAA: aggregates only. No patient names,
+   * ids, cockpit details, or free-text screen state (which can carry PHI).
+   */
+  deidentifiedPromptText: string;
   patientBound: boolean;
   adminBound: boolean;
   patientCockpit: CockpitPatientResponse | null;
@@ -91,7 +97,7 @@ function formatPatientCockpitContext(c: CockpitPatientResponse): string {
     `- Patient: ${c.patient.name} (${c.patient.age}${c.patient.sex}, DOB ${c.patient.dob}, MRN ${c.patient.mrn})`,
     `- Visit Slot: ${c.patient.visitLabel} · CKM Stage: ${c.patient.ckmStage} · Clinical Leverage: ${c.leverage.score}/100`,
     `- Vitals: BP ${c.vitals.sbp ?? '—'}/${c.vitals.dbp ?? '—'} (Home ${c.vitals.homeSbp ?? '—'}/${c.vitals.homeDbp ?? '—'}), HR ${c.vitals.hr ?? '—'}, SpO2 ${c.vitals.spo2 ?? '—'}%, Weight ${c.vitals.weightKg ?? '—'} kg, BMI ${c.vitals.bmi ?? '—'}`,
-    `- Derived Scores: CKD-EPI eGFR=${c.derived.ckdEpiEgfr ?? '—'} (slope ${c.derived.egfrSlope ?? '—'}/yr), KDIGO=${c.derived.kdigo?.code ?? 'N/A'} (${c.derived.kdigo?.risk ?? 'N/A'}), AHA PREVENT 10Y=${c.derived.prevent.total10}% / 30Y=${c.derived.prevent.total30}%, FIB-4=${c.derived.fib4 ?? '—'}, Cockcroft-Gault=${c.derived.cockcroftGault ?? '—'}, CHA2DS2-VASc=${c.derived.cha2ds2Vasc ?? 'N/A'}`,
+    `- Derived Scores: CKD-EPI eGFR=${c.derived.ckdEpiEgfr ?? '—'} (slope ${c.derived.egfrSlope ?? '—'}/yr), KDIGO=${c.derived.kdigo?.code ?? 'N/A'} (${c.derived.kdigo?.risk ?? 'N/A'}), CKM CVD estimate (approximation, not AHA PREVENT) 10Y=${formatCkmRisk10(c.derived.prevent)}${c.derived.prevent.inputStatus === 'insufficient' ? '' : ` / 30Y=${c.derived.prevent.total30}%`}${c.derived.prevent.assumedInputs.length ? ` (assumed: ${c.derived.prevent.assumedInputs.join(', ')})` : ''}, FIB-4=${c.derived.fib4 ?? '—'}, Cockcroft-Gault=${c.derived.cockcroftGault ?? '—'}, CHA2DS2-VASc=${c.derived.cha2ds2Vasc ?? 'N/A'}`,
   ];
 
   if (c.safetyHazards.length > 0) {
@@ -163,12 +169,14 @@ function formatPatientCockpitContext(c: CockpitPatientResponse): string {
   return lines.join('\n');
 }
 
-function formatPanelCommandContext(p: CockpitPanelCommandResponse): string {
+function formatPanelCommandContext(p: CockpitPanelCommandResponse, includePatientIdentifiers = true): string {
   const lines: string[] = [
     `## Active Provider / Population Panel Command (${p.provider.scopeLabel})`,
     `- Panel Size: ${p.provider.panelSize} patients · Today Scheduled: ${p.provider.todayScheduledTotal} (${p.provider.todayHighLeverage} high-leverage) · Async Deteriorators: ${p.provider.asyncDeteriorators}`,
-    `- Executive KPIs: Modifiable 10Y Events=${p.kpis.modifiableEvents10Yr}, Chart Truth=${p.kpis.chartTruthPct}% (${p.kpis.totalUnlistedDx} unlisted Dx, +${p.kpis.rafDelta} RAF), Open Harms=${p.kpis.openHarmsCount}, General Prev=${p.kpis.generalCoveragePct}%, Specific Pillars=${p.kpis.specificCoveragePct}%, Stars ${p.kpis.currentStars}→${p.kpis.projectedStars}`,
-    `- Integrated Queues: Open Close-the-Loop=${p.legacyIntegrations.openLoopsCount}, AFib Anticoag Gaps=${p.legacyIntegrations.afibAnticoagGaps}, AMP T-14 Due=${p.legacyIntegrations.ampDueCount}, Auto-Orders Pending Co-Sign=${p.legacyIntegrations.autoOrdersPendingCosign}, MTM Referrals=${p.legacyIntegrations.mtmReferralsOpen}, HCC Capture=${p.legacyIntegrations.hccCapturePct}%, Critical Surveillance Alerts=${p.legacyIntegrations.criticalSurveillanceAlerts}`,
+    `- Evaluated sample: ${p.sample.evaluatedPatients} patients (harms, chart truth and leverage are counted over this sample, not the whole panel)`,
+    `- Measured KPIs: Chart Truth=${p.kpis.chartTruthPct}% (${p.kpis.totalUnlistedDx} unlisted Dx), Open Harms=${p.kpis.openHarmsCount}, General Prev=${p.kpis.generalCoveragePct}%, Specific Pillars=${p.kpis.specificCoveragePct}% (sectors with care-gap data only)`,
+    `- MODELED ESTIMATES (not measured; say so if you cite them): Modifiable 10Y Events=${p.kpis.modifiableEvents10Yr}, RAF delta=+${p.kpis.rafDelta}, Stars ${p.kpis.currentStars}→${p.kpis.projectedStars}`,
+    `- Integrated Queues: Open Close-the-Loop=${p.legacyIntegrations.openLoopsCount}, AFib Anticoag Gaps=${p.legacyIntegrations.afibAnticoagGaps}, AMP T-14 Due=${p.legacyIntegrations.ampDueCount}, Auto-Orders Pending Co-Sign=${p.legacyIntegrations.autoOrdersPendingCosign}, MTM Referrals=${p.legacyIntegrations.mtmReferralsOpen}, Critical Surveillance Alerts=${p.legacyIntegrations.criticalSurveillanceAlerts}`,
   ];
 
   if (p.harmClusters.length > 0) {
@@ -177,11 +185,11 @@ function formatPanelCommandContext(p: CockpitPanelCommandResponse): string {
     );
   }
 
-  if (p.leverageNodes.length > 0) {
+  if (includePatientIdentifiers && p.leverageNodes.length > 0) {
     lines.push('### Top Priority Patients Ranked by Clinical Leverage');
     for (const n of p.leverageNodes.slice(0, 6)) {
       lines.push(
-        `- [patientId=${n.patientId}] ${n.name} (${n.ageSex}, LEV ${n.leverageScore}, ${n.visitLabel}, 10Y CVD ${n.prevent10Yr}%, KDIGO ${n.kdigoCode}): ${n.headline}`,
+        `- [patientId=${n.patientId}] ${n.name} (${n.ageSex}, LEV ${n.leverageScore}, ${n.visitLabel}, 10Y CVD est. ${n.prevent10Yr == null ? 'n/a' : `${n.prevent10Yr}%`}, KDIGO ${n.kdigoCode}): ${n.headline}`,
       );
     }
   }
@@ -318,6 +326,17 @@ export async function hydrateAbbyContext(
   if (panelCommand) blocks.push(formatPanelCommandContext(panelCommand));
   if (adminOps) blocks.push(formatAdminOpsContext(adminOps));
 
+  const deidentifiedBlocks: string[] = [
+    `## Active Session & Screen Awareness (de-identified)`,
+    `- Role: ${role}${isSuperAdmin ? ' (Super-Admin)' : isAdmin ? ' (Admin)' : ''}`,
+    `- Current Workspace: ${screen.workspace}`,
+    ...(screen.panelSection ? [`- Active Tier 1 Panel Section: ${screen.panelSection}`] : []),
+    ...(screen.patientSection ? [`- Active Tier 2 Patient Section: ${screen.patientSection}`] : []),
+    `- PHI POLICY: the active AI provider has no BAA on file, so patient-level data is withheld. If asked about a specific patient, say that patient details are not available in this mode and point the clinician to the chart.`,
+  ];
+  if (panelCommand) deidentifiedBlocks.push(formatPanelCommandContext(panelCommand, false));
+  if (adminOps) deidentifiedBlocks.push(formatAdminOpsContext(adminOps));
+
   const contextLabel = patientCockpit
     ? `Patient · ${patientCockpit.patient.name}${screen.patientSection ? ` · ${screen.patientSection.replace('pt-', '')}` : ''}`
     : screen.workspace === 'admin' && isAdmin
@@ -333,6 +352,7 @@ export async function hydrateAbbyContext(
     isSuperAdmin,
     contextLabel,
     promptText: blocks.join('\n\n'),
+    deidentifiedPromptText: deidentifiedBlocks.join('\n\n'),
     patientBound: Boolean(patientCockpit),
     adminBound: Boolean(adminOps),
     patientCockpit,
@@ -479,7 +499,7 @@ export function runDeterministicAbbyFallback(
     if (/^\/draft\b|\bdraft\b/.test(lower)) {
       const apBody = [
         `ASSESSMENT & PLAN — ${c.patient.name} (${c.patient.age}${c.patient.sex}, ${c.patient.ckmStage})`,
-        `10Y PREVENT CVD: ${c.derived.prevent.total10}% · KDIGO: ${c.derived.kdigo?.code ?? 'N/A'} · eGFR: ${c.derived.ckdEpiEgfr ?? '—'}`,
+        `10Y CKM CVD estimate (not AHA PREVENT): ${formatCkmRisk10(c.derived.prevent)} · KDIGO: ${c.derived.kdigo?.code ?? 'N/A'} · eGFR: ${c.derived.ckdEpiEgfr ?? '—'}`,
         '',
         ...c.safetyHazards.map((h, i) => `${i + 1}. SAFETY — ${h.title}: ${h.detail}`),
         ...c.unlistedConditions.map(
@@ -510,7 +530,7 @@ export function runDeterministicAbbyFallback(
       .slice(0, 6);
     const reply = [
       `### Clinical Context Summary — ${c.patient.name} (${c.patient.age}${c.patient.sex}, ${c.patient.ckmStage})`,
-      `- **Leverage & Risk:** LEV **${c.leverage.score}/100** · 10Y AHA PREVENT **${c.derived.prevent.total10}%** · KDIGO **${c.derived.kdigo?.code ?? 'N/A'}**`,
+      `- **Leverage & Risk:** LEV **${c.leverage.score}/100** · 10Y CKM CVD estimate **${formatCkmRisk10(c.derived.prevent)}** (approximation) · KDIGO **${c.derived.kdigo?.code ?? 'N/A'}**`,
       `- **Safety Hazards (${c.safetyHazards.length}):** ${c.safetyHazards.map((h) => h.title).join('; ') || 'None detected'}`,
       `- **Unlisted Conditions (${c.unlistedConditions.length}):** ${c.unlistedConditions.map((u) => `${u.name} (${u.icd10})`).join('; ') || 'None detected'}`,
       `- **Key Abnormal Labs:** ${abn.map((a) => `${a.shortName} ${a.latestValue} ${a.unit}`).join(' · ') || 'Within reference ranges'}`,
@@ -537,7 +557,7 @@ export function runDeterministicAbbyFallback(
     const reply = [
       `### Executive Panel Briefing — ${p.provider.scopeLabel}`,
       `- **Panel Telemetry:** ${p.provider.panelSize} patients · **${p.provider.todayHighLeverage}/${p.provider.todayScheduledTotal}** high-leverage visits today · **${p.kpis.openHarmsCount}** open safety harms`,
-      `- **Chart Truth & Quality:** ${p.kpis.chartTruthPct}% documented (${p.kpis.totalUnlistedDx} unlisted Dx, **+${p.kpis.rafDelta} RAF**) · Projected Stars **${p.kpis.currentStars}★ → ${p.kpis.projectedStars}★**`,
+      `- **Chart Truth & Quality:** ${p.kpis.chartTruthPct}% documented (${p.kpis.totalUnlistedDx} unlisted Dx across ${p.sample.evaluatedPatients} evaluated patients) · Modeled estimate: **+${p.kpis.rafDelta} RAF**, Stars **${p.kpis.currentStars}★ → ${p.kpis.projectedStars}★**`,
       `- **Integrated Queues:** ${p.legacyIntegrations.openLoopsCount} open loops · ${p.legacyIntegrations.ampDueCount} AMP T-14 due · ${p.legacyIntegrations.autoOrdersPendingCosign} auto-orders pending co-sign · ${p.legacyIntegrations.mtmReferralsOpen} MTM referrals`,
       '',
       '**Top Priority Patients:**',

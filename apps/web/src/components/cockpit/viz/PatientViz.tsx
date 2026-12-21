@@ -3,11 +3,12 @@
 // 1. MicroSparklineSVG          (30m trajectory + reference corridor + What-If)
 // 2. AggregatedOrganChartSVG    (Hover-morphed normalized Z_ref overlay)
 // 3. KdigoMatrixSVG             (5x3 KDIGO 2024 G/A heat matrix + migration)
-// 4. PreventGaugeSVG            (Concentric AHA PREVENT 30Y/10Y dual-arc gauge)
+// 4. PreventGaugeSVG            (CKM 30Y/10Y risk-estimate dual-arc gauge)
 // 5. PreventionRadarSVG         (Dual-ring General + Specific prevention radar)
 // 6. LongitudinalVitalsChartSVG (BP + Weight + BMI with full 4-digit years)
 // =============================================================================
 
+import { CKM_RISK_LABEL, type CockpitCkmRisk } from '@medgnosis/shared';
 import type {
   CockpitAnalyteSeries,
   CockpitOrganPanel,
@@ -429,6 +430,8 @@ export function KdigoMatrixSVG({
             const x = ox + c * (cellW + 3);
             const y = oy + r * (cellH + 3);
             const isBase = base?.g === g && base?.a === a;
+            // uACR not measured: the G stage is known, the A column is not. Outline the row.
+            const isBaseRowUnknownA = base?.g === g && base?.a === 'A?';
             const isProj = hasSim && projected?.g === g && projected?.a === a;
             return (
               <g key={`${g}-${a}`}>
@@ -440,14 +443,17 @@ export function KdigoMatrixSVG({
                   rx={5}
                   fill={riskColors[gridTone[r][c]]}
                   stroke={
-                    isBase
+                    isBase || isBaseRowUnknownA
                       ? 'var(--sig-critical)'
                       : isProj
                         ? 'var(--sig-optimal)'
                         : 'var(--border-subtle)'
                   }
-                  strokeWidth={isBase || isProj ? 1.8 : 0.7}
-                />
+                  strokeWidth={isBase || isProj || isBaseRowUnknownA ? 1.8 : 0.7}
+                  strokeDasharray={isBaseRowUnknownA ? '3 2' : undefined}
+                >
+                  {isBaseRowUnknownA && <title>{`${g}: albuminuria (uACR) not measured`}</title>}
+                </rect>
                 {isBase && (
                   <circle
                     cx={x + cellW / 2 - (isProj ? 7 : 0)}
@@ -473,15 +479,15 @@ export function KdigoMatrixSVG({
   );
 }
 
-// ─── 4. AHA PREVENT™ Concentric Dual-Arc Risk Gauge ──────────────────────────
+// ─── 4. CKM Risk Estimate Concentric Dual-Arc Gauge ───────────────────────────
 
 export function PreventGaugeSVG({
   base,
   projected,
   hasSim = false,
 }: {
-  base: { total10: number; total30: number };
-  projected?: { total10: number; total30: number };
+  base: Pick<CockpitCkmRisk, 'total10' | 'total30' | 'inputStatus' | 'missingInputs' | 'assumedInputs'>;
+  projected?: Pick<CockpitCkmRisk, 'total10' | 'total30'>;
   hasSim?: boolean;
 }) {
   const cx = 80;
@@ -500,6 +506,9 @@ export function PreventGaugeSVG({
   };
 
   const effProj = projected ?? base;
+  const insufficient = base.inputStatus === 'insufficient';
+  const assumedNote =
+    base.inputStatus === 'assumed_optional' ? `Assumes reference values for: ${base.assumedInputs.join(', ')}` : '';
   const base30Pct = (base.total30 / 75) * 100;
   const proj30Pct = (effProj.total30 / 75) * 100;
   const base10Pct = (base.total10 / 35) * 100;
@@ -509,12 +518,17 @@ export function PreventGaugeSVG({
     hasSim && effProj.total10 < base.total10 - 0.8 ? 'var(--sig-optimal)' : 'var(--sig-critical)';
 
   return (
-    <svg viewBox="0 0 160 144" className="w-full max-w-[175px] mx-auto block" role="img" aria-label="AHA PREVENT Risk Gauge">
+    <svg viewBox="0 0 160 144" className="w-full max-w-[175px] mx-auto block" role="img" aria-label="CKM cardiovascular risk estimate gauge">
+      <title>{`${CKM_RISK_LABEL}${assumedNote ? `. ${assumedNote}` : ''}`}</title>
       <path d={arcPath(64, 100)} fill="none" stroke="var(--bg-well-deep)" strokeWidth={9} strokeLinecap="round" />
       <path d={arcPath(48, 100)} fill="none" stroke="var(--bg-well-deep)" strokeWidth={9} strokeLinecap="round" />
-      <path d={arcPath(64, base30Pct)} fill="none" stroke="var(--sig-caution)" strokeWidth={8.5} strokeLinecap="round" opacity={hasSim ? 0.3 : 0.85} />
-      <path d={arcPath(48, base10Pct)} fill="none" stroke="var(--sig-critical)" strokeWidth={8.5} strokeLinecap="round" opacity={hasSim ? 0.3 : 0.92} />
-      {hasSim && (
+      {!insufficient && (
+        <>
+          <path d={arcPath(64, base30Pct)} fill="none" stroke="var(--sig-caution)" strokeWidth={8.5} strokeLinecap="round" opacity={hasSim ? 0.3 : 0.85} />
+          <path d={arcPath(48, base10Pct)} fill="none" stroke="var(--sig-critical)" strokeWidth={8.5} strokeLinecap="round" opacity={hasSim ? 0.3 : 0.92} />
+        </>
+      )}
+      {!insufficient && hasSim && (
         <>
           <path d={arcPath(64, proj30Pct)} fill="none" stroke="var(--sig-info)" strokeWidth={8.5} strokeLinecap="round" />
           <path d={arcPath(48, proj10Pct)} fill="none" stroke="var(--sig-optimal)" strokeWidth={8.5} strokeLinecap="round" />
@@ -524,13 +538,17 @@ export function PreventGaugeSVG({
         10-YR CVD
       </text>
       <text x={cx} y={cy + 13} textAnchor="middle" fill={valColor} fontFamily="var(--font-mono)" fontSize={22} fontWeight={800}>
-        {display10}%
+        {insufficient ? '—' : `${display10}%`}
       </text>
       <text x={cx} y={cy + 28} textAnchor="middle" fill="var(--text-secondary)" fontFamily="var(--font-mono)" fontSize={8.8}>
-        30Y: {hasSim ? effProj.total30 : base.total30}%
+        {insufficient ? 'Insufficient data' : `30Y: ${hasSim ? effProj.total30 : base.total30}%`}
       </text>
       <text x={cx} y={138} textAnchor="middle" fill="var(--text-muted)" fontFamily="var(--font-sans)" fontSize={8.6} fontWeight={600}>
-        {hasSim ? `Baseline ${base.total10}% → Sim ${effProj.total10}%` : 'AHA PREVENT™ CKM Model'}
+        {insufficient
+          ? `No ${base.missingInputs.join(', ')}`
+          : hasSim
+            ? `Baseline ${base.total10}% → Sim ${effProj.total10}%`
+            : 'CKM risk estimate (not AHA PREVENT)'}
       </text>
     </svg>
   );

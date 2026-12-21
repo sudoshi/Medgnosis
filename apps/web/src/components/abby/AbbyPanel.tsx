@@ -1300,6 +1300,17 @@ export function AbbyPanel({ embedded = false, patientId: propPatientId, onClose 
                 </button>
               )}
             </div>
+            <p className="text-[9.5px] leading-snug text-ghost" data-testid="abby-ai-disclaimer">
+              AI-generated decision support. Verify against the chart before acting; it does not replace
+              clinical judgment.
+              {status?.phiMode === 'deidentified' && (
+                <span className="text-amber">
+                  {' '}
+                  Cloud AI without a BAA: patient details are withheld from the model. Do not type
+                  identifiers.
+                </span>
+              )}
+            </p>
           </div>
         </>
       )}

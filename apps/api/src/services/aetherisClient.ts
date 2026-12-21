@@ -5,6 +5,7 @@
 // deterministic Layer 2/4 clinical synthesis.
 // =============================================================================
 
+import { formatCkmRisk10 } from '@medgnosis/shared';
 import type {
   CockpitAiSynthesisResponse,
   CockpitPatientResponse,
@@ -90,7 +91,7 @@ export function buildLocalDeterministicSynthesis(
   const { patient, derived, safetyHazards, unlistedConditions } = cockpit;
 
   const parts = [
-    `${patient.name} (${patient.age}${patient.sex}, ${patient.ckmStage}) carries a 10-year AHA PREVENT CVD risk of ${derived.prevent.total10}%`,
+    `${patient.name} (${patient.age}${patient.sex}, ${patient.ckmStage}) has an estimated 10-year CKM CVD risk (approximation, not AHA PREVENT) of ${formatCkmRisk10(derived.prevent)}`,
   ];
   if (derived.kdigo) {
     parts.push(`with KDIGO ${derived.kdigo.code} (${derived.kdigo.risk})`);

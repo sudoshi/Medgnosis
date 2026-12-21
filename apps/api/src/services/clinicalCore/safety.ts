@@ -66,7 +66,8 @@ export function evaluateSafetyHazards(ctx: PatientSafetyContext): CockpitSafetyH
   const egfr = ctx.latestObs['egfr'];
   const scr = ctx.latestObs['scr'];
   const kVal = ctx.latestObs['k'];
-  const weight = ctx.latestObs['weight'] ?? 80;
+  // Never assume a weight: an assumed 80 kg overstates CrCl in lighter patients.
+  const weight = ctx.latestObs['weight'] ?? null;
   const hgb = ctx.latestObs['hgb'];
   const mcvSeries = ctx.obsSeries['mcv'] ?? [];
   const tsh = ctx.latestObs['tsh'];
@@ -125,7 +126,21 @@ export function evaluateSafetyHazards(ctx: PatientSafetyContext): CockpitSafetyH
         });
       }
     }
-    if (m.ingredient.toLowerCase() === 'rivaroxaban' && scr != null) {
+    if (m.ingredient.toLowerCase() === 'rivaroxaban' && scr != null && weight == null && m.dailyDoseMg >= 20) {
+      hazards.push({
+        hazardId: 'haz-doac-cap-unverified',
+        clusterId: 'harm-renal-cap',
+        title: 'Rivaroxaban 20 mg: CrCl cannot be calculated (no body weight on file)',
+        severity: 'caution',
+        detail:
+          'AFib dosing drops to 15 mg daily when CrCl <= 50 mL/min. Record a current weight to compute Cockcroft-Gault CrCl before continuing 20 mg.',
+        owner: 'PharmD',
+        triggerMeds: [m.medId],
+        triggerAnalytes: ['scr'],
+        evidenceRefs: [],
+      });
+    }
+    if (m.ingredient.toLowerCase() === 'rivaroxaban' && scr != null && weight != null) {
       const crcl = calcCockcroftGault(scr, ctx.age, weight, ctx.sex);
       if (crcl <= 50 && m.dailyDoseMg >= 20) {
         hazards.push({

@@ -19,6 +19,24 @@ export interface CensusRow {
   computed_datetime: string | null;
 }
 
+export interface SurveillanceSourceStatus {
+  mode: string;
+  /** True when the feed is the synthetic demo streamer (never real data). */
+  synthetic: boolean;
+  lastEventAt: string | null;
+  health: 'healthy' | 'stale' | 'idle';
+  tickAllowed: boolean;
+  tickBlockedReason: string | null;
+}
+
+export function useSurveillanceSourceStatus() {
+  return useQuery({
+    queryKey: ['surveillance', 'source-status'],
+    queryFn: () => api.get<SurveillanceSourceStatus>('/surveillance/source-status'),
+    refetchInterval: 60_000,
+  });
+}
+
 export function useSurveillanceCensus(scoreType: 'MEWS' | 'NEWS2') {
   return useQuery({
     queryKey: ['surveillance', 'census', scoreType],

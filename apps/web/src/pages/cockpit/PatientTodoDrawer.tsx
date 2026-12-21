@@ -20,6 +20,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { formatCkmRisk10 } from '@medgnosis/shared';
 import type {
   CockpitPatientResponse,
   CockpitSimulationResult,
@@ -40,7 +41,7 @@ function buildBaselineAp(
 ): string {
   const lines: string[] = [
     `ASSESSMENT & PLAN — ${cockpit.patient.name} (${cockpit.patient.age}${cockpit.patient.sex}, ${cockpit.patient.ckmStage})`,
-    `Clinical Leverage: ${cockpit.leverage.score}/100 · 10Y PREVENT CVD: ${cockpit.derived.prevent.total10}% · KDIGO: ${cockpit.derived.kdigo?.code ?? 'Unstaged'}`,
+    `Clinical Leverage: ${cockpit.leverage.score}/100 · 10Y CKM CVD est.: ${formatCkmRisk10(cockpit.derived.prevent)} · KDIGO: ${cockpit.derived.kdigo?.code ?? 'Unstaged'}`,
     '',
   ];
 
@@ -180,7 +181,7 @@ export function PatientTodoDrawer({ cockpit, simulation }: PatientTodoDrawerProp
 
   const handleOpenPrefilledNote = () => {
     const assessmentLines: string[] = [
-      `${cockpit.patient.ckmStage} · Clinical Leverage ${cockpit.leverage.score}/100 · 10Y PREVENT CVD ${cockpit.derived.prevent.total10}% · KDIGO ${cockpit.derived.kdigo?.code ?? 'Unstaged'}`,
+      `${cockpit.patient.ckmStage} · Clinical Leverage ${cockpit.leverage.score}/100 · 10Y CKM CVD est. ${formatCkmRisk10(cockpit.derived.prevent)} · KDIGO ${cockpit.derived.kdigo?.code ?? 'Unstaged'}`,
     ];
     if (cockpit.safetyHazards.length > 0) {
       assessmentLines.push(

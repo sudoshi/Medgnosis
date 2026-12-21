@@ -24,14 +24,16 @@ interface PersistedAiSettingsRow {
 const HTI1_DSI_REGISTRY = [
   {
     id: 'aha-prevent-2024',
-    name: 'AHA PREVENT™ 10-Yr & 30-Yr CVD Risk Estimator',
+    // id kept for continuity with stored governance rows; the model is NOT AHA PREVENT.
+    name: 'CKM 10-Yr & 30-Yr CVD Risk Approximation (PREVENT-inspired heuristic)',
     category: 'predictive_risk',
-    version: '2024-CKM-v1',
+    version: 'heuristic-v0',
     fdaClassification: 'FDA §3060 Non-Device CDS (Transparent Deterministic)',
     intendedUse: 'Primary cardiovascular risk stratification for adults aged 30–79 without known ASCVD.',
     cautionedOutOfScope: 'Not validated for patients <30 or >79 years or acute coronary syndromes.',
-    trainingAndValidationBasis: 'Derived and validated by AHA CKM Consortium on >6.6M diverse US adults (race-free equation incorporating eGFR and uACR).',
-    fairnessAndBiasNotes: 'Explicitly removes race as an input variable; incorporates SDOH/SDI optional adjustments.',
+    trainingAndValidationBasis:
+      'NOT the published AHA PREVENT equations (Khan et al., Circulation 2024). Heuristic logistic approximation with hand-set coefficients; ASCVD, HF and 30-yr risk are fixed multiples of the 10-yr total. Not externally validated. Returns no value when SBP, lipids or eGFR are missing. Scheduled for replacement with the published equations (plan A10).',
+    fairnessAndBiasNotes: 'No race input. Calibration and subgroup performance are unknown because the model is not validated.',
     maintenanceCadence: 'Annual guideline sync against AHA/ACC updates.',
     active: true,
     layer4Guarded: true,
@@ -239,6 +241,19 @@ export default async function adminAiGovernanceRoutes(app: FastifyInstance) {
           error: {
             code: 'BAA_REQUIRED',
             message: 'ANTHROPIC_BAA_SIGNED=true must be configured before enabling cloud Anthropic PHI routing',
+          },
+        });
+      }
+      if (
+        (abbyProvider === 'gemini' && !config.geminiBaaSigned) ||
+        (abbyProvider === 'openai' && !config.openaiBaaSigned) ||
+        (abbyProvider === 'anthropic' && !config.anthropicBaaSigned)
+      ) {
+        return reply.status(412).send({
+          success: false,
+          error: {
+            code: 'BAA_REQUIRED',
+            message: `${abbyProvider.toUpperCase()}_BAA_SIGNED=true must be configured before routing Abby to a cloud provider`,
           },
         });
       }
