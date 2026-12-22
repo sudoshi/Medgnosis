@@ -577,10 +577,20 @@ export async function mockAuthenticatedShellApis(page: Page): Promise<void> {
       delegated: true,
       auditId: 'audit-1',
       protocolCount: 1,
+      tasksCreated: 1,
+      taskIds: [401],
       impactedPatients: 14,
       huddleBrief: 'Morning huddle brief',
-      handoffSummary: 'Logged 1 standing-order protocol covering 14 patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).',
+      handoffSummary: 'Saved 1 care-team task covering 14 patients to the Medgnosis worklist (not sent to EHR).',
     }));
+  });
+
+  await page.route('**/api/v1/cockpit/panel/tasks', async (route) => {
+    await fulfillJson(route, successBody([]));
+  });
+
+  await page.route('**/api/v1/cockpit/panel/tasks/*', async (route) => {
+    await fulfillJson(route, successBody({ taskId: 401, taskStatus: 'Completed' }));
   });
 
   await page.route('**/api/v1/cockpit/patients/*', async (route) => {
@@ -1599,10 +1609,39 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
         delegated: true,
         auditId: 'audit-del-1',
         protocolCount: 1,
+        tasksCreated: 1,
+        taskIds: [401],
         impactedPatients: 14,
         huddleBrief: 'Morning huddle brief',
-        handoffSummary: 'Logged 1 standing-order protocol covering 14 patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).',
+        handoffSummary: 'Saved 1 care-team task covering 14 patients to the Medgnosis worklist (not sent to EHR).',
       }));
+    }
+
+    if (apiPath === '/cockpit/panel/tasks' && method === 'GET') {
+      return fulfillJson(route, successBody([]));
+    }
+
+    if (/^\/cockpit\/panel\/tasks\/\d+$/.test(apiPath) && method === 'PATCH') {
+      return fulfillJson(route, successBody({ taskId: 401, taskStatus: 'Completed' }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/dispositions$/.test(apiPath)) {
+      if (method === 'POST') {
+        return fulfillJson(route, successBody({
+          dispositionId: 'disp-1',
+          itemRef: 'unl-ckd3a',
+          itemKind: 'unlisted_condition',
+          action: 'snoozed',
+          reason: 'Snoozed 90d',
+          expiresAt: '2027-03-22T00:00:00Z',
+          createdAt: '2026-12-22T00:00:00Z',
+        }));
+      }
+      return fulfillJson(route, successBody([]));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/dispositions\/[^/]+$/.test(apiPath) && method === 'DELETE') {
+      return fulfillJson(route, successBody({ cleared: true }));
     }
 
     if (/^\/cockpit\/patients\/[^/]+$/.test(apiPath) && method === 'GET') {
@@ -2269,10 +2308,39 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
         delegated: true,
         auditId: 'audit-del-1',
         protocolCount: 1,
+        tasksCreated: 1,
+        taskIds: [401],
         impactedPatients: 14,
         huddleBrief: 'Morning huddle brief',
-        handoffSummary: 'Logged 1 standing-order protocol covering 14 patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).',
+        handoffSummary: 'Saved 1 care-team task covering 14 patients to the Medgnosis worklist (not sent to EHR).',
       }));
+    }
+
+    if (apiPath === '/cockpit/panel/tasks' && method === 'GET') {
+      return fulfillJson(route, successBody([]));
+    }
+
+    if (/^\/cockpit\/panel\/tasks\/\d+$/.test(apiPath) && method === 'PATCH') {
+      return fulfillJson(route, successBody({ taskId: 401, taskStatus: 'Completed' }));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/dispositions$/.test(apiPath)) {
+      if (method === 'POST') {
+        return fulfillJson(route, successBody({
+          dispositionId: 'disp-1',
+          itemRef: 'unl-ckd3a',
+          itemKind: 'unlisted_condition',
+          action: 'snoozed',
+          reason: 'Snoozed 90d',
+          expiresAt: '2027-03-22T00:00:00Z',
+          createdAt: '2026-12-22T00:00:00Z',
+        }));
+      }
+      return fulfillJson(route, successBody([]));
+    }
+
+    if (/^\/cockpit\/patients\/[^/]+\/dispositions\/[^/]+$/.test(apiPath) && method === 'DELETE') {
+      return fulfillJson(route, successBody({ cleared: true }));
     }
 
     if (/^\/cockpit\/patients\/[^/]+$/.test(apiPath) && method === 'GET') {
@@ -2566,8 +2634,47 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
       return fulfillJson(route, successBody({ by_status: [], by_closure: [] }));
     }
 
+    if (apiPath === '/close-the-loop/outcomes') {
+      const url = new URL(request.url());
+      const windowDays = Number(url.searchParams.get('window') ?? '90') as 30 | 60 | 90;
+      return fulfillJson(route, successBody({
+        window_days: windowDays,
+        window_start: '2026-09-23',
+        as_of: '2026-12-22',
+        provider_scoped: false,
+        overall: {
+          outcome: 'gap_closure',
+          eligible: 100,
+          met: windowDays === 30 ? 64 : windowDays === 60 ? 71 : 78,
+          open: windowDays === 30 ? 36 : windowDays === 60 ? 29 : 22,
+          rate: windowDays === 30 ? 0.64 : windowDays === 60 ? 0.71 : 0.78,
+          numerator_label: 'closed',
+          denominator_label: 'eligible obligations',
+        },
+        metrics: [
+          { outcome: 'gap_closure', eligible: 40, met: 30, open: 10, rate: 0.75, numerator_label: 'closed', denominator_label: 'eligible care gaps' },
+          { outcome: 'order_completion', eligible: 20, met: 16, open: 4, rate: 0.8, numerator_label: 'completed', denominator_label: 'placed orders' },
+          { outcome: 'referral_completion', eligible: 10, met: 7, open: 3, rate: 0.7, numerator_label: 'completed', denominator_label: 'placed referrals' },
+          { outcome: 'alert_acknowledgment', eligible: 15, met: 13, open: 2, rate: 0.8667, numerator_label: 'acknowledged', denominator_label: 'actionable alerts' },
+          { outcome: 'patient_outreach', eligible: 15, met: 12, open: 3, rate: 0.8, numerator_label: 'reached', denominator_label: 'outreach attempts' },
+        ],
+      }));
+    }
+
     if (apiPath === '/close-the-loop') {
       return fulfillJson(route, successBody([]));
+    }
+
+    if (/^\/patients\/\d+\/ehr-extended$/.test(apiPath)) {
+      return fulfillJson(route, successBody({
+        immunizations: [],
+        carePlans: [],
+        goals: [],
+        careTeam: [],
+        medicationDispenses: [],
+        medicationAdministrations: [],
+        serviceRequests: [],
+      }));
     }
 
     if (/^\/risk-models\/[^/]+\/scores$/.test(apiPath)) {
@@ -2831,6 +2938,16 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
 
     if (apiPath === '/data-quality/feeds') {
       return fulfillJson(route, successBody([]));
+    }
+
+    if (apiPath === '/cohorts' && method === 'POST') {
+      return fulfillJson(route, successBody({ cohort_id: 99 }));
+    }
+
+    if (apiPath === '/cohorts/preview' && method === 'POST') {
+      return fulfillJson(route, successBody([
+        { patient_id: 123, patient_name: 'Launch, Ehr', conditions: ['E11.9', 'N18.31'], flags: [] },
+      ]));
     }
 
     if (apiPath === '/cohorts') {

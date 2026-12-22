@@ -152,8 +152,13 @@ function MeasureDetailPanel({ measureId }: { measureId: number }) {
     );
   }
 
-  const { eligible, compliant, total_patients } = detail.population ?? {
-    eligible: 0, compliant: 0, total_patients: 0,
+  const { eligible, compliant, total_patients, trend_delta } = (detail.population ?? {
+    eligible: 0, compliant: 0, total_patients: 0, trend_delta: null,
+  }) as {
+    eligible: number;
+    compliant: number;
+    total_patients: number;
+    trend_delta?: number | null;
   };
   const rate = eligible > 0 ? Math.round((compliant / eligible) * 100) : 0;
   const rateClass = rate >= 75 ? 'text-emerald' : rate >= 50 ? 'text-amber' : 'text-crimson';
@@ -233,7 +238,11 @@ function MeasureDetailPanel({ measureId }: { measureId: number }) {
               {rate}%
             </p>
             <div className="mt-1">
-              <TrendBadge value={0} label="vs last month" />
+              {typeof trend_delta === 'number' ? (
+                <TrendBadge value={trend_delta} label="vs prior period" />
+              ) : (
+                <span className="text-xs text-ghost">Baseline</span>
+              )}
             </div>
           </div>
           <Link

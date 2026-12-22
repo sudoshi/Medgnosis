@@ -14,7 +14,11 @@ import {
   Shield,
   Loader2,
 } from 'lucide-react';
-import { usePatientCareBundle } from '../../hooks/useApi.js';
+import { usePatientCareBundle, useUpdateCareGap } from '../../hooks/useApi.js';
+import { useAuthStore } from '../../stores/auth.js';
+import { useToast } from '../../stores/ui.js';
+
+const WRITE_ROLES = new Set(['provider', 'care_coordinator', 'admin', 'super_admin']);
 
 // ─── Types (matching PatientCareBundleResponse) ─────────────────────────────
 
@@ -153,7 +157,17 @@ function ComplianceRing({ pct, size = 36 }: { pct: number; size?: number }) {
 
 // ─── Measure Row ────────────────────────────────────────────────────────────
 
-function MeasureRow({ measure }: { measure: PatientBundleMeasure }) {
+function MeasureRow({
+  measure,
+  canWrite,
+  onUpdateStatus,
+  busyId,
+}: {
+  measure: PatientBundleMeasure;
+  canWrite: boolean;
+  onUpdateStatus: (careGapId: number, status: 'closed' | 'in_progress' | 'na', label: string) => void;
+  busyId: number | null;
+}) {
   const borderColor =
     measure.status === 'met' || measure.status === 'closed'
       ? 'border-l-emerald/50'
@@ -163,6 +177,10 @@ function MeasureRow({ measure }: { measure: PatientBundleMeasure }) {
           ? 'border-l-amber'
           : 'border-l-edge/30';
 
+  const isClosed = measure.status === 'met' || measure.status === 'closed' || measure.status === 'na';
+  const showActions = canWrite && !measure.is_deduplicated && measure.care_gap_id != null && !isClosed;
+  const isBusy = busyId === measure.care_gap_id;
+
   return (
     <div
       className={[
@@ -171,7 +189,7 @@ function MeasureRow({ measure }: { measure: PatientBundleMeasure }) {
         measure.is_deduplicated ? 'opacity-50' : '',
       ].join(' ')}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-xs font-medium text-bright truncate">{measure.measure_name}</p>
@@ -195,12 +213,40 @@ function MeasureRow({ measure }: { measure: PatientBundleMeasure }) {
             </p>
           )}
         </div>
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
           <span className={statusBadgeClass(measure.status)}>{statusLabel(measure.status)}</span>
           {measure.due_date && (
             <span className="font-data text-[9px] text-ghost tabular-nums">
               Due: {formatDate(measure.due_date)}
             </span>
+          )}
+          {showActions && measure.care_gap_id != null && (
+            <div className="flex items-center gap-1 mt-0.5">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => onUpdateStatus(measure.care_gap_id!, 'closed', 'Closed')}
+                className="neo-btn neo-btn-optimal py-0.5 px-2 text-[10px]"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => onUpdateStatus(measure.care_gap_id!, 'in_progress', 'Deferred / In Progress')}
+                className="neo-btn py-0.5 px-2 text-[10px]"
+              >
+                Defer
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => onUpdateStatus(measure.care_gap_id!, 'na', 'Marked N/A (Exception)')}
+                className="neo-btn py-0.5 px-2 text-[10px]"
+              >
+                Exception
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -210,7 +256,17 @@ function MeasureRow({ measure }: { measure: PatientBundleMeasure }) {
 
 // ─── Bundle Accordion ───────────────────────────────────────────────────────
 
-function BundleAccordion({ bundle }: { bundle: PatientBundle }) {
+function BundleAccordion({
+  bundle,
+  canWrite,
+  onUpdateStatus,
+  busyId,
+}: {
+  bundle: PatientBundle;
+  canWrite: boolean;
+  onUpdateStatus: (careGapId: number, status: 'closed' | 'in_progress' | 'na', label: string) => void;
+  busyId: number | null;
+}) {
   const [isOpen, setIsOpen] = useState(true);
   const activeCount = bundle.measures.filter((m) => !m.is_deduplicated).length;
   const dedupCount = bundle.measures.filter((m) => m.is_deduplicated).length;
@@ -250,7 +306,13 @@ function BundleAccordion({ bundle }: { bundle: PatientBundle }) {
       {isOpen && (
         <div className="mt-3 space-y-1.5 animate-fade-up">
           {bundle.measures.map((m) => (
-            <MeasureRow key={m.measure_code} measure={m} />
+            <MeasureRow
+              key={m.measure_code}
+              measure={m}
+              canWrite={canWrite}
+              onUpdateStatus={onUpdateStatus}
+              busyId={busyId}
+            />
           ))}
         </div>
       )}
@@ -262,7 +324,33 @@ function BundleAccordion({ bundle }: { bundle: PatientBundle }) {
 
 export function CareGapsTab({ patientId }: CareGapsTabProps) {
   const { data, isLoading, error } = usePatientCareBundle(patientId);
+  const updateCareGap = useUpdateCareGap();
+  const toast = useToast();
+  const userRole = useAuthStore((s) => s.user?.role ?? '');
+  const canWrite = WRITE_ROLES.has(userRole);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const bundleData = data?.data as CareBundleData | undefined;
+
+  const handleUpdateStatus = (
+    careGapId: number,
+    status: 'closed' | 'in_progress' | 'na',
+    label: string,
+  ) => {
+    setBusyId(careGapId);
+    updateCareGap.mutate(
+      { id: careGapId, status },
+      {
+        onSuccess: () => {
+          toast.success(`Care gap updated: ${label}`);
+          setBusyId(null);
+        },
+        onError: () => {
+          toast.error('Unable to update care gap status');
+          setBusyId(null);
+        },
+      },
+    );
+  };
 
   // Loading state
   if (isLoading) {
@@ -330,7 +418,13 @@ export function CareGapsTab({ patientId }: CareGapsTabProps) {
 
       {/* Bundle Accordions */}
       {bundleData.bundles.map((bundle) => (
-        <BundleAccordion key={bundle.bundle_code} bundle={bundle} />
+        <BundleAccordion
+          key={bundle.bundle_code}
+          bundle={bundle}
+          canWrite={canWrite}
+          onUpdateStatus={handleUpdateStatus}
+          busyId={busyId}
+        />
       ))}
 
       {/* Overlap Summary */}

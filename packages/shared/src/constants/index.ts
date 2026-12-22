@@ -31,6 +31,10 @@ export const ALERT_RULE_KEYS = {
   ABNORMAL_VITALS: 'RULE-009',
   LAB_CRITICAL_VALUE: 'RULE-010',
   MEDICATION_DUPLICATE_THERAPY: 'RULE-011',
+  // Wave 3 (GC-17 / D8) — operational & escalation rule families
+  REFERRAL_LEAKAGE: 'RULE-012',
+  NO_SHOW_RISK: 'RULE-013',
+  UNRESOLVED_CRITICAL_ALERT: 'RULE-014',
 } as const;
 
 export type AlertRuleKey = (typeof ALERT_RULE_KEYS)[keyof typeof ALERT_RULE_KEYS];
@@ -83,6 +87,13 @@ export const ALERT_THRESHOLDS = {
   // Two or more concurrently-active orders for the same medication is a
   // recognized medication-safety signal (duplicate therapy / order error).
   MED_DUPLICATE_THERAPY_MIN_ORDERS: 2,
+  // RULE-012: Referral leakage — open specialty referral uncompleted past SLA.
+  REFERRAL_LEAKAGE_DAYS: 30,
+  // RULE-013: No-show risk — repeated missed appointments within lookback window.
+  NO_SHOW_MIN_MISSED: 2,
+  NO_SHOW_LOOKBACK_DAYS: 180,
+  // RULE-014: Unresolved critical alert escalation — unacknowledged critical alert past SLA.
+  UNRESOLVED_CRITICAL_HOURS: 24,
 } as const;
 
 /** Risk scoring bands */

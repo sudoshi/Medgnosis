@@ -29,6 +29,7 @@ import type { User as UserType } from '@medgnosis/shared';
 import { ConfirmModal } from '../components/ConfirmModal.js';
 import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import { PALETTES } from '../styles/palettes.js';
+import { NOTIF_PREFS_STORAGE_KEY } from '../hooks/useAlertSocket.js';
 import { useThemeStore } from '../stores/theme.js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -270,6 +271,19 @@ function NotificationsSection({
   const handleToggle = (field: keyof NotifState, value: boolean) => {
     const next = { ...notifications, [field]: value };
     setNotifications(next);
+    try {
+      window.localStorage.setItem(NOTIF_PREFS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors in private mode
+    }
+    if (
+      field === 'desktop' &&
+      value &&
+      typeof Notification !== 'undefined' &&
+      Notification.permission === 'default'
+    ) {
+      void Notification.requestPermission();
+    }
     onPersist('notifications', next as unknown as Record<string, unknown>);
   };
 
@@ -277,33 +291,35 @@ function NotificationsSection({
     <div className="space-y-5 animate-fade-up">
       <div>
         <h2 className="text-base font-semibold text-bright">Notifications</h2>
-        <p className="text-xs text-ghost mt-0.5">Configure how and when you receive updates</p>
+        <p className="text-xs text-ghost mt-0.5">
+          Controls live WebSocket alert delivery, browser notifications, and alert category filters
+        </p>
       </div>
 
       <div className="surface p-5">
         <SettingRow
-          label="Email notifications"
-          description="Receive clinical alerts and system updates via email"
-          checked={notifications.email}
-          onChange={(v) => handleToggle('email', v)}
-        />
-        <SettingRow
-          label="Desktop notifications"
-          description="Browser push notifications for real-time alerts"
+          label="Desktop &amp; live alert notifications"
+          description="Show browser notifications (when permitted) and live toasts for real-time clinical alerts"
           checked={notifications.desktop}
           onChange={(v) => handleToggle('desktop', v)}
         />
         <SettingRow
           label="Care gap alerts"
-          description="Notify when new care gaps are identified for your patients"
+          description="Deliver live alerts when new overdue care gaps are identified for your patients"
           checked={notifications.careGaps}
           onChange={(v) => handleToggle('careGaps', v)}
         />
         <SettingRow
           label="Risk score changes"
-          description="Alert when patient risk scores change significantly"
+          description="Deliver live alerts when patient risk scores change significantly"
           checked={notifications.riskScores}
           onChange={(v) => handleToggle('riskScores', v)}
+        />
+        <SettingRow
+          label="Email digest preference (pending outbound clinical email)"
+          description="Preference saved to your profile; clinical alert email digests activate once outbound clinical email is enabled for your organization"
+          checked={notifications.email}
+          onChange={(v) => handleToggle('email', v)}
         />
       </div>
     </div>
@@ -347,53 +363,14 @@ function DbOverviewPanel() {
 
 // ─── Section: Data ────────────────────────────────────────────────────────────
 
-type EtlState = {
-  autoRefresh: boolean;
-  dailyBackup: boolean;
-  compression: boolean;
-};
-
-function DataSection({
-  etl,
-  setEtl,
-  onPersist,
-}: {
-  etl: EtlState;
-  setEtl: React.Dispatch<React.SetStateAction<EtlState>>;
-  onPersist: (key: string, value: Record<string, unknown>) => void;
-}) {
-  const handleToggle = (field: keyof EtlState, value: boolean) => {
-    const next = { ...etl, [field]: value };
-    setEtl(next);
-    onPersist('data', next as unknown as Record<string, unknown>);
-  };
-
+function DataSection() {
   return (
     <div className="space-y-5 animate-fade-up">
       <div>
         <h2 className="text-base font-semibold text-bright">Data Management</h2>
-        <p className="text-xs text-ghost mt-0.5">Configure ETL processes and data handling</p>
-      </div>
-
-      <div className="surface p-5">
-        <SettingRow
-          label="Auto-refresh star schema"
-          description="Automatically refresh analytics data daily at midnight"
-          checked={etl.autoRefresh}
-          onChange={(v) => handleToggle('autoRefresh', v)}
-        />
-        <SettingRow
-          label="Daily backup"
-          description="Create automated daily backups of EDW data"
-          checked={etl.dailyBackup}
-          onChange={(v) => handleToggle('dailyBackup', v)}
-        />
-        <SettingRow
-          label="Data compression"
-          description="Compress historical records to reduce storage usage"
-          checked={etl.compression}
-          onChange={(v) => handleToggle('compression', v)}
-        />
+        <p className="text-xs text-ghost mt-0.5">
+          Live warehouse row counts and schema overview. ETL runs and host backup schedules are managed centrally in Admin → Warehouse.
+        </p>
       </div>
 
       {/* Data summary */}
@@ -715,6 +692,37 @@ function SecuritySection() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [disableOpen, setDisableOpen] = useState(false);
   const [disableCode, setDisableCode] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+  const changePasswordMut = useMutation({
+    mutationFn: () =>
+      api.post('/auth/change-password', {
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    onSuccess: () => {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      toast.success('Password updated');
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, 'Unable to update password')),
+  });
+
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast.error('New password and confirmation do not match');
+      return;
+    }
+    changePasswordMut.mutate();
+  };
 
   const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
     queryKey: ['auth', 'sessions'],
@@ -839,6 +847,72 @@ function SecuritySection() {
           </div>
         )}
       </div>
+
+      {/* Self-service Change Password (additive card calling existing POST /api/v1/auth/change-password) */}
+      <form onSubmit={handleChangePassword} className="surface p-5 space-y-3.5">
+        <div>
+          <h3 className="text-xs font-semibold text-bright">Change password</h3>
+          <p className="text-xs text-ghost mt-0.5">
+            Update your account password using your current credentials
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label htmlFor="sec-cur-pw" className="block text-xs font-medium text-dim mb-1">
+              Current password
+            </label>
+            <Input
+              id="sec-cur-pw"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="sec-new-pw" className="block text-xs font-medium text-dim mb-1">
+              New password (min 8 chars)
+            </label>
+            <Input
+              id="sec-new-pw"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="sec-confirm-pw" className="block text-xs font-medium text-dim mb-1">
+              Confirm new password
+            </label>
+            <Input
+              id="sec-confirm-pw"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              required
+            />
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <Button
+            type="submit"
+            disabled={
+              changePasswordMut.isPending ||
+              !currentPassword ||
+              newPassword.length < 8 ||
+              newPassword !== confirmNewPassword
+            }
+          >
+            {changePasswordMut.isPending ? 'Updating...' : 'Update password'}
+          </Button>
+        </div>
+      </form>
 
       {/* Session info */}
       <div className="surface p-5">
@@ -1214,12 +1288,6 @@ export function SettingsPage() {
     riskScores: false,
   });
 
-  const [etl, setEtl] = useState<EtlState>({
-    autoRefresh: true,
-    dailyBackup: true,
-    compression: false,
-  });
-
   // Hydrate local state from server preferences on first load
   useEffect(() => {
     if (hydrated.current || !prefsData) return;
@@ -1229,11 +1297,15 @@ export function SettingsPage() {
 
     const notif = prefs.notifications as Partial<NotifState> | undefined;
     if (notif) {
-      setNotifications((prev) => ({ ...prev, ...notif }));
-    }
-    const data = prefs.data as Partial<EtlState> | undefined;
-    if (data) {
-      setEtl((prev) => ({ ...prev, ...data }));
+      setNotifications((prev) => {
+        const merged = { ...prev, ...notif };
+        try {
+          window.localStorage.setItem(NOTIF_PREFS_STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+          // Ignore storage errors
+        }
+        return merged;
+      });
     }
   }, [prefsData]);
 
@@ -1314,7 +1386,7 @@ export function SettingsPage() {
               onPersist={persistPreference}
             />
           )}
-          {activeTab === 'data'     && <DataSection etl={etl} setEtl={setEtl} onPersist={persistPreference} />}
+          {activeTab === 'data'     && <DataSection />}
           {activeTab === 'schedule' && <ScheduleSection onPersist={persistPreference} />}
           {activeTab === 'security' && <SecuritySection />}
         </div>

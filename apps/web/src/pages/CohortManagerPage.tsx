@@ -314,7 +314,9 @@ function MessagesPanel() {
 export function CohortManagerPage() {
   const { data: cohortsData, isError: cohortsError, refetch: refetchCohorts } = useCohorts();
   const { data: messagesData } = useCohortMessages();
-  const cohorts = cohortsData?.data ?? [];
+  const { createCohort, previewCohort } = useCohortActions();
+  const toast = useToast();
+  const cohorts = useMemo(() => cohortsData?.data ?? [], [cohortsData]);
   const openMessagesCount = (messagesData?.data ?? []).filter((m) => m.status !== 'resolved').length;
 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
@@ -323,6 +325,66 @@ export function CohortManagerPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [rightTab, setRightTab] = useState<RightTab>('members');
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('ALL');
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+  const [newConditionsText, setNewConditionsText] = useState('E11, N18');
+  const [newFlagsText, setNewFlagsText] = useState('');
+  const [previewMembers, setPreviewMembers] = useState<CohortMember[] | null>(null);
+
+  const parseCriteria = () => {
+    const conditions = newConditionsText
+      .split(',')
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    const flags = newFlagsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return {
+      ...(conditions.length > 0 ? { conditions } : {}),
+      ...(flags.length > 0 ? { flags } : {}),
+    };
+  };
+
+  const handlePreviewCohort = () => {
+    const criteria = parseCriteria();
+    previewCohort.mutate(criteria, {
+      onSuccess: (res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setPreviewMembers(list);
+        toast.info(`Preview matched ${list.length} patients`);
+      },
+      onError: () => toast.error('Cohort preview failed'),
+    });
+  };
+
+  const handleCreateCohort = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) {
+      toast.error('Cohort name is required');
+      return;
+    }
+    const criteria = parseCriteria();
+    createCohort.mutate(
+      {
+        name: newName.trim(),
+        description: newDescription.trim() || undefined,
+        criteria,
+      },
+      {
+        onSuccess: (res) => {
+          toast.success(`Created cohort "${newName.trim()}"`);
+          setBuilderOpen(false);
+          setNewName('');
+          setNewDescription('');
+          setPreviewMembers(null);
+          if (res.data?.cohort_id) setSelected(res.data.cohort_id);
+        },
+        onError: () => toast.error('Failed to save cohort'),
+      },
+    );
+  };
 
   const filteredCohorts = useMemo(() => {
     const q = cohortSearch.trim().toLowerCase();
@@ -343,7 +405,7 @@ export function CohortManagerPage() {
   const activeCohort = cohorts.find((c) => c.cohort_id === activeId) ?? null;
 
   const { data: membersData, isLoading, isError, refetch } = useCohortMembers(activeId);
-  const rawMembers = membersData?.data ?? [];
+  const rawMembers = useMemo(() => membersData?.data ?? [], [membersData]);
 
   const immediateCount = rawMembers.filter((m) => m.urgency_tier === 'IMMEDIATE').length;
   const highCount = rawMembers.filter((m) => m.urgency_tier === 'HIGH').length;
@@ -381,7 +443,14 @@ export function CohortManagerPage() {
           </>
         }
         actions={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setBuilderOpen((v) => !v)}
+              className={`neo-btn py-1 px-2.5 text-[11px] ${builderOpen ? 'is-active' : 'neo-btn-optimal'}`}
+            >
+              {builderOpen ? 'Close Builder' : '+ New Cohort'}
+            </button>
             <div className="inline-flex items-center rounded-md border border-edge/30 bg-[var(--bg-well)] p-0.5">
               <button
                 type="button"
@@ -444,6 +513,102 @@ export function CohortManagerPage() {
         <div className="neo-surface p-4">
           <QueryError what="cohorts" onRetry={() => void refetchCohorts()} />
         </div>
+      )}
+
+      {builderOpen && (
+        <form onSubmit={handleCreateCohort} className="neo-surface p-4 space-y-3" aria-label="Create custom cohort">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-info">
+                Custom Registry Builder
+              </div>
+              <h2 className="text-xs font-bold text-bright">Create &amp; Preview Clinical Cohort</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePreviewCohort}
+                disabled={previewCohort.isPending}
+                className="neo-btn py-1 px-2.5 text-[11px]"
+              >
+                {previewCohort.isPending ? 'Previewing…' : 'Preview Members'}
+              </button>
+              <button
+                type="submit"
+                disabled={createCohort.isPending || !newName.trim()}
+                className="neo-btn neo-btn-optimal py-1 px-3 text-[11px] disabled:opacity-50"
+              >
+                {createCohort.isPending ? 'Saving…' : 'Save Cohort'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <label className="block space-y-1">
+              <span className="text-[10.5px] font-semibold text-dim">Cohort Name *</span>
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. T2DM + CKD Stage 3 Outreach"
+                required
+                className="w-full rounded-md border border-edge/40 bg-[var(--bg-well)] px-2.5 py-1.5 text-xs text-bright"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10.5px] font-semibold text-dim">Description</span>
+              <input
+                type="text"
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="Registry focus or inclusion rationale"
+                className="w-full rounded-md border border-edge/40 bg-[var(--bg-well)] px-2.5 py-1.5 text-xs text-bright"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10.5px] font-semibold text-dim">ICD-10 Prefixes (comma-separated)</span>
+              <input
+                type="text"
+                value={newConditionsText}
+                onChange={(e) => setNewConditionsText(e.target.value)}
+                placeholder="E11, N18, I50"
+                className="w-full rounded-md border border-edge/40 bg-[var(--bg-well)] px-2.5 py-1.5 text-xs font-data text-bright"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10.5px] font-semibold text-dim">Patient Flags (optional)</span>
+              <input
+                type="text"
+                value={newFlagsText}
+                onChange={(e) => setNewFlagsText(e.target.value)}
+                placeholder="high_a1c, overdue_uacr"
+                className="w-full rounded-md border border-edge/40 bg-[var(--bg-well)] px-2.5 py-1.5 text-xs font-data text-bright"
+              />
+            </label>
+          </div>
+
+          {previewMembers !== null && (
+            <div className="neo-well p-2.5 space-y-1.5">
+              <div className="text-[11px] font-semibold text-bright">
+                Preview: {previewMembers.length} matched patient{previewMembers.length === 1 ? '' : 's'}
+              </div>
+              {previewMembers.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {previewMembers.slice(0, 8).map((m) => (
+                    <span key={m.patient_id} className="sig-chip nominal text-[10px]">
+                      {m.patient_name}
+                    </span>
+                  ))}
+                  {previewMembers.length > 8 && (
+                    <span className="text-[10px] text-dim font-data">
+                      +{previewMembers.length - 8} more
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </form>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">

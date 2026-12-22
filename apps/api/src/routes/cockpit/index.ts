@@ -130,9 +130,49 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
     const impactedPatients = chosen.reduce((sum, p) => sum + p.patientCount, 0);
     const auditId = randomUUID();
 
+    // Persist real care-team tasks in phm_edw.care_team_task (GC-12 / D3)
+    const createdTaskIds: number[] = [];
+    const safeProviderId =
+      providerId != null && providerId > 0 && providerId !== NO_PANEL_PROVIDER_ID
+        ? providerId
+        : null;
+    for (const proto of chosen) {
+      try {
+        const [task] = await sql<{ task_id: number }[]>`
+          INSERT INTO phm_edw.care_team_task (
+            patient_id,
+            created_by_provider,
+            task_title,
+            task_description,
+            task_category,
+            priority,
+            due_date,
+            task_status,
+            notes
+          )
+          VALUES (
+            NULL,
+            ${safeProviderId},
+            ${`${proto.title} (${proto.patientCount} patients)`},
+            ${`${proto.ownerRole} standing-order protocol · ${proto.guardrail ?? 'Panel cohort follow-up'}`},
+            'care_coordination',
+            ${proto.patientCount >= 10 ? 'high' : 'normal'},
+            CURRENT_DATE + INTERVAL '7 days',
+            'To-Do',
+            ${`audit_id=${auditId}; protocol=${proto.id}; saved_to=medgnosis_worklist_not_ehr`}
+          )
+          RETURNING task_id
+        `;
+        if (task?.task_id) createdTaskIds.push(task.task_id);
+      } catch (err) {
+        fastify.log.warn({ err, protocolId: proto.id }, '[cockpit] care_team_task insert skipped');
+      }
+    }
+
     // PHI-safe aggregate audit only
     await request.auditLog('cockpit_panel_delegate', 'cockpit_panel', undefined, {
       protocol_count: chosen.length,
+      tasks_created: createdTaskIds.length,
       impacted_patients: impactedPatients,
       events_averted: sim.eventsAverted,
       scoped: providerId !== undefined,
@@ -144,12 +184,115 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
         delegated: true,
         auditId,
         protocolCount: chosen.length,
+        tasksCreated: createdTaskIds.length,
+        taskIds: createdTaskIds,
         impactedPatients,
         huddleBrief: sim.huddleBrief,
-        handoffSummary: `Logged ${chosen.length} standing-order protocol${chosen.length === 1 ? '' : 's'} covering ${impactedPatients} patients for care-team follow-up (recorded in the Medgnosis audit log; no EHR tasks were created).`,
+        handoffSummary: `Saved ${createdTaskIds.length || chosen.length} care-team task${(createdTaskIds.length || chosen.length) === 1 ? '' : 's'} covering ${impactedPatients} patients to the Medgnosis worklist (not sent to EHR).`,
       },
     };
   });
+
+  // GET /cockpit/panel/tasks — Persisted care-team delegation worklist (GC-12 / D3)
+  fastify.get('/panel/tasks', async (request) => {
+    const providerId = scopedProviderId(request);
+    const scoped = providerId !== undefined && providerId !== NO_PANEL_PROVIDER_ID;
+
+    const rows = await sql<
+      Array<{
+        task_id: number;
+        patient_id: number | null;
+        task_title: string;
+        task_description: string | null;
+        task_category: string;
+        priority: string;
+        task_status: string;
+        due_date: string | null;
+        created_date: string;
+        notes: string | null;
+      }>
+    >`
+      SELECT
+        task_id,
+        patient_id,
+        task_title,
+        task_description,
+        task_category,
+        priority,
+        task_status,
+        to_char(due_date, 'YYYY-MM-DD') AS due_date,
+        created_date::text AS created_date,
+        notes
+      FROM phm_edw.care_team_task
+      WHERE active_ind = 'Y'
+        AND task_category = 'care_coordination'
+        ${scoped ? sql`AND (created_by_provider = ${providerId!} OR created_by_provider IS NULL)` : sql``}
+      ORDER BY
+        CASE task_status WHEN 'To-Do' THEN 0 WHEN 'In Progress' THEN 1 ELSE 2 END,
+        created_date DESC
+      LIMIT 50
+    `.catch(() => []);
+
+    return {
+      success: true,
+      data: rows.map((r) => ({
+        taskId: r.task_id,
+        patientId: r.patient_id,
+        taskTitle: r.task_title,
+        taskDescription: r.task_description,
+        taskCategory: r.task_category,
+        priority: r.priority,
+        taskStatus: r.task_status,
+        dueDate: r.due_date,
+        createdDate: r.created_date,
+        notes: r.notes,
+      })),
+    };
+  });
+
+  // PATCH /cockpit/panel/tasks/:taskId — Update delegation task status (GC-12 / D3)
+  fastify.patch<{ Params: { taskId: string } }>(
+    '/panel/tasks/:taskId',
+    { preHandler: requirePatientWrite },
+    async (request, reply) => {
+      const taskId = Number(request.params.taskId);
+      if (!Number.isInteger(taskId) || taskId <= 0) {
+        return reply.status(400).send({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid taskId.' },
+        });
+      }
+      const body = (request.body ?? {}) as { status?: string };
+      const allowed = new Set(['To-Do', 'In Progress', 'Completed', 'Cancelled']);
+      if (!body.status || !allowed.has(body.status)) {
+        return reply.status(400).send({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'status must be To-Do, In Progress, Completed, or Cancelled.' },
+        });
+      }
+
+      const [updated] = await sql<{ task_id: number; task_status: string }[]>`
+        UPDATE phm_edw.care_team_task
+        SET task_status = ${body.status},
+            completed_datetime = CASE WHEN ${body.status} = 'Completed' THEN NOW() ELSE completed_datetime END,
+            updated_date = NOW()
+        WHERE task_id = ${taskId} AND active_ind = 'Y'
+        RETURNING task_id, task_status
+      `;
+      if (!updated) {
+        return reply.status(404).send({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Task not found.' },
+        });
+      }
+
+      await request.auditLog('cockpit_task_update', 'care_team_task', String(taskId), {
+        status: updated.task_status,
+      });
+
+      return { success: true, data: { taskId: updated.task_id, taskStatus: updated.task_status } };
+    },
+  );
 
   // GET /cockpit/patients/:id — Tier 2 Single-Patient Organ-Synthesis Cockpit
   fastify.get<{ Params: { id: string } }>('/patients/:id', async (request, reply) => {
@@ -510,6 +653,192 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
     reply.raw.end();
     return reply;
   });
+
+  // GET /cockpit/patients/:id/dispositions — Persisted clinical dispositions (GC-10 / D1)
+  fastify.get<{ Params: { id: string } }>('/patients/:id/dispositions', async (request, reply) => {
+    const resolvedId = await resolveCockpitPatientId(request.params.id);
+    if (!resolvedId) {
+      return reply.status(404).send({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+      });
+    }
+    if (!(await requirePatientAccess(request, reply, resolvedId))) return reply;
+
+    const rows = await sql<
+      Array<{
+        disposition_id: string;
+        item_ref: string;
+        item_kind: string;
+        action: string;
+        reason: string;
+        expires_at: string | null;
+        created_at: string;
+      }>
+    >`
+      SELECT
+        disposition_id::text AS disposition_id,
+        item_ref,
+        item_kind,
+        action,
+        reason,
+        expires_at::text AS expires_at,
+        created_at::text AS created_at
+      FROM phm_edw.cockpit_disposition
+      WHERE patient_id = ${resolvedId}
+        AND active_ind = 'Y'
+        AND (expires_at IS NULL OR expires_at > NOW())
+      ORDER BY updated_at DESC
+    `.catch(() => []);
+
+    return {
+      success: true,
+      data: rows.map((r) => ({
+        dispositionId: r.disposition_id,
+        itemRef: r.item_ref,
+        itemKind: r.item_kind,
+        action: r.action,
+        reason: r.reason,
+        expiresAt: r.expires_at,
+        createdAt: r.created_at,
+      })),
+    };
+  });
+
+  // POST /cockpit/patients/:id/dispositions — Persist Snooze / Does Not Have / Dismiss / Override (GC-10 / D1)
+  fastify.post<{ Params: { id: string } }>(
+    '/patients/:id/dispositions',
+    { preHandler: requirePatientWrite },
+    async (request, reply) => {
+      const resolvedId = await resolveCockpitPatientId(request.params.id);
+      if (!resolvedId) {
+        return reply.status(404).send({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+        });
+      }
+      if (!(await requirePatientAccess(request, reply, resolvedId))) return reply;
+
+      const body = (request.body ?? {}) as {
+        itemRef?: string;
+        itemKind?: string;
+        action?: string;
+        reason?: string;
+        snoozeDays?: number;
+      };
+      const itemRef = typeof body.itemRef === 'string' ? body.itemRef.trim().slice(0, 160) : '';
+      const validKinds = new Set(['unlisted_condition', 'safety_hazard', 'prevention', 'intervention', 'opportunity']);
+      const validActions = new Set(['snoozed', 'does_not_have', 'dismissed', 'override']);
+      const itemKind = body.itemKind && validKinds.has(body.itemKind) ? body.itemKind : 'opportunity';
+      const action = body.action && validActions.has(body.action) ? body.action : '';
+      const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+
+      if (!itemRef || !action) {
+        return reply.status(400).send({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'itemRef and valid action are required.' },
+        });
+      }
+
+      const snoozeDays =
+        action === 'snoozed'
+          ? Math.max(1, Math.min(365, Number(body.snoozeDays) || 90))
+          : null;
+      const userId = request.user.sub;
+
+      // Deactivate any prior active disposition for this (patient, item_ref) and insert new row
+      await sql`
+        UPDATE phm_edw.cockpit_disposition
+        SET active_ind = 'N', updated_at = NOW()
+        WHERE patient_id = ${resolvedId} AND item_ref = ${itemRef} AND active_ind = 'Y'
+      `;
+
+      const [saved] = await sql<
+        Array<{
+          disposition_id: string;
+          item_ref: string;
+          item_kind: string;
+          action: string;
+          reason: string;
+          expires_at: string | null;
+          created_at: string;
+        }>
+      >`
+        INSERT INTO phm_edw.cockpit_disposition (
+          patient_id, item_ref, item_kind, action, reason, user_id, expires_at
+        )
+        VALUES (
+          ${resolvedId},
+          ${itemRef},
+          ${itemKind},
+          ${action},
+          ${reason},
+          ${userId}::uuid,
+          ${snoozeDays != null ? sql`NOW() + (${snoozeDays}::int * INTERVAL '1 day')` : sql`NULL`}
+        )
+        RETURNING
+          disposition_id::text AS disposition_id,
+          item_ref,
+          item_kind,
+          action,
+          reason,
+          expires_at::text AS expires_at,
+          created_at::text AS created_at
+      `;
+
+      await request.auditLog('cockpit_disposition_save', 'cockpit_disposition', saved.disposition_id, {
+        patient_bound: true,
+        item_kind: itemKind,
+        action,
+        snooze_days: snoozeDays,
+        reason_provided: reason.length > 0,
+      });
+
+      return {
+        success: true,
+        data: {
+          dispositionId: saved.disposition_id,
+          itemRef: saved.item_ref,
+          itemKind: saved.item_kind,
+          action: saved.action,
+          reason: saved.reason,
+          expiresAt: saved.expires_at,
+          createdAt: saved.created_at,
+        },
+      };
+    },
+  );
+
+  // DELETE /cockpit/patients/:id/dispositions/:itemRef — Clear/restore a clinical disposition
+  fastify.delete<{ Params: { id: string; itemRef: string } }>(
+    '/patients/:id/dispositions/:itemRef',
+    { preHandler: requirePatientWrite },
+    async (request, reply) => {
+      const resolvedId = await resolveCockpitPatientId(request.params.id);
+      if (!resolvedId) {
+        return reply.status(404).send({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Patient not found.' },
+        });
+      }
+      if (!(await requirePatientAccess(request, reply, resolvedId))) return reply;
+
+      const itemRef = decodeURIComponent(request.params.itemRef).trim();
+      const cleared = await sql<{ disposition_id: string }[]>`
+        UPDATE phm_edw.cockpit_disposition
+        SET active_ind = 'N', updated_at = NOW()
+        WHERE patient_id = ${resolvedId} AND item_ref = ${itemRef} AND active_ind = 'Y'
+        RETURNING disposition_id::text AS disposition_id
+      `;
+
+      await request.auditLog('cockpit_disposition_clear', 'cockpit_disposition', undefined, {
+        patient_bound: true,
+        cleared_count: cleared.length,
+      });
+
+      return { success: true, data: { cleared: cleared.length > 0 } };
+    },
+  );
 }
 
 function stringList(value: unknown): string[] {

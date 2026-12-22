@@ -26,6 +26,7 @@ import { ChartTruthGhostBars } from '../../components/cockpit/viz/ChartTruthGhos
 import { PanelCoverageRadarSVG } from '../../components/cockpit/viz/PanelCoverageRadarSVG.js';
 import { ModeledChip } from '../../components/cockpit/ModeledChip.js';
 import { QueryError } from '../../components/QueryError.js';
+import { usePanelTasks, useUpdatePanelTask } from '../../hooks/useCockpit.js';
 import { useCockpitStore } from '../../stores/cockpit.js';
 import { useToast } from '../../stores/ui.js';
 import { useMorningBriefing } from '../../hooks/useApi.js';
@@ -637,6 +638,9 @@ export function TeamDelegationSection({ panel, onDrillDown }: SectionBaseProps) 
   const enrollmentActions = useEnrollmentActions();
   const { data: mtmResp } = useMtmReferrals();
   const mtmAdvance = useMtmAdvance();
+  const { data: tasksResp } = usePanelTasks();
+  const updateTask = useUpdatePanelTask();
+  const panelTasks = Array.isArray(tasksResp?.data) ? tasksResp.data : [];
 
   const ampRoiRows = Array.isArray(ampRoiResp?.data) ? ampRoiResp.data : [];
   const totalAmpOpp = ampRoiRows.reduce((s, r) => s + Number(r.opportunity ?? 0), 0);
@@ -698,6 +702,101 @@ export function TeamDelegationSection({ panel, onDrillDown }: SectionBaseProps) 
             );
           })}
         </div>
+      </div>
+
+      {/* Persisted Medgnosis Care-Team Delegation Worklist (GC-12 / D3) */}
+      <div className="neo-surface p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <div className="text-[9px] font-extrabold uppercase tracking-[0.09em] text-info">
+              Care-Team Worklist (Persisted in Medgnosis)
+            </div>
+            <h3 className="text-xs font-bold text-bright">
+              Delegated Batch Tasks ({panelTasks.length})
+            </h3>
+          </div>
+          <span className="sig-chip info text-[10px]">
+            Saved to Medgnosis worklist (not sent to EHR)
+          </span>
+        </div>
+        {panelTasks.length === 0 ? (
+          <p className="text-xs text-dim neo-well p-3">
+            No delegated batch tasks yet. Stage one or more protocols above and click Delegate in the Action Drawer to save them here.
+          </p>
+        ) : (
+          <div className="space-y-1.5 max-h-[220px] overflow-y-auto scrollbar-thin">
+            {panelTasks.slice(0, 12).map((t) => (
+              <div
+                key={t.taskId}
+                className="neo-well p-2.5 flex items-center justify-between gap-3 flex-wrap"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-bright truncate">{t.taskTitle}</span>
+                    <span
+                      className={`sig-chip ${
+                        t.taskStatus === 'Completed'
+                          ? 'optimal'
+                          : t.taskStatus === 'In Progress'
+                            ? 'info'
+                            : t.taskStatus === 'Cancelled'
+                              ? 'neutral'
+                              : 'caution'
+                      }`}
+                    >
+                      {t.taskStatus}
+                    </span>
+                  </div>
+                  {t.taskDescription && (
+                    <p className="text-[11px] text-dim truncate mt-0.5">{t.taskDescription}</p>
+                  )}
+                </div>
+                {t.taskStatus !== 'Completed' && t.taskStatus !== 'Cancelled' && (
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {t.taskStatus === 'To-Do' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateTask.mutate(
+                            { taskId: t.taskId, status: 'In Progress' },
+                            { onSuccess: () => toast.info('Task started') },
+                          )
+                        }
+                        className="neo-btn text-[10px] py-0.5 px-2"
+                      >
+                        Start
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateTask.mutate(
+                          { taskId: t.taskId, status: 'Completed' },
+                          { onSuccess: () => toast.success('Task marked Completed') },
+                        )
+                      }
+                      className="neo-btn neo-btn-optimal text-[10px] py-0.5 px-2"
+                    >
+                      Complete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateTask.mutate(
+                          { taskId: t.taskId, status: 'Cancelled' },
+                          { onSuccess: () => toast.info('Task cancelled') },
+                        )
+                      }
+                      className="neo-btn text-[10px] py-0.5 px-2"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Preserved Legacy Anticipatory Care Trio: AMP ROI Slider + Auto-Orders + MTM */}

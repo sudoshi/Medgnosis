@@ -9,13 +9,16 @@
 
 import type { FastifyInstance } from 'fastify';
 import {
+  superNoteAmendSchema,
   superNoteAugmentSchema,
   superNoteFhirSubmitSchema,
   superNoteFinalizeSchema,
 } from '@medgnosis/shared';
 import {
+  amendSuperNoteSubmission,
   assembleSuperNote,
   augmentSuperNoteWithAi,
+  deleteSuperNoteDraft,
   finalizeSuperNote,
   getSuperNoteSubmissionArtifact,
   submitSuperNoteToFhir,
@@ -230,6 +233,101 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
       )
       .send(artifact);
   });
+
+  // POST /supernote/:patientId/submissions/:submissionId/amend — Attested LHR amendment
+  fastify.post<{ Params: { patientId: string; submissionId: string } }>(
+    '/:patientId/submissions/:submissionId/amend',
+    { preHandler: requirePatientWrite },
+    async (request, reply) => {
+      const patientId = parseInt(request.params.patientId, 10);
+      if (!Number.isFinite(patientId) || patientId <= 0) {
+        return reply.status(400).send({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid patientId' },
+        });
+      }
+      if (!(await requirePatientAccess(request, reply, patientId))) return reply;
+
+      const parsed = superNoteAmendSchema.safeParse(request.body ?? {});
+      if (!parsed.success) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid SuperNote amendment payload',
+            details: parsed.error.flatten().fieldErrors,
+          },
+        });
+      }
+
+      const user = request.user as {
+        sub: string;
+        email?: string;
+        first_name?: string;
+        last_name?: string;
+      };
+      const authorName =
+        [user.first_name, user.last_name].filter(Boolean).join(' ').trim() ||
+        user.email ||
+        'Attesting Clinician';
+
+      const updated = await amendSuperNoteSubmission(
+        patientId,
+        request.params.submissionId,
+        { reason: parsed.data.reason, addendum: parsed.data.addendum },
+        { authorUserId: user.sub, authorName },
+      );
+
+      if (!updated) {
+        return reply.status(404).send({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'SuperNote submission not found' },
+        });
+      }
+
+      // PHI-safe aggregate audit — NEVER logs reason or addendum free text
+      await request.auditLog('supernote_fhir_amend', 'supernote', updated.submissionId, {
+        patient_bound: true,
+        attested: true,
+        delivery_status: updated.deliveryStatus,
+        doc_status: updated.docStatus,
+        has_addendum: Boolean(parsed.data.addendum && parsed.data.addendum.length > 0),
+      });
+
+      return reply.send({ success: true, data: updated });
+    },
+  );
+
+  // DELETE /supernote/:patientId/drafts/:noteId — Soft-delete an unfinalized SuperNote draft
+  fastify.delete<{ Params: { patientId: string; noteId: string } }>(
+    '/:patientId/drafts/:noteId',
+    { preHandler: requirePatientWrite },
+    async (request, reply) => {
+      const patientId = parseInt(request.params.patientId, 10);
+      if (!Number.isFinite(patientId) || patientId <= 0) {
+        return reply.status(400).send({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid patientId' },
+        });
+      }
+      if (!(await requirePatientAccess(request, reply, patientId))) return reply;
+
+      const deleted = await deleteSuperNoteDraft(patientId, request.params.noteId);
+      if (!deleted) {
+        return reply.status(404).send({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Draft SuperNote not found' },
+        });
+      }
+
+      await request.auditLog('supernote_draft_delete', 'supernote', deleted.noteId, {
+        patient_bound: true,
+        deleted: true,
+      });
+
+      return reply.send({ success: true, data: deleted });
+    },
+  );
 
   // POST /supernote/:patientId/finalize — Legacy-compatible clinician finalize
   fastify.post<{ Params: { patientId: string } }>(

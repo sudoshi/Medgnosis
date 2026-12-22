@@ -57,6 +57,7 @@ export {
   superNoteFinalizeSchema,
   superNoteAugmentSchema,
   superNoteFhirSubmitSchema,
+  superNoteAmendSchema,
   cohortCreateSchema,
   cohortMessageSchema,
 } from './schemas/index.js';
@@ -84,6 +85,7 @@ export type {
   SuperNoteFinalizeRequest,
   SuperNoteAugmentRequest,
   SuperNoteFhirSubmitRequest,
+  SuperNoteAmendRequest,
   CohortCreateRequest,
   CohortMessageRequest,
 } from './schemas/index.js';

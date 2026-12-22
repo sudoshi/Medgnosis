@@ -59,6 +59,7 @@ import {
   type EvidenceSubject,
 } from '../../components/cockpit/EvidenceDossier.js';
 import { useCockpitStore } from '../../stores/cockpit.js';
+import { useClearCockpitDisposition, useSaveCockpitDisposition } from '../../hooks/useCockpit.js';
 import { useToast } from '../../stores/ui.js';
 import { LabsVitalsTab } from '../../components/patient/LabsVitalsTab.js';
 import { CareGapsTab } from '../../components/patient/CareGapsTab.js';
@@ -67,6 +68,7 @@ import { ConditionsTab } from '../../components/patient/ConditionsTab.js';
 import { MedicationsTab } from '../../components/patient/MedicationsTab.js';
 import { DocumentsReportsTab } from '../../components/patient/DocumentsReportsTab.js';
 import { EncountersTab } from '../../components/patient/EncountersTab.js';
+import { EhrExtendedTab } from '../../components/patient/EhrExtendedTab.js';
 
 export interface CausalTraceState {
   analytes: Set<string>;
@@ -128,7 +130,7 @@ export function PatientOverviewSection({
     compareAllLocked,
   } = useCockpitStore();
   const toast = useToast();
-
+  const saveDisposition = useSaveCockpitDisposition();
   const [hoveredPanel, setHoveredPanel] = useState<string | null>(null);
   const [pinnedPanels, setPinnedPanels] = useState<Record<string, boolean>>({});
   const [modalSubject, setModalSubject] = useState<EvidenceSubject | null>(null);
@@ -191,8 +193,23 @@ export function PatientOverviewSection({
         toast.success(`Accepted & staged ${name} to Problem List`);
       } else if (next === 'does_not_have') {
         if (mem.stagedConditions.includes(conditionId)) togglePatientCondition(patientId, conditionId);
+        saveDisposition.mutate({
+          patientId,
+          itemRef: `unlisted:${conditionId}`,
+          itemKind: 'unlisted_condition',
+          action: 'does_not_have',
+          reason: 'Does Not Have · Clinical judgment',
+        });
         toast.info(`Marked "${name}" as Does Not Have`);
       } else if (next === 'snoozed') {
+        saveDisposition.mutate({
+          patientId,
+          itemRef: `unlisted:${conditionId}`,
+          itemKind: 'unlisted_condition',
+          action: 'snoozed',
+          reason: 'Snoozed 90d for re-evaluation',
+          snoozeDays: 90,
+        });
         toast.info(`Snoozed "${name}" for 90 days`);
       }
     },
@@ -653,6 +670,23 @@ export function PatientDeobSection({
   const [dismissPickerId, setDismissPickerId] = useState<string | null>(null);
   const [modalSubject, setModalSubject] = useState<EvidenceSubject | null>(null);
   const [resolutions, setResolutions] = useState<Record<string, LedgerResolution>>({});
+  const saveDisposition = useSaveCockpitDisposition();
+  const clearDisposition = useClearCockpitDisposition();
+
+  // Hydrate persisted dispositions from phm_edw.cockpit_disposition (GC-10 / D1)
+  useEffect(() => {
+    const hydrated: Record<string, LedgerResolution> = {};
+    for (const d of cockpit.dispositions ?? []) {
+      hydrated[d.itemRef] = {
+        status: d.action === 'snoozed' ? 'snoozed' : 'dismissed',
+        reason: d.reason || (d.action === 'snoozed' ? 'Snoozed 90d' : d.action.replace(/_/g, ' ')),
+        decidedAt: d.createdAt
+          ? new Date(d.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          : 'Saved',
+      };
+    }
+    setResolutions(hydrated);
+  }, [cockpit.patient.id, cockpit.dispositions]);
 
   const mem = patientMemory[patientId] ?? {
     activeInterventions: [],
@@ -768,19 +802,35 @@ export function PatientDeobSection({
         ...prev,
         [id]: { status: 'snoozed', reason: 'Snoozed 90d for re-evaluation', decidedAt: nowStamp() },
       }));
+      saveDisposition.mutate({
+        patientId,
+        itemRef: id,
+        itemKind: 'unlisted_condition',
+        action: 'snoozed',
+        reason: 'Snoozed 90d for re-evaluation',
+        snoozeDays: 90,
+      });
       toast.info(`Snoozed "${name}" for 90 days`);
     } else {
       if (mem.stagedConditions.includes(conditionId)) {
         togglePatientCondition(patientId, conditionId);
       }
+      const dismissReason = `Does Not Have · ${reasonLabel ?? 'Clinical judgment'}`;
       setResolutions((prev) => ({
         ...prev,
         [id]: {
           status: 'dismissed',
-          reason: `Does Not Have · ${reasonLabel ?? 'Clinical judgment'}`,
+          reason: dismissReason,
           decidedAt: nowStamp(),
         },
       }));
+      saveDisposition.mutate({
+        patientId,
+        itemRef: id,
+        itemKind: 'unlisted_condition',
+        action: 'does_not_have',
+        reason: dismissReason,
+      });
       toast.info(`Dismissed "${name}" (${reasonLabel ?? 'Clinical judgment'})`);
     }
     if (selectedId === id) setSelectedId(null);
@@ -788,15 +838,30 @@ export function PatientDeobSection({
 
   const handleDismissSubject = (subject: EvidenceSubject, reasonLabel: string) => {
     const id = getSubjectId(subject);
+    const isSnooze = reasonLabel.includes('Snooze');
+    const itemKind =
+      subject.kind === 'hazard'
+        ? 'safety_hazard'
+        : subject.kind === 'unlisted'
+          ? 'unlisted_condition'
+          : 'opportunity';
     setDismissPickerId(null);
     setResolutions((prev) => ({
       ...prev,
       [id]: {
-        status: reasonLabel.includes('Snooze') ? 'snoozed' : 'dismissed',
+        status: isSnooze ? 'snoozed' : 'dismissed',
         reason: reasonLabel,
         decidedAt: nowStamp(),
       },
     }));
+    saveDisposition.mutate({
+      patientId,
+      itemRef: id,
+      itemKind,
+      action: isSnooze ? 'snoozed' : 'override',
+      reason: reasonLabel,
+      snoozeDays: isSnooze ? 90 : undefined,
+    });
     const label =
       subject.kind === 'hazard'
         ? subject.item.title
@@ -847,6 +912,7 @@ export function PatientDeobSection({
       delete next[entry.id];
       return next;
     });
+    clearDisposition.mutate({ patientId, itemRef: entry.id });
     toast.info(`Reopened "${entry.packet.title}" to Action Required`);
   };
 
@@ -2329,7 +2395,7 @@ export function PatientContextSection({
 }: PatientSectionCommonProps) {
   const patientId = cockpit.patient.id;
   const { patientMemory, autoHoverMorph, compareAllLocked } = useCockpitStore();
-  const [subTab, setSubTab] = useState<'summary' | 'documents' | 'encounters' | 'conditions' | 'medications'>('summary');
+  const [subTab, setSubTab] = useState<'summary' | 'documents' | 'encounters' | 'conditions' | 'medications' | 'ehr'>('summary');
   const [vitalsHovered, setVitalsHovered] = useState(false);
   const [vitalsPinned, setVitalsPinned] = useState(false);
   const vitalsLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2410,6 +2476,15 @@ export function PatientContextSection({
           >
             Full Rx History
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'ehr'}
+            onClick={() => setSubTab('ehr')}
+            className={`tier-tab ${subTab === 'ehr' ? 'is-active' : ''}`}
+          >
+            EHR Clinical Data
+          </button>
         </div>
       </div>
 
@@ -2417,6 +2492,7 @@ export function PatientContextSection({
       {subTab === 'encounters' && <EncountersTab patientId={patientId} />}
       {subTab === 'conditions' && <ConditionsTab patientId={patientId} />}
       {subTab === 'medications' && <MedicationsTab patientId={patientId} />}
+      {subTab === 'ehr' && <EhrExtendedTab patientId={patientId} />}
 
       {subTab === 'summary' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">

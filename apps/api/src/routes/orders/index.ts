@@ -237,6 +237,31 @@ export default async function orderRoutes(fastify: FastifyInstance): Promise<voi
       }
     }
 
+    // Load real historical gap snapshots from phm_star.fact_patient_gap_snapshot (GC-18 / D9)
+    const snapshotRows = await sql<
+      Array<{ patient_id: number; snapshot_date: string; open_gap_count: number }>
+    >`
+      SELECT patient_id, snapshot_date::text AS snapshot_date, open_gap_count
+      FROM (
+        SELECT
+          patient_id,
+          snapshot_date,
+          open_gap_count,
+          ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY snapshot_date DESC) AS rn
+        FROM phm_star.fact_patient_gap_snapshot
+        WHERE patient_id = ANY(${patientIds})
+      ) ranked
+      WHERE rn <= 6
+      ORDER BY patient_id, snapshot_date ASC
+    `.catch(() => []);
+
+    const snapshotsByPatient = new Map<number, number[]>();
+    for (const s of snapshotRows) {
+      const list = snapshotsByPatient.get(s.patient_id) ?? [];
+      list.push(s.open_gap_count);
+      snapshotsByPatient.set(s.patient_id, list);
+    }
+
     // Serialize maps to arrays
     const data = patients.map((p) => {
       const pm = patientMap.get(p.patient_id)!;
@@ -248,12 +273,14 @@ export default async function orderRoutes(fastify: FastifyInstance): Promise<voi
       const actionableOrders = bundleArr.reduce(
         (sum, b) => sum + b.measures.filter((m) => m.orders.length > 0).length, 0,
       );
+      const historyPoints = snapshotsByPatient.get(pm.patient_id) ?? [];
       return {
         patient_id: pm.patient_id,
         patient_name: pm.patient_name,
         mrn: pm.mrn,
         total_open_gaps: totalGaps,
         actionable_orders: actionableOrders,
+        trend_points: historyPoints.length >= 2 ? historyPoints : [],
         bundles: bundleArr,
       };
     });

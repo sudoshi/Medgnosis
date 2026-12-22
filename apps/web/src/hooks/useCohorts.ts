@@ -93,6 +93,18 @@ export function useCohortActions() {
   const queryClient = useQueryClient();
   const invalidate = (): void => void queryClient.invalidateQueries({ queryKey: ['cohorts'] });
   return {
+    createCohort: useMutation({
+      mutationFn: (body: {
+        name: string;
+        description?: string;
+        criteria: { conditions?: string[]; flags?: string[] };
+      }) => api.post<{ cohort_id: number }>('/cohorts', body),
+      onSuccess: invalidate,
+    }),
+    previewCohort: useMutation({
+      mutationFn: (criteria: { conditions?: string[]; flags?: string[] }) =>
+        api.post<CohortMember[]>('/cohorts/preview', { criteria }),
+    }),
     sendMessage: useMutation({
       mutationFn: (body: { patient_id: number; subject: string; required_disposition?: string; body?: string }) =>
         api.post('/cohorts/message', body),

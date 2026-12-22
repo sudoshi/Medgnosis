@@ -515,4 +515,142 @@ describe('Cockpit API Routes', () => {
     expect((provenanceInsert[0] as string[]).join('?')).toContain('cockpit_problem_list_provenance');
     expect(provenanceInsert.slice(1)).toEqual(expect.arrayContaining([9001, 'unl-ckd3a', 'N18.31', 'u-1']));
   });
+
+  it('persists, reads, and clears cockpit dispositions with PHI-safe audit', async () => {
+    const auditSpy = vi.fn(async () => undefined);
+    mockSql.mockImplementation(async (strings: TemplateStringsArray) => {
+      const q = strings.join(' ');
+      if (q.includes('INSERT INTO phm_edw.cockpit_disposition')) {
+        return [
+          {
+            disposition_id: '11',
+            item_ref: 'unl-ckd3a',
+            item_kind: 'unlisted_condition',
+            action: 'snoozed',
+            reason: 'Defer until repeat BMP',
+            expires_at: '2027-03-22T00:00:00Z',
+            created_at: '2026-12-22T00:00:00Z',
+          },
+        ];
+      }
+      if (q.includes('FROM phm_edw.cockpit_disposition')) {
+        return [
+          {
+            disposition_id: '11',
+            item_ref: 'unl-ckd3a',
+            item_kind: 'unlisted_condition',
+            action: 'snoozed',
+            reason: 'Defer until repeat BMP',
+            expires_at: '2027-03-22T00:00:00Z',
+            created_at: '2026-12-22T00:00:00Z',
+          },
+        ];
+      }
+      if (q.includes('UPDATE phm_edw.cockpit_disposition') && q.includes('RETURNING')) {
+        return [{ disposition_id: '11' }];
+      }
+      return [];
+    });
+
+    const app = await buildTestApp(auditSpy);
+
+    const postRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/patients/1005799/dispositions',
+      payload: {
+        itemKind: 'unlisted_condition',
+        itemRef: 'unl-ckd3a',
+        action: 'snoozed',
+        reason: 'Defer until repeat BMP',
+        snoozeDays: 90,
+      },
+    });
+    expect(postRes.statusCode).toBe(200);
+    expect(postRes.json().data).toMatchObject({
+      itemKind: 'unlisted_condition',
+      itemRef: 'unl-ckd3a',
+      action: 'snoozed',
+    });
+    expect(auditSpy).toHaveBeenCalledWith(
+      'cockpit_disposition_save',
+      'cockpit_disposition',
+      '11',
+      expect.objectContaining({ item_kind: 'unlisted_condition', action: 'snoozed' }),
+    );
+    expect(JSON.stringify(auditSpy.mock.calls)).not.toContain('Defer until repeat BMP');
+
+    const getRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/cockpit/patients/1005799/dispositions',
+    });
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.json().data).toHaveLength(1);
+
+    const delRes = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/cockpit/patients/1005799/dispositions/unl-ckd3a',
+    });
+    expect(delRes.statusCode).toBe(200);
+    expect(delRes.json().data).toMatchObject({ cleared: true });
+  });
+
+  it('persists panel delegation as a real care_team_task and supports GET/PATCH panel tasks', async () => {
+    const auditSpy = vi.fn(async () => undefined);
+    mockSql.mockImplementation(async (strings: TemplateStringsArray) => {
+      const q = strings.join(' ');
+      if (q.includes('INSERT INTO phm_edw.care_team_task')) {
+        return [{ task_id: 401 }];
+      }
+      if (q.includes('FROM phm_edw.care_team_task')) {
+        return [
+          {
+            task_id: 401,
+            patient_id: null,
+            task_title: 'PharmD Triple-Whammy Sprint (14 patients)',
+            task_description: 'PharmD standing-order protocol · Verify NSAID stop',
+            task_category: 'care_coordination',
+            priority: 'high',
+            task_status: 'To-Do',
+            due_date: '2026-12-29',
+            notes: 'saved_to=medgnosis_worklist_not_ehr',
+            created_date: '2026-12-22T10:00:00Z',
+          },
+        ];
+      }
+      if (q.includes('UPDATE phm_edw.care_team_task')) {
+        return [{ task_id: 401, task_status: 'Completed' }];
+      }
+      return [];
+    });
+
+    const app = await buildTestApp(auditSpy);
+
+    const delRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cockpit/panel/delegate',
+      payload: { protocolIds: ['proto-pharmd-tw'] },
+    });
+    expect(delRes.statusCode).toBe(200);
+    expect(delRes.json().data).toMatchObject({
+      delegated: true,
+      tasksCreated: 1,
+      taskIds: [401],
+    });
+    expect(delRes.json().data.handoffSummary).toContain('not sent to EHR');
+
+    const listRes = await app.inject({
+      method: 'GET',
+      url: '/api/v1/cockpit/panel/tasks',
+    });
+    expect(listRes.statusCode).toBe(200);
+    expect(listRes.json().data).toHaveLength(1);
+
+    const patchRes = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/cockpit/panel/tasks/401',
+      payload: { status: 'Completed' },
+    });
+    expect(patchRes.statusCode).toBe(200);
+    expect(patchRes.json().data).toMatchObject({ taskId: 401, taskStatus: 'Completed' });
+  });
 });

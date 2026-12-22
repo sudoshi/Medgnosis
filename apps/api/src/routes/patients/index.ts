@@ -391,6 +391,148 @@ export default async function patientRoutes(fastify: FastifyInstance): Promise<v
     return reply.send({ success: true, data: documents });
   });
 
+  // GET /patients/:id/ehr-extended — Surface all hydrated EHR resource families (GC-13 / D4)
+  // Immunizations, Care Plans, Goals (care_plan_item), Care Team, Med Dispense,
+  // Med Administration, and Service Requests (clinical_order). Zero raw FHIR JSON.
+  fastify.get<{ Params: { id: string } }>('/:id/ehr-extended', async (request, reply) => {
+    const patientId = Number(request.params.id);
+    if (!Number.isInteger(patientId) || patientId <= 0) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid patient id' },
+      });
+    }
+
+    const [
+      immunizations,
+      carePlans,
+      goals,
+      careTeam,
+      medicationDispenses,
+      medicationAdministrations,
+      serviceRequests,
+    ] = await Promise.all([
+      sql`
+        SELECT
+          immunization_id AS id,
+          vaccine_code AS code,
+          vaccine_name AS name,
+          administration_datetime AS administered_at,
+          status,
+          lot_number
+        FROM phm_edw.immunization
+        WHERE patient_id = ${patientId} AND active_ind = 'Y'
+        ORDER BY administration_datetime DESC NULLS LAST
+        LIMIT 100
+      `.catch(() => []),
+      sql`
+        SELECT
+          care_plan_id AS id,
+          plan_title AS title,
+          plan_status AS status,
+          start_date::text AS start_date,
+          end_date::text AS end_date,
+          description
+        FROM phm_edw.care_plan
+        WHERE patient_id = ${patientId} AND active_ind = 'Y'
+        ORDER BY start_date DESC NULLS LAST
+        LIMIT 50
+      `.catch(() => []),
+      sql`
+        SELECT
+          cpi.item_id AS id,
+          cpi.care_plan_id,
+          cpi.item_type,
+          cpi.item_description AS description,
+          cpi.target_date::text AS target_date,
+          cpi.item_status AS status
+        FROM phm_edw.care_plan_item cpi
+        JOIN phm_edw.care_plan cp ON cp.care_plan_id = cpi.care_plan_id
+        WHERE cp.patient_id = ${patientId} AND cpi.active_ind = 'Y'
+        ORDER BY cpi.target_date DESC NULLS LAST
+        LIMIT 100
+      `.catch(() => []),
+      sql`
+        SELECT
+          ctm.member_id AS id,
+          ct.team_name,
+          ct.team_type,
+          ctm.member_name AS name,
+          ctm.member_role AS role,
+          ctm.is_lead,
+          ctm.joined_date::text AS joined_date
+        FROM phm_edw.care_team_member ctm
+        JOIN phm_edw.care_team ct ON ct.care_team_id = ctm.care_team_id
+        WHERE ctm.active_ind = 'Y'
+          AND ct.care_team_id IN (
+            SELECT DISTINCT care_team_id FROM phm_edw.care_team_task WHERE patient_id = ${patientId} AND care_team_id IS NOT NULL
+            UNION
+            SELECT DISTINCT care_team_id FROM phm_edw.care_plan WHERE patient_id = ${patientId} AND care_team_id IS NOT NULL
+          )
+        ORDER BY ctm.is_lead DESC, ctm.member_name ASC
+        LIMIT 50
+      `.catch(() => []),
+      sql`
+        SELECT
+          dispense_id AS id,
+          medication_name AS name,
+          medication_code AS code,
+          status,
+          quantity_value,
+          quantity_unit,
+          days_supply,
+          when_handed_over AS dispensed_at,
+          performer_display AS performer
+        FROM phm_edw.medication_dispense
+        WHERE patient_id = ${patientId} AND active_ind = 'Y'
+        ORDER BY when_handed_over DESC NULLS LAST
+        LIMIT 100
+      `.catch(() => []),
+      sql`
+        SELECT
+          administration_id AS id,
+          medication_name AS name,
+          medication_code AS code,
+          status,
+          dosage_text,
+          effective_datetime AS administered_at,
+          performer_display AS performer
+        FROM phm_edw.medication_administration
+        WHERE patient_id = ${patientId} AND active_ind = 'Y'
+        ORDER BY effective_datetime DESC NULLS LAST
+        LIMIT 100
+      `.catch(() => []),
+      sql`
+        SELECT
+          order_id AS id,
+          order_type,
+          order_name AS name,
+          loinc_code,
+          cpt_code,
+          priority,
+          status,
+          ordered_at::text AS ordered_at
+        FROM phm_edw.clinical_order
+        WHERE patient_id = ${patientId} AND active_ind = 'Y'
+        ORDER BY ordered_at DESC NULLS LAST
+        LIMIT 100
+      `.catch(() => []),
+    ]);
+
+    return reply.send({
+      success: true,
+      data: {
+        immunizations,
+        carePlans,
+        goals,
+        careTeam,
+        medicationDispenses,
+        medicationAdministrations,
+        serviceRequests,
+      },
+    });
+  });
+
   // GET /patients/:id/observations — Paginated observations with full metadata
   fastify.get<{ Params: { id: string }; Querystring: { category?: string; limit?: string; offset?: string } }>(
     '/:id/observations',

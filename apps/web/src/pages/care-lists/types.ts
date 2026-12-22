@@ -36,5 +36,6 @@ export interface WorklistPatient {
   mrn: string;
   total_open_gaps: number;
   actionable_orders: number;
+  trend_points?: number[];
   bundles: WorklistBundle[];
 }

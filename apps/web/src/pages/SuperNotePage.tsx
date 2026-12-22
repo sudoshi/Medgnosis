@@ -53,6 +53,7 @@ import { useToast } from '../stores/ui.js';
 import {
   downloadSuperNoteFhirArtifact,
   labLabel,
+  useAmendSuperNote,
   useAugmentSuperNote,
   useSubmitSuperNoteFhir,
   useSuperNote,
@@ -162,6 +163,11 @@ export function SuperNotePage() {
   const { data, isLoading, isError, refetch } = useSuperNote(patientId);
   const augmentMut = useAugmentSuperNote(patientId);
   const submitFhirMut = useSubmitSuperNoteFhir(patientId);
+  const amendMut = useAmendSuperNote(patientId);
+  const [amendTarget, setAmendTarget] = useState<SuperNoteFhirSubmissionReceipt | null>(null);
+  const [amendReason, setAmendReason] = useState('');
+  const [amendAddendum, setAmendAddendum] = useState('');
+  const [amendAttested, setAmendAttested] = useState(false);
   const toast = useToast();
 
   const note = data?.data;
@@ -1435,12 +1441,18 @@ export function SuperNotePage() {
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span
                         className={`sig-chip ${
-                          r.deliveryStatus === 'submitted_live' ? 'optimal' : 'info'
+                          r.deliveryStatus === 'submitted_live'
+                            ? 'optimal'
+                            : r.deliveryStatus === 'amended'
+                              ? 'caution'
+                              : 'info'
                         }`}
                       >
                         {r.deliveryStatus === 'submitted_live'
                           ? 'Submitted Live to EHR'
-                          : 'Committed to FHIR R4 Repo'}
+                          : r.deliveryStatus === 'amended'
+                            ? 'Amended (Attested)'
+                            : 'Committed to FHIR R4 Repo'}
                       </span>
                       <span className="font-data text-[10px] text-ghost">
                         LOINC {r.loincCode} · {r.docStatus}
@@ -1448,6 +1460,13 @@ export function SuperNotePage() {
                     </div>
 
                     <div className="font-semibold text-bright">{r.targetName}</div>
+
+                    {r.amendmentReason && (
+                      <div className="text-[10.5px] text-amber leading-snug">
+                        Amendment: {r.amendmentReason}
+                        {r.amendedBy ? ` (${r.amendedBy})` : ''}
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-2 flex-wrap text-[10.5px] text-dim font-data tabular-nums">
                       <span>{r.acceptedActionsCount} accepted</span>
@@ -1471,20 +1490,34 @@ export function SuperNotePage() {
                       <p className="text-[10.5px] text-amber leading-snug">{r.errorMessage}</p>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/15">
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-edge/15 flex-wrap">
                       <span className="text-[10px] text-ghost">
                         Attested by {r.attestedBy}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleDownloadFhir(r.submissionId, 'bundle')}
-                        disabled={downloadingId === `${r.submissionId}-bundle`}
-                        className="text-[10.5px] text-info hover:underline inline-flex items-center gap-1 font-medium"
-                        title="Download validated FHIR R4 Transaction Bundle (.json) for interoperability audit"
-                      >
-                        <Download size={10} aria-hidden="true" />
-                        <span>Export FHIR (.json)</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAmendTarget(r);
+                            setAmendReason('');
+                            setAmendAddendum('');
+                            setAmendAttested(false);
+                          }}
+                          className="text-[10.5px] text-amber hover:underline font-medium"
+                        >
+                          Amend
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadFhir(r.submissionId, 'bundle')}
+                          disabled={downloadingId === `${r.submissionId}-bundle`}
+                          className="text-[10.5px] text-info hover:underline inline-flex items-center gap-1 font-medium"
+                          title="Download validated FHIR R4 Transaction Bundle (.json) for interoperability audit"
+                        >
+                          <Download size={10} aria-hidden="true" />
+                          <span>Export FHIR (.json)</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1493,6 +1526,109 @@ export function SuperNotePage() {
           )}
         </aside>
       </div>
+
+      {/* Attested SuperNote Amendment Modal (GC-16) */}
+      {amendTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Amend finalized SuperNote"
+        >
+          <div className="neo-surface w-full max-w-lg p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-amber">
+                  Legal Health Record Amendment
+                </div>
+                <h2 className="text-sm font-bold text-bright">
+                  Amend Finalized SuperNote ({amendTarget.loincCode})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAmendTarget(null)}
+                className="neo-btn py-1 px-2 text-xs"
+              >
+                Close
+              </button>
+            </div>
+
+            <p className="text-xs text-dim">
+              Original finalized text is preserved verbatim. Your amendment reason and addendum are appended with clinician attribution and audit timestamp.
+            </p>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-bright">Amendment Reason *</span>
+              <input
+                type="text"
+                value={amendReason}
+                onChange={(e) => setAmendReason(e.target.value)}
+                placeholder="e.g. Updated potassium value after repeat BMP"
+                className="w-full rounded-md border border-edge/40 bg-[var(--bg-well)] px-3 py-2 text-xs text-bright"
+              />
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-bright">Clinical Addendum (optional)</span>
+              <textarea
+                rows={3}
+                value={amendAddendum}
+                onChange={(e) => setAmendAddendum(e.target.value)}
+                placeholder="Additional clinical findings, updated plan, or reconciliation note..."
+                className="w-full rounded-md border border-edge/40 bg-[var(--bg-well)] px-3 py-2 text-xs text-bright"
+              />
+            </label>
+
+            <label className="flex items-start gap-2 text-xs text-bright cursor-pointer">
+              <input
+                type="checkbox"
+                checked={amendAttested}
+                onChange={(e) => setAmendAttested(e.target.checked)}
+                className="mt-0.5 accent-[var(--sig-optimal)]"
+              />
+              <span>
+                I attest that this amendment is clinically accurate and should be appended to the finalized SuperNote record.
+              </span>
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAmendTarget(null)}
+                className="neo-btn py-1.5 px-3 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={amendMut.isPending || !amendAttested || amendReason.trim().length < 4}
+                onClick={() => {
+                  amendMut.mutate(
+                    {
+                      submissionId: amendTarget.submissionId,
+                      reason: amendReason.trim(),
+                      addendum: amendAddendum.trim() || undefined,
+                      attested: true,
+                    },
+                    {
+                      onSuccess: (res) => {
+                        if (res.data) setLatestReceipt(res.data);
+                        toast.success('SuperNote amended with clinician attestation');
+                        setAmendTarget(null);
+                      },
+                      onError: () => toast.error('Failed to amend SuperNote'),
+                    },
+                  );
+                }}
+                className="neo-btn neo-btn-optimal py-1.5 px-3 text-xs disabled:opacity-45"
+              >
+                {amendMut.isPending ? 'Amending…' : 'Attest & Amend Note'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

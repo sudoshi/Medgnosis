@@ -277,6 +277,17 @@ export const superNoteFhirSubmitSchema = z.object({
   reviewed_ai_content: z.boolean().default(true),
 });
 
+// AI-Augmented SuperNote — clinician-attested amendment of a finalized submission
+export const superNoteAmendSchema = z.object({
+  reason: z.string().trim().min(4, 'Amendment reason must be at least 4 characters.').max(1000),
+  addendum: z.string().trim().max(4000).optional(),
+  attested: z.literal(true, {
+    errorMap: () => ({
+      message: 'Explicit clinician attestation is required before amending a finalized SuperNote.',
+    }),
+  }),
+});
+
 // Cohort Manager — create a cohort definition
 export const cohortCreateSchema = z.object({
   name: z.string().min(1).max(120),
@@ -323,5 +334,6 @@ export type AmpDispositionRequest = z.infer<typeof ampDispositionSchema>;
 export type SuperNoteFinalizeRequest = z.infer<typeof superNoteFinalizeSchema>;
 export type SuperNoteAugmentRequest = z.infer<typeof superNoteAugmentSchema>;
 export type SuperNoteFhirSubmitRequest = z.infer<typeof superNoteFhirSubmitSchema>;
+export type SuperNoteAmendRequest = z.infer<typeof superNoteAmendSchema>;
 export type CohortCreateRequest = z.infer<typeof cohortCreateSchema>;
 export type CohortMessageRequest = z.infer<typeof cohortMessageSchema>;

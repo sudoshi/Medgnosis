@@ -13,6 +13,8 @@ const {
   mockAugment,
   mockSubmitFhir,
   mockGetArtifact,
+  mockAmendSubmission,
+  mockDeleteDraft,
   mockRequirePatientAccess,
 } = vi.hoisted(() => ({
   mockAuditLog: vi.fn(),
@@ -21,6 +23,8 @@ const {
   mockAugment: vi.fn(),
   mockSubmitFhir: vi.fn(),
   mockGetArtifact: vi.fn(),
+  mockAmendSubmission: vi.fn(),
+  mockDeleteDraft: vi.fn(),
   mockRequirePatientAccess: vi.fn(),
 }));
 
@@ -33,6 +37,8 @@ vi.mock('../../services/superNote.js', () => ({
   augmentSuperNoteWithAi: mockAugment,
   submitSuperNoteToFhir: mockSubmitFhir,
   getSuperNoteSubmissionArtifact: mockGetArtifact,
+  amendSuperNoteSubmission: mockAmendSubmission,
+  deleteSuperNoteDraft: mockDeleteDraft,
 }));
 
 vi.mock('../../utils/authz.js', async () => {
@@ -98,6 +104,8 @@ beforeEach(() => {
   mockAugment.mockReset();
   mockSubmitFhir.mockReset();
   mockGetArtifact.mockReset();
+  mockAmendSubmission.mockReset();
+  mockDeleteDraft.mockReset();
   mockRequirePatientAccess.mockReset().mockResolvedValue(true);
 });
 
@@ -207,6 +215,96 @@ describe('POST /supernote/:patientId/finalize — explicit clinician action', ()
     expect(res.statusCode).toBe(400);
     expect(mockFinalize).not.toHaveBeenCalled();
     expect(mockAuditLog).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('amends a finalized submission with explicit clinician attestation and PHI-safe audit', async () => {
+    const subId = '11111111-2222-4333-8444-555555555555';
+    mockAmendSubmission.mockResolvedValue({
+      submissionId: subId,
+      noteId: '22222222-2222-4333-8444-555555555555',
+      patientId: 42,
+      targetVendor: 'medgnosis_ehr',
+      targetName: 'Medgnosis FHIR R4 Repository',
+      submissionMode: 'local_fhir_repository',
+      deliveryStatus: 'amended',
+      loincCode: '51847-2',
+      loincDisplay: 'Evaluation + Plan note',
+      docStatus: 'amended',
+      aiAugmented: false,
+      aiModel: null,
+      aiSecurityTag: null,
+      layer4Status: 'passed',
+      acceptedActionsCount: 2,
+      deferredActionsCount: 0,
+      declinedActionsCount: 0,
+      codedDiagnosesCount: 2,
+      externalDocumentRefId: null,
+      externalBundleId: null,
+      fhirResourceSummary: [],
+      attestedBy: 'Dr. Provider',
+      attestedAt: '2026-12-22T09:00:00Z',
+      submittedAt: '2026-12-22T09:00:00Z',
+      amendedAt: '2026-12-22T10:00:00Z',
+      amendedBy: 'provider@example.test',
+      amendmentReason: 'Corrected potassium value from repeat BMP',
+      amendmentAddendum: 'Repeat serum K+ 4.4 mEq/L on 2026-12-22.',
+    });
+    const app = await buildApp(PROVIDER_USER);
+
+    const badRes = await app.inject({
+      method: 'POST',
+      url: `/42/submissions/${subId}/amend`,
+      payload: { reason: 'Corrected lab', attested: false },
+    });
+    expect(badRes.statusCode).toBe(400);
+
+    const okRes = await app.inject({
+      method: 'POST',
+      url: `/42/submissions/${subId}/amend`,
+      payload: {
+        reason: 'Corrected potassium value from repeat BMP',
+        addendum: 'Repeat serum K+ 4.4 mEq/L on 2026-12-22.',
+        attested: true,
+      },
+    });
+    expect(okRes.statusCode).toBe(200);
+    expect(okRes.json().data.deliveryStatus).toBe('amended');
+    expect(okRes.json().data.docStatus).toBe('amended');
+    expect(mockAuditLog).toHaveBeenCalledWith(
+      'supernote_fhir_amend',
+      'supernote',
+      subId,
+      expect.objectContaining({
+        patient_bound: true,
+        attested: true,
+        delivery_status: 'amended',
+        doc_status: 'amended',
+        has_addendum: true,
+      }),
+    );
+    expect(JSON.stringify(mockAuditLog.mock.calls)).not.toContain('potassium');
+    expect(JSON.stringify(mockAuditLog.mock.calls)).not.toContain('4.4 mEq/L');
+    await app.close();
+  });
+
+  it('soft-deletes an unfinalized SuperNote draft for an authorized clinician', async () => {
+    const noteId = '33333333-2222-4333-8444-555555555555';
+    mockDeleteDraft.mockResolvedValue({ deleted: true, noteId });
+    const app = await buildApp(PROVIDER_USER);
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/42/drafts/${noteId}`,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toEqual({ deleted: true, noteId });
+    expect(mockAuditLog).toHaveBeenCalledWith(
+      'supernote_draft_delete',
+      'supernote',
+      noteId,
+      expect.objectContaining({ patient_bound: true, deleted: true }),
+    );
     await app.close();
   });
 });
@@ -485,6 +583,96 @@ describe('POST /supernote/:patientId/submit-fhir — attested FHIR R4 EHR submis
     expect(mockGetArtifact).not.toHaveBeenCalled();
     expect(mockFinalize).not.toHaveBeenCalled();
     expect(mockAuditLog).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('amends a finalized submission with explicit clinician attestation and PHI-safe audit', async () => {
+    const subId = '11111111-2222-4333-8444-555555555555';
+    mockAmendSubmission.mockResolvedValue({
+      submissionId: subId,
+      noteId: '22222222-2222-4333-8444-555555555555',
+      patientId: 42,
+      targetVendor: 'medgnosis_ehr',
+      targetName: 'Medgnosis FHIR R4 Repository',
+      submissionMode: 'local_fhir_repository',
+      deliveryStatus: 'amended',
+      loincCode: '51847-2',
+      loincDisplay: 'Evaluation + Plan note',
+      docStatus: 'amended',
+      aiAugmented: false,
+      aiModel: null,
+      aiSecurityTag: null,
+      layer4Status: 'passed',
+      acceptedActionsCount: 2,
+      deferredActionsCount: 0,
+      declinedActionsCount: 0,
+      codedDiagnosesCount: 2,
+      externalDocumentRefId: null,
+      externalBundleId: null,
+      fhirResourceSummary: [],
+      attestedBy: 'Dr. Provider',
+      attestedAt: '2026-12-22T09:00:00Z',
+      submittedAt: '2026-12-22T09:00:00Z',
+      amendedAt: '2026-12-22T10:00:00Z',
+      amendedBy: 'provider@example.test',
+      amendmentReason: 'Corrected potassium value from repeat BMP',
+      amendmentAddendum: 'Repeat serum K+ 4.4 mEq/L on 2026-12-22.',
+    });
+    const app = await buildApp(PROVIDER_USER);
+
+    const badRes = await app.inject({
+      method: 'POST',
+      url: `/42/submissions/${subId}/amend`,
+      payload: { reason: 'Corrected lab', attested: false },
+    });
+    expect(badRes.statusCode).toBe(400);
+
+    const okRes = await app.inject({
+      method: 'POST',
+      url: `/42/submissions/${subId}/amend`,
+      payload: {
+        reason: 'Corrected potassium value from repeat BMP',
+        addendum: 'Repeat serum K+ 4.4 mEq/L on 2026-12-22.',
+        attested: true,
+      },
+    });
+    expect(okRes.statusCode).toBe(200);
+    expect(okRes.json().data.deliveryStatus).toBe('amended');
+    expect(okRes.json().data.docStatus).toBe('amended');
+    expect(mockAuditLog).toHaveBeenCalledWith(
+      'supernote_fhir_amend',
+      'supernote',
+      subId,
+      expect.objectContaining({
+        patient_bound: true,
+        attested: true,
+        delivery_status: 'amended',
+        doc_status: 'amended',
+        has_addendum: true,
+      }),
+    );
+    expect(JSON.stringify(mockAuditLog.mock.calls)).not.toContain('potassium');
+    expect(JSON.stringify(mockAuditLog.mock.calls)).not.toContain('4.4 mEq/L');
+    await app.close();
+  });
+
+  it('soft-deletes an unfinalized SuperNote draft for an authorized clinician', async () => {
+    const noteId = '33333333-2222-4333-8444-555555555555';
+    mockDeleteDraft.mockResolvedValue({ deleted: true, noteId });
+    const app = await buildApp(PROVIDER_USER);
+
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/42/drafts/${noteId}`,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toEqual({ deleted: true, noteId });
+    expect(mockAuditLog).toHaveBeenCalledWith(
+      'supernote_draft_delete',
+      'supernote',
+      noteId,
+      expect.objectContaining({ patient_bound: true, deleted: true }),
+    );
     await app.close();
   });
 });

@@ -96,36 +96,26 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
 
 ### Track 2 — Clinical Workflow Persistence & Truthfulness (P1 — Phase D)
 
-- [ ] **`GC-10` Persist cockpit clinical dispositions (`D1`).**
-  - *Gap:* Snooze 90d, Does Not Have, Dismiss, and CDS override reasons in `apps/web/src/pages/cockpit/PatientSections.tsx` exist in React state only.
-  - *Done when:* Forward-only migration creates `app.cockpit_disposition` (patient, item ref, action, reason, user, `expires_at`), API endpoints persist + PHI-safely audit dispositions (bridging `/population-finder/:id/reject` where applicable), and items stay suppressed across reloads until expiry.
-- [ ] **`GC-11` Care-gap close / defer / exception UI actions (`D2`).**
-  - *Gap:* `CareGapsTab.tsx` and cockpit prevention views are read-only despite existing `GET/PATCH /api/v1/care-gaps` endpoints.
-  - *Done when:* Clinicians with `patients:write` can close, defer, or document exclusions/exceptions directly from cockpit prevention and patient care-gap views with optimistic refresh and audit logging.
-- [ ] **`GC-12` Panel delegation creates real care-team tasks (`D3`).**
-  - *Gap:* `POST /api/v1/cockpit/panel/delegate` currently writes an audit log entry only (`no EHR tasks were created`).
-  - *Done when:* Delegation creates persistent care-team tasks (using `phm_edw.care_team_task` or Close-the-Loop worklist) surfaced in a care-coordinator worklist with honest `"Saved to Medgnosis worklist (not sent to EHR)"` labeling.
-- [ ] **`GC-13` Surface all hydrated EHR resource families in Patient Cockpit (`D4`).**
-  - *Gap:* `edwHydration.ts` hydrates 21 FHIR resource families, but patient APIs/cockpit only surface `DiagnosticReport` and `DocumentReference` beyond core problems/labs/meds/allergies/encounters.
-  - *Done when:* `Immunization`, `CarePlan`, `Goal`, `CareTeam`, `MedicationDispense`, `MedicationAdministration`, and `ServiceRequest` are exposed via patient APIs and surfaced cleanly in Patient Cockpit (zero raw FHIR JSON), with `Immunization` feeding cockpit prevention once indexed (`EB-03`).
-- [ ] **`GC-14` Wire Close-the-Loop outcomes dashboard (`D5`).**
-  - *Gap:* `GET /api/v1/close-the-loop/outcomes` exists in backend but is not rendered in `apps/web/src/pages/CloseTheLoopPage.tsx`.
-  - *Done when:* Outcomes metrics (time-to-close, closure rate by type, 30/60/90d window toggle) render in `CloseTheLoopPage` with desktop and mobile-width Playwright E2E coverage.
-- [ ] **`GC-15` Cohort Manager create & preview UI + lint cleanup (`D6`).**
-  - *Gap:* `POST /api/v1/cohorts` and `POST /api/v1/cohorts/preview` are API-only; `CohortManagerPage.tsx` also carries the repo's only 2 ESLint warnings.
-  - *Done when:* Clinicians/analysts can author and live-preview ad-hoc cohorts in `CohortManagerPage.tsx`, and `npm run lint` reports **0 errors, 0 warnings** repo-wide.
-- [ ] **`GC-16` SuperNote amendment & draft soft-delete lifecycle (`D7`).**
-  - *Gap:* `SuperNotePage.tsx` supports assembly, AI augmentation, and attested FHIR submission, plus prior receipt viewing, but lacks a clinician-attested amendment workflow for finalized SuperNotes.
-  - *Done when:* Attesting clinicians can submit an audited amendment (`docStatus: 'amended'` / `clinical_note_amend` + linked FHIR provenance) with mandatory amendment reason and regression tests.
-- [ ] **`GC-17` Complete remaining rules-engine families (`D8`).**
-  - *Gap:* `apps/api/src/workers/rules-engine.ts` runs 4 rule families (care-gap overdue, abnormal vitals, critical labs, duplicate active medication); 3 planned families remain.
-  - *Done when:* Referral leakage, no-show risk, and unresolved-critical-alert escalation evaluators are implemented with duplicate suppression, auto-resolution, configurable thresholds, and unit fixtures.
-- [ ] **`GC-18` Replace synthetic Care Lists sparklines and zero Measures trend badges (`D9`).**
-  - *Gap:* `CareListsPage.tsx:77` synthesizes 6-month trend sparklines via `(p.patient_id * 31) % 7`, and `MeasuresPage.tsx:236` renders `<TrendBadge value={0} label="vs last month" />`.
-  - *Done when:* Nightly scheduler persists per-patient open-gap snapshots and `MeasuresPage` computes deltas from `fact_measure_result` history—or synthetic/placeholder trend widgets are removed until backed by real historical data.
-- [ ] **`GC-19` Settings honesty & self-service password change (`D10`).**
-  - *Gap:* Notification and data preference toggles in `SettingsPage.tsx` are persisted but unread by any backend service; `/api/v1/auth/change-password` is wired only to forced `ChangePasswordModal`, not self-service Settings.
-  - *Done when:* Unread preference toggles are removed or wired to real alert dispatch, and an additive Security tab section invokes existing `/api/v1/auth/change-password` without altering protected auth contracts.
+- [x] **`GC-10` Persist cockpit clinical dispositions (`D1`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Added forward-only migration `099_cockpit_dispositions.sql` (`phm_edw.cockpit_disposition`, applied to production), `GET/POST/DELETE /api/v1/cockpit/patients/:id/dispositions` with `requirePatientWrite` + `requirePatientAccess` + PHI-safe audit, hydrated active dispositions inside `loadPatientCockpitFromDb`, and wired `PatientSections.tsx` Snooze / Does Not Have / Dismiss / Override / Reopen controls via `useSaveCockpitDisposition` and `useClearCockpitDisposition` (`cockpit/index.test.ts`).
+- [x] **`GC-11` Care-gap close / defer / exception UI actions (`D2`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Wired `Close` (`closed`), `Defer` (`in_progress`), and `Exception` (`na`) action buttons in `CareGapsTab.tsx` to `PATCH /api/v1/care-gaps/:id` gated to `patients:write` roles (`provider`, `care_coordinator`, `admin`, `super_admin`) with query invalidation across care bundles, cockpit, and dashboard.
+- [x] **`GC-12` Panel delegation creates real care-team tasks (`D3`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Updated `POST /api/v1/cockpit/panel/delegate` to insert persistent rows in `phm_edw.care_team_task`, added `GET /api/v1/cockpit/panel/tasks` and `PATCH /api/v1/cockpit/panel/tasks/:taskId` (`To-Do` / `In Progress` / `Completed` / `Cancelled`) with `requirePatientWrite` + audit, and surfaced the Care-Team Worklist in `PanelSections.tsx` labeled `"Saved to Medgnosis worklist (not sent to EHR)"` (`cockpit/index.test.ts`, `cockpit-panel-command.spec.ts`).
+- [x] **`GC-13` Surface all hydrated EHR resource families in Patient Cockpit (`D4`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Added `GET /api/v1/patients/:id/ehr-extended` (`patients/index.ts`, tested in `patients/index.test.ts`) returning hydrated `immunizations`, `carePlans`, `goals`, `careTeam`, `medicationDispenses`, `medicationAdministrations`, and `serviceRequests`, and surfaced them cleanly in `EhrExtendedTab.tsx` under Patient Context → `"EHR Clinical Data"` with zero raw FHIR JSON.
+- [x] **`GC-14` Wire Close-the-Loop outcomes dashboard (`D5`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Added `useLoopOutcomes(30 | 60 | 90)` calling `GET /api/v1/close-the-loop/outcomes?window=...` and rendered the Closed-Loop Outcomes summary strip with 30d/60d/90d toggle in `CloseTheLoopPage.tsx`, verified on desktop (1440×900) and mobile (390×844) viewports in `apps/web/e2e/wave3-workflows.spec.ts`.
+- [x] **`GC-15` Cohort Manager create & preview UI + lint cleanup (`D6`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Added `"New Cohort"` builder in `CohortManagerPage.tsx` calling `POST /api/v1/cohorts/preview` and `POST /api/v1/cohorts` (`wave3-workflows.spec.ts`), and memoized `cohorts` and `rawMembers` to eliminate the last 2 ESLint warnings repo-wide (`npm run lint` now passes with 0 errors, 0 warnings).
+- [x] **`GC-16` SuperNote amendment & draft soft-delete lifecycle (`D7`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Added `superNoteAmendSchema`, `POST /api/v1/supernote/:patientId/submissions/:submissionId/amend` (attested amendment updating `phm_edw.supernote_fhir_submission` + `phm_edw.clinical_note` while preserving original text verbatim and emitting PHI-safe audit), `DELETE /api/v1/supernote/:patientId/drafts/:noteId`, unit tests (`supernote/index.test.ts`, `clinicalWriteGuard.test.ts`), and an attested `"Amend"` modal on SuperNote receipts (`SuperNotePage.tsx`).
+- [x] **`GC-17` Complete remaining rules-engine families (`D8`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Implemented `RULE-012` (`evaluateReferralLeakage`), `RULE-013` (`evaluateNoShowRisk`), and `RULE-014` (`evaluateUnresolvedCriticalAlerts`) in `apps/api/src/workers/rules-engine.ts` with configurable `ALERT_THRESHOLDS`, duplicate suppression, auto-resolution, and unit coverage in `apps/api/src/workers/rules-engine.test.ts` (23/23 passing).
+- [x] **`GC-18` Replace synthetic Care Lists sparklines and zero Measures trend badges (`D9`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Added forward-only migration `100_patient_gap_snapshots.sql` (`phm_star.fact_patient_gap_snapshot`, applied to production), nightly capture step in `nightly-scheduler.ts`, real `trend_points` query in `orders/index.ts`, and historical period delta query in `measures/index.ts`; removed synthetic `(p.patient_id * 31) % 7` sparklines in `CareListsPage.tsx` (shows `"Collecting history"` until `>= 2` snapshots) and hardcoded `0%` trend in `MeasuresPage.tsx` (shows `"Baseline"` until `>= 2` periods).
+- [x] **`GC-19` Settings honesty & self-service password change (`D10`).** *(Completed 2026-12-22, Wave 3)*
+  - *Resolution:* Removed fake Data ETL/backup toggles from `SettingsPage.tsx` (kept `Database overview` + Admin Warehouse note), wired `Notifications` toggles (`desktop`, `careGaps`, `riskScores`) into live WebSocket alert filtering & browser Notification dispatch in `useAlertSocket.ts`, and added an additive Security → Change Password card calling existing `POST /api/v1/auth/change-password` (`wave3-workflows.spec.ts`).
 
 ### Track 3 — EHR Interoperability, EMPI & UX/E2E Depth (P1/P2)
 

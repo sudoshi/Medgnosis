@@ -1943,7 +1943,7 @@ export async function loadPatientCockpitFromDb(
     });
   }
 
-  return evaluateCanonicalPatient({
+  const evaluated = evaluateCanonicalPatient({
     patientId: String(patientRow.patient_id),
     mrn: patientRow.mrn,
     firstName: patientRow.first_name,
@@ -1957,4 +1957,44 @@ export async function loadPatientCockpitFromDb(
     allergies,
     documents,
   });
+
+  // Load persisted non-expired cockpit dispositions (GC-10 / D1, graceful if migration not yet applied)
+  const dispositionRows = await sql<
+    Array<{
+      disposition_id: string;
+      item_ref: string;
+      item_kind: 'unlisted_condition' | 'safety_hazard' | 'prevention' | 'intervention' | 'opportunity';
+      action: 'snoozed' | 'does_not_have' | 'dismissed' | 'override';
+      reason: string;
+      expires_at: string | null;
+      created_at: string;
+    }>
+  >`
+    SELECT
+      disposition_id::text AS disposition_id,
+      item_ref,
+      item_kind,
+      action,
+      reason,
+      expires_at::text AS expires_at,
+      created_at::text AS created_at
+    FROM phm_edw.cockpit_disposition
+    WHERE patient_id = ${patientRow.patient_id}
+      AND active_ind = 'Y'
+      AND (expires_at IS NULL OR expires_at > NOW())
+    ORDER BY updated_at DESC
+  `.catch(() => []);
+
+  return {
+    ...evaluated,
+    dispositions: dispositionRows.map((d) => ({
+      dispositionId: d.disposition_id,
+      itemRef: d.item_ref,
+      itemKind: d.item_kind,
+      action: d.action,
+      reason: d.reason,
+      expiresAt: d.expires_at,
+      createdAt: d.created_at,
+    })),
+  };
 }

@@ -119,6 +119,153 @@ async function createAlert(input: AlertInput): Promise<string | null> {
   return alert.id;
 }
 
+// ---------------------------------------------------------------------------
+// RULE-012: Referral leakage — open referral past SLA without completion
+// ---------------------------------------------------------------------------
+
+async function evaluateReferralLeakage(patientId: string, orgId: string): Promise<void> {
+  const maxDays = await getNumericThreshold(
+    'ALERT_THRESHOLDS',
+    'REFERRAL_LEAKAGE_DAYS',
+    ALERT_THRESHOLDS.REFERRAL_LEAKAGE_DAYS,
+  );
+
+  const overdueReferrals = await sql<{
+    referral_id: number;
+    specialty: string;
+    days_open: number;
+  }[]>`
+    SELECT
+      r.referral_id,
+      COALESCE(r.referred_specialty, r.referral_reason, 'Specialty referral') AS specialty,
+      EXTRACT(DAY FROM NOW() - r.referral_date)::int AS days_open
+    FROM phm_edw.referral r
+    WHERE r.patient_id = ${patientId}::int
+      AND r.active_ind = 'Y'
+      AND LOWER(COALESCE(r.referral_status, 'pending')) IN ('pending', 'open', 'ordered', 'scheduled')
+      AND r.referral_date < NOW() - (${maxDays}::int * INTERVAL '1 day')
+    ORDER BY r.referral_date ASC
+    LIMIT 5
+  `.catch(() => []);
+
+  if (overdueReferrals.length === 0) {
+    await autoResolveOpenAlerts(patientId, ALERT_RULE_KEYS.REFERRAL_LEAKAGE);
+    return;
+  }
+
+  if (await hasOpenAlert(patientId, ALERT_RULE_KEYS.REFERRAL_LEAKAGE)) return;
+
+  const summary = overdueReferrals
+    .map((r) => `${r.specialty} (${r.days_open}d open)`)
+    .join('; ');
+
+  await createAlert({
+    patientId,
+    orgId,
+    alertType: 'custom',
+    ruleKey: ALERT_RULE_KEYS.REFERRAL_LEAKAGE,
+    severity: overdueReferrals.some((r) => r.days_open >= maxDays * 2) ? 'critical' : 'warning',
+    title: 'Potential referral leakage',
+    body: `Uncompleted specialty referral(s) past ${maxDays}-day threshold: ${summary}`,
+    ruleContext: { count: overdueReferrals.length, max_days: maxDays },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RULE-013: No-show risk — repeated missed appointments within lookback window
+// ---------------------------------------------------------------------------
+
+async function evaluateNoShowRisk(patientId: string, orgId: string): Promise<void> {
+  const minMissed = await getNumericThreshold(
+    'ALERT_THRESHOLDS',
+    'NO_SHOW_MIN_MISSED',
+    ALERT_THRESHOLDS.NO_SHOW_MIN_MISSED,
+  );
+  const lookbackDays = await getNumericThreshold(
+    'ALERT_THRESHOLDS',
+    'NO_SHOW_LOOKBACK_DAYS',
+    ALERT_THRESHOLDS.NO_SHOW_LOOKBACK_DAYS,
+  );
+
+  const [counts] = await sql<{ missed_count: number }[]>`
+    SELECT COUNT(*)::int AS missed_count
+    FROM phm_edw.encounter e
+    WHERE e.patient_id = ${patientId}::int
+      AND e.active_ind = 'Y'
+      AND LOWER(COALESCE(e.status, '')) IN ('no-show', 'no_show', 'noshow', 'missed', 'cancelled_no_show')
+      AND e.encounter_datetime >= NOW() - (${lookbackDays}::int * INTERVAL '1 day')
+  `.catch(() => [{ missed_count: 0 }]);
+
+  const missedCount = counts?.missed_count ?? 0;
+  if (missedCount < minMissed) {
+    await autoResolveOpenAlerts(patientId, ALERT_RULE_KEYS.NO_SHOW_RISK);
+    return;
+  }
+
+  if (await hasOpenAlert(patientId, ALERT_RULE_KEYS.NO_SHOW_RISK)) return;
+
+  await createAlert({
+    patientId,
+    orgId,
+    alertType: 'custom',
+    ruleKey: ALERT_RULE_KEYS.NO_SHOW_RISK,
+    severity: missedCount >= minMissed + 1 ? 'critical' : 'warning',
+    title: 'Elevated appointment no-show risk',
+    body: `${missedCount} missed/no-show appointments in the past ${lookbackDays} days — consider care-coordinator outreach or transportation check.`,
+    ruleContext: { missed_count: missedCount, lookback_days: lookbackDays, threshold: minMissed },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// RULE-014: Unresolved critical alert escalation
+// ---------------------------------------------------------------------------
+
+async function evaluateUnresolvedCriticalAlerts(patientId: string, orgId: string): Promise<void> {
+  const slaHours = await getNumericThreshold(
+    'ALERT_THRESHOLDS',
+    'UNRESOLVED_CRITICAL_HOURS',
+    ALERT_THRESHOLDS.UNRESOLVED_CRITICAL_HOURS,
+  );
+
+  const overdueCriticals = await sql<{ id: string; rule_key: string; hours_open: number }[]>`
+    SELECT
+      id::text AS id,
+      rule_key,
+      EXTRACT(EPOCH FROM (NOW() - created_at))::int / 3600 AS hours_open
+    FROM clinical_alerts
+    WHERE patient_id = ${patientId}::int
+      AND severity = 'critical'
+      AND rule_key <> ${ALERT_RULE_KEYS.UNRESOLVED_CRITICAL_ALERT}
+      AND acknowledged_at IS NULL
+      AND auto_resolved = FALSE
+      AND created_at < NOW() - (${slaHours}::int * INTERVAL '1 hour')
+    ORDER BY created_at ASC
+    LIMIT 5
+  `.catch(() => []);
+
+  if (overdueCriticals.length === 0) {
+    await autoResolveOpenAlerts(patientId, ALERT_RULE_KEYS.UNRESOLVED_CRITICAL_ALERT);
+    return;
+  }
+
+  if (await hasOpenAlert(patientId, ALERT_RULE_KEYS.UNRESOLVED_CRITICAL_ALERT)) return;
+
+  await createAlert({
+    patientId,
+    orgId,
+    alertType: 'custom',
+    ruleKey: ALERT_RULE_KEYS.UNRESOLVED_CRITICAL_ALERT,
+    severity: 'critical',
+    title: 'Escalation: unresolved critical clinical alert',
+    body: `${overdueCriticals.length} critical alert(s) remain unacknowledged past the ${slaHours}h escalation SLA (oldest: ${overdueCriticals[0]?.hours_open ?? slaHours}h).`,
+    ruleContext: {
+      overdue_count: overdueCriticals.length,
+      sla_hours: slaHours,
+      rule_keys: overdueCriticals.map((a) => a.rule_key),
+    },
+  });
+}
+
 /**
  * Auto-resolve every still-open alert for this (patient, rule_key) — used when a
  * rule's triggering condition no longer holds (e.g. the latest vital is back in
@@ -579,8 +726,10 @@ async function evaluateAllRules(job: { data: RulesJobData }): Promise<void> {
   await evaluateAbnormalVitals(patientId, orgId);
   await evaluateLabCriticalValue(patientId, orgId);
   await evaluateMedicationDuplicateTherapy(patientId, orgId);
+  await evaluateReferralLeakage(patientId, orgId);
+  await evaluateNoShowRisk(patientId, orgId);
+  await evaluateUnresolvedCriticalAlerts(patientId, orgId);
 
-  // (No additional nightly-only families yet; nightly_batch runs the same set.)
   void triggeredBy;
 }
 
@@ -594,6 +743,9 @@ export const __testables = {
   evaluateAbnormalVitals,
   evaluateLabCriticalValue,
   evaluateMedicationDuplicateTherapy,
+  evaluateReferralLeakage,
+  evaluateNoShowRisk,
+  evaluateUnresolvedCriticalAlerts,
   evaluateAllRules,
 };
 

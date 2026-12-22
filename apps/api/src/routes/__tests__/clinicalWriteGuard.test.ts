@@ -28,7 +28,16 @@ const GUARDED: Array<{ module: string; routes: string[] }> = [
   },
   { module: '../care-gaps/index.js', routes: ['PATCH /:id'] },
   { module: '../close-the-loop/index.js', routes: ['POST /:id/resolve'] },
-  { module: '../cockpit/index.js', routes: ['POST /panel/delegate', 'POST /patients/:id/commit-todo'] },
+  {
+    module: '../cockpit/index.js',
+    routes: [
+      'POST /panel/delegate',
+      'PATCH /panel/tasks/:taskId',
+      'POST /patients/:id/commit-todo',
+      'POST /patients/:id/dispositions',
+      'DELETE /patients/:id/dispositions/:itemRef',
+    ],
+  },
   { module: '../cohorts/index.js', routes: ['POST /message', 'POST /message/:id/resolve'] },
   { module: '../mtm/index.js', routes: ['POST /:id/advance'] },
   { module: '../orders/index.js', routes: ['POST /place', 'POST /place-batch'] },
@@ -40,7 +49,13 @@ const GUARDED: Array<{ module: string; routes: string[] }> = [
   { module: '../problem-list/index.js', routes: ['POST /bulk'] },
   {
     module: '../supernote/index.js',
-    routes: ['POST /:patientId/augment', 'POST /:patientId/submit-fhir', 'POST /:patientId/finalize'],
+    routes: [
+      'POST /:patientId/augment',
+      'POST /:patientId/submit-fhir',
+      'POST /:patientId/submissions/:submissionId/amend',
+      'DELETE /:patientId/drafts/:noteId',
+      'POST /:patientId/finalize',
+    ],
   },
 ];
 

@@ -8,6 +8,33 @@ import { WS_EVENTS } from '@medgnosis/shared';
 import { useAuthStore } from '../stores/auth.js';
 import { useWsStore } from '../stores/ws.js';
 import { announce } from '../stores/announcer.js';
+import { useToast } from '../stores/ui.js';
+
+export const NOTIF_PREFS_STORAGE_KEY = 'medgnosis:notif-prefs';
+
+export interface AlertNotifPrefs {
+  email: boolean;
+  desktop: boolean;
+  careGaps: boolean;
+  riskScores: boolean;
+}
+
+const DEFAULT_NOTIF_PREFS: AlertNotifPrefs = {
+  email: true,
+  desktop: true,
+  careGaps: true,
+  riskScores: false,
+};
+
+function readNotifPrefs(): AlertNotifPrefs {
+  try {
+    const raw = window.localStorage.getItem(NOTIF_PREFS_STORAGE_KEY);
+    if (!raw) return DEFAULT_NOTIF_PREFS;
+    return { ...DEFAULT_NOTIF_PREFS, ...(JSON.parse(raw) as Partial<AlertNotifPrefs>) };
+  } catch {
+    return DEFAULT_NOTIF_PREFS;
+  }
+}
 
 type AlertMessage = {
   type: string;
@@ -23,6 +50,7 @@ export function useAlertSocket() {
   const queryClient = useQueryClient();
   const { tokens, isAuthenticated } = useAuthStore();
   const setStatus = useWsStore((s) => s.setStatus);
+  const toast = useToast();
 
   const connect = useCallback(() => {
     if (!REALTIME_ALERTS_ENABLED) {
@@ -58,7 +86,14 @@ export function useAlertSocket() {
           case 'alert:new': {
             queryClient.invalidateQueries({ queryKey: ['alerts'] });
             queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-            // Give screen readers a voice for realtime arrivals (was silent).
+            const prefs = readNotifPrefs();
+            const alertType = String(msg.payload?.alert_type ?? '').toLowerCase();
+            const ruleKey = String(msg.payload?.ruleKey ?? msg.payload?.rule_key ?? '').toUpperCase();
+            const isCareGap = alertType.includes('care_gap') || ruleKey === 'RULE-001';
+            const isRiskScore = alertType.includes('risk_score');
+            if ((isCareGap && !prefs.careGaps) || (isRiskScore && !prefs.riskScores)) {
+              break;
+            }
             const sev = String(msg.payload?.severity ?? '').toLowerCase();
             const label = String(
               msg.payload?.title ?? msg.payload?.message ?? msg.payload?.alert_type ?? 'New clinical alert',
@@ -66,6 +101,24 @@ export function useAlertSocket() {
             announce(sev ? `New ${sev} alert: ${label}` : `New alert: ${label}`, {
               assertive: sev === 'critical' || sev === 'high',
             });
+            if (sev === 'critical') {
+              toast.error(label);
+            } else {
+              toast.info(label);
+            }
+            if (
+              prefs.desktop &&
+              typeof Notification !== 'undefined' &&
+              Notification.permission === 'granted'
+            ) {
+              try {
+                new Notification(sev === 'critical' ? 'Critical Clinical Alert' : 'Medgnosis Clinical Alert', {
+                  body: label,
+                });
+              } catch {
+                // Ignore browser notification errors in restricted contexts
+              }
+            }
             break;
           }
           case WS_EVENTS.CARE_GAP_CLOSED:
@@ -95,7 +148,7 @@ export function useAlertSocket() {
       setStatus('disconnected');
       ws.close();
     };
-  }, [isAuthenticated, tokens?.access_token, queryClient, setStatus]);
+  }, [isAuthenticated, tokens?.access_token, queryClient, setStatus, toast]);
 
   useEffect(() => {
     if (!REALTIME_ALERTS_ENABLED) {

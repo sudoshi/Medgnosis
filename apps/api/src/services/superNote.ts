@@ -598,7 +598,7 @@ async function loadPriorSubmissions(patientId: number): Promise<SuperNoteFhirSub
       delivery_status: SuperNoteDeliveryStatus;
       loinc_code: string;
       loinc_display: string;
-      doc_status: 'preliminary' | 'final';
+      doc_status: 'preliminary' | 'final' | 'amended';
       ai_augmented: boolean;
       ai_model: string | null;
       ai_security_tag: 'AIAST' | null;
@@ -610,7 +610,14 @@ async function loadPriorSubmissions(patientId: number): Promise<SuperNoteFhirSub
       external_document_ref_id: string | null;
       external_bundle_id: string | null;
       fhir_resource_summary: SuperNoteFhirSubmissionReceipt['fhirResourceSummary'];
-      clinician_attestation: { attested_by?: string; attested_at?: string };
+      clinician_attestation: {
+        attested_by?: string;
+        attested_at?: string;
+        amended_at?: string;
+        amended_by?: string;
+        amendment_reason?: string;
+        amendment_addendum?: string | null;
+      };
       error_message: string | null;
       submitted_at: string;
     }>
@@ -654,6 +661,10 @@ async function loadPriorSubmissions(patientId: number): Promise<SuperNoteFhirSub
     attestedAt: r.clinician_attestation?.attested_at ?? r.submitted_at,
     submittedAt: r.submitted_at,
     errorMessage: r.error_message,
+    amendedAt: r.clinician_attestation?.amended_at ?? null,
+    amendedBy: r.clinician_attestation?.amended_by ?? null,
+    amendmentReason: r.clinician_attestation?.amendment_reason ?? null,
+    amendmentAddendum: r.clinician_attestation?.amendment_addendum ?? null,
   }));
 }
 
@@ -1660,4 +1671,156 @@ export async function getSuperNoteSubmissionArtifact(
   const row = rows[0];
   if (!row) return null;
   return format === 'document_reference' ? row.fhir_document_reference : row.fhir_bundle;
+}
+
+export async function amendSuperNoteSubmission(
+  patientId: number,
+  submissionId: string,
+  input: { reason: string; addendum?: string },
+  options: { authorUserId: string; authorName: string },
+): Promise<SuperNoteFhirSubmissionReceipt | null> {
+  const existingRows = await sql<
+    Array<{
+      submission_id: string;
+      note_id: string;
+      patient_id: number;
+      target_vendor: string;
+      target_name: string;
+      submission_mode: string;
+      loinc_code: string;
+      loinc_display: string;
+      ai_augmented: boolean;
+      ai_model: string | null;
+      ai_security_tag: 'AIAST' | null;
+      layer4_status: string;
+      accepted_actions_count: number;
+      deferred_actions_count: number;
+      declined_actions_count: number;
+      coded_diagnoses_count: number;
+      external_document_ref_id: string | null;
+      external_bundle_id: string | null;
+      fhir_resource_summary: SuperNoteFhirSubmissionReceipt['fhirResourceSummary'];
+      clinician_attestation: Record<string, unknown> | null;
+      error_message: string | null;
+      submitted_at: string;
+    }>
+  >`
+    SELECT submission_id::text, note_id::text, patient_id, target_vendor, target_name,
+           submission_mode, loinc_code, loinc_display, ai_augmented, ai_model,
+           ai_security_tag, layer4_status, accepted_actions_count,
+           deferred_actions_count, declined_actions_count, coded_diagnoses_count,
+           external_document_ref_id, external_bundle_id, fhir_resource_summary,
+           clinician_attestation, error_message, submitted_at::text
+    FROM phm_edw.supernote_fhir_submission
+    WHERE patient_id = ${patientId} AND submission_id = ${submissionId}::uuid
+    LIMIT 1
+  `.catch(() => []);
+
+  const existing = existingRows[0];
+  if (!existing) return null;
+
+  const amendedAtIso = new Date().toISOString();
+  const prevAttestation = existing.clinician_attestation ?? {};
+  const prevHistory = Array.isArray(prevAttestation['amendments'])
+    ? (prevAttestation['amendments'] as Array<Record<string, unknown>>)
+    : [];
+  const nextAttestation = {
+    ...prevAttestation,
+    amended_at: amendedAtIso,
+    amended_by: options.authorName,
+    amended_by_user_id: options.authorUserId,
+    amendment_reason: input.reason,
+    amendment_addendum: input.addendum ?? null,
+    amendments: [
+      ...prevHistory,
+      {
+        amended_at: amendedAtIso,
+        amended_by: options.authorName,
+        amended_by_user_id: options.authorUserId,
+        reason: input.reason,
+        addendum: input.addendum ?? null,
+      },
+    ],
+  };
+
+  await sql`
+    UPDATE phm_edw.supernote_fhir_submission
+    SET delivery_status = 'amended',
+        doc_status = 'amended',
+        clinician_attestation = ${sql.json(nextAttestation as Parameters<typeof sql.json>[0])}
+    WHERE patient_id = ${patientId} AND submission_id = ${submissionId}::uuid
+  `;
+
+  const addendumBlock = input.addendum
+    ? `\n\n--- CLINICIAN AMENDMENT (${amendedAtIso}) — ${options.authorName} ---\nReason: ${input.reason}\n${input.addendum}`
+    : `\n\n--- CLINICIAN AMENDMENT (${amendedAtIso}) — ${options.authorName} ---\nReason: ${input.reason}`;
+
+  await sql`
+    UPDATE phm_edw.clinical_note
+    SET status = 'amended',
+        amended_at = NOW(),
+        amendment_reason = ${input.reason},
+        plan_text = COALESCE(plan_text, '') || ${addendumBlock}
+    WHERE note_id = ${existing.note_id}::uuid AND patient_id = ${patientId}
+  `.catch(() => undefined);
+
+  return {
+    submissionId: existing.submission_id,
+    noteId: existing.note_id,
+    patientId: Number(existing.patient_id),
+    targetVendor: existing.target_vendor,
+    targetName: existing.target_name,
+    submissionMode: existing.submission_mode as SuperNoteFhirSubmissionReceipt['submissionMode'],
+    deliveryStatus: 'amended',
+    loincCode: existing.loinc_code,
+    loincDisplay: existing.loinc_display,
+    docStatus: 'amended',
+    aiAugmented: Boolean(existing.ai_augmented),
+    aiModel: existing.ai_model,
+    aiSecurityTag: existing.ai_security_tag,
+    layer4Status: existing.layer4_status,
+    acceptedActionsCount: Number(existing.accepted_actions_count),
+    deferredActionsCount: Number(existing.deferred_actions_count),
+    declinedActionsCount: Number(existing.declined_actions_count),
+    codedDiagnosesCount: Number(existing.coded_diagnoses_count),
+    externalDocumentRefId: existing.external_document_ref_id,
+    externalBundleId: existing.external_bundle_id,
+    fhirResourceSummary: Array.isArray(existing.fhir_resource_summary)
+      ? existing.fhir_resource_summary
+      : [],
+    attestedBy:
+      typeof prevAttestation['attested_by'] === 'string'
+        ? prevAttestation['attested_by']
+        : options.authorName,
+    attestedAt:
+      typeof prevAttestation['attested_at'] === 'string'
+        ? prevAttestation['attested_at']
+        : existing.submitted_at,
+    submittedAt: existing.submitted_at,
+    errorMessage: existing.error_message,
+    amendedAt: amendedAtIso,
+    amendedBy: options.authorName,
+    amendmentReason: input.reason,
+    amendmentAddendum: input.addendum ?? null,
+  };
+}
+
+export async function deleteSuperNoteDraft(
+  patientId: number,
+  noteId: string,
+): Promise<{ deleted: true; noteId: string } | null> {
+  const rows = await sql<Array<{ note_id: string }>>`
+    UPDATE phm_edw.clinical_note
+    SET active_ind = 'N', updated_date = NOW()
+    WHERE note_id = ${noteId}::uuid
+      AND patient_id = ${patientId}
+      AND visit_type = 'supernote'
+      AND status = 'draft'
+      AND active_ind = 'Y'
+    RETURNING note_id::text
+  `.catch(() => []);
+
+  const row = rows[0];
+  if (!row) return null;
+  return { deleted: true, noteId: row.note_id };
 }

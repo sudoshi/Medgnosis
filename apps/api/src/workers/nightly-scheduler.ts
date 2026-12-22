@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { Worker, Queue } from 'bullmq';
+import { sql } from '@medgnosis/db';
 import { connection, rulesQueue, type RulesJobData } from './rules-engine.js';
 import { aiInsightsQueue, type InsightJobData } from './ai-insights-worker.js';
 import { measureQueue, type MeasureJobData } from './measure-calculator.js';
@@ -129,6 +130,40 @@ async function processNightlyJob(): Promise<void> {
   await dqQueue.add('nightly-dq', { triggeredBy: 'nightly_batch' } satisfies DqJobData);
   await cohortFlagsQueue.add('nightly-cohort-flags', { triggeredBy: 'nightly_batch' } satisfies DqJobData);
   console.info('[nightly] Enqueued DQ scan + cohort flags');
+
+  // 8b. Capture nightly per-patient open-gap snapshots for real Care Lists trend sparklines (GC-18 / D9)
+  try {
+    const snapRes = await sql<{ captured: number }[]>`
+      WITH agg AS (
+        SELECT
+          patient_id,
+          COUNT(*) FILTER (WHERE gap_status IN ('open', 'identified', 'in_progress'))::int AS open_gap_count,
+          COUNT(*) FILTER (WHERE gap_status IN ('open', 'identified') AND due_date < NOW())::int AS overdue_gap_count,
+          COUNT(*) FILTER (WHERE gap_status = 'in_progress')::int AS in_progress_count
+        FROM phm_edw.care_gap
+        WHERE active_ind = 'Y'
+          AND gap_status IN ('open', 'identified', 'in_progress')
+        GROUP BY patient_id
+      ),
+      upserted AS (
+        INSERT INTO phm_star.fact_patient_gap_snapshot (
+          patient_id, snapshot_date, open_gap_count, overdue_gap_count, in_progress_count
+        )
+        SELECT patient_id, CURRENT_DATE, open_gap_count, overdue_gap_count, in_progress_count
+        FROM agg
+        ON CONFLICT (patient_id, snapshot_date)
+        DO UPDATE SET
+          open_gap_count = EXCLUDED.open_gap_count,
+          overdue_gap_count = EXCLUDED.overdue_gap_count,
+          in_progress_count = EXCLUDED.in_progress_count
+        RETURNING 1
+      )
+      SELECT COUNT(*)::int AS captured FROM upserted
+    `;
+    console.info(`[nightly] Patient gap snapshots captured: ${snapRes[0]?.captured ?? 0}`);
+  } catch (err) {
+    console.warn('[nightly] Patient gap snapshot skipped:', err instanceof Error ? err.message : String(err));
+  }
 
   // 9. EHR Bulk Data tenant schedules
   const bulkSchedules = await enqueueDueEhrBulkExports();

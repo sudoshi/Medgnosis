@@ -182,4 +182,47 @@ describe('patient route authorization', () => {
     expect(res.json()).toMatchObject({ success: true, data: [{ id: 5, content_title: 'Discharge Summary' }] });
     await app.close();
   });
+
+  it('returns hydrated EHR extended clinical tables for an in-panel patient', async () => {
+    mockSql.mockImplementation((strings: TemplateStringsArray) => {
+      const text = strings.join('');
+      if (text.includes('SELECT pcp_provider_id')) return Promise.resolve([{ pcp_provider_id: 7 }]);
+      if (text.includes('FROM phm_edw.immunization')) {
+        return Promise.resolve([{ id: 1, vaccine_name: 'Influenza vaccine', status: 'completed' }]);
+      }
+      if (text.includes('FROM phm_edw.care_plan_item')) {
+        return Promise.resolve([{ id: 2, title: 'Reduce HbA1c < 7.0%', status: 'active' }]);
+      }
+      if (text.includes('FROM phm_edw.care_plan')) {
+        return Promise.resolve([{ id: 3, title: 'CKM Stage 3 Care Plan', status: 'active' }]);
+      }
+      if (text.includes('FROM phm_edw.care_team_member')) {
+        return Promise.resolve([{ id: 4, member_name: 'Dr. Patel', role: 'Nephrologist' }]);
+      }
+      if (text.includes('FROM phm_edw.medication_dispense')) {
+        return Promise.resolve([{ id: 5, medication_name: 'Empagliflozin 10 mg', status: 'completed' }]);
+      }
+      if (text.includes('FROM phm_edw.medication_administration')) {
+        return Promise.resolve([{ id: 6, medication_name: 'Pneumococcal conjugate', status: 'completed' }]);
+      }
+      if (text.includes('FROM phm_edw.clinical_order')) {
+        return Promise.resolve([{ id: 7, order_description: 'Urine ACR', status: 'active' }]);
+      }
+      return Promise.resolve([]);
+    });
+    const app = await buildApp();
+
+    const res = await app.inject({ method: 'GET', url: '/42/ehr-extended' });
+
+    expect(res.statusCode).toBe(200);
+    const data = res.json().data;
+    expect(data.immunizations).toHaveLength(1);
+    expect(data.carePlans).toHaveLength(1);
+    expect(data.goals).toHaveLength(1);
+    expect(data.careTeam).toHaveLength(1);
+    expect(data.medicationDispenses).toHaveLength(1);
+    expect(data.medicationAdministrations).toHaveLength(1);
+    expect(data.serviceRequests).toHaveLength(1);
+    await app.close();
+  });
 });

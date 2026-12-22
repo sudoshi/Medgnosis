@@ -64,8 +64,8 @@ test.describe('Tier 1 Panel Command Cockpit', () => {
       await stageOptimal.click();
     }
     await drawer.getByRole('button', { name: /Log \d+ Protocol/i }).click();
-    await expect(drawer.getByText(/Logged 1 standing-order protocol/i)).toBeVisible();
-    await expect(drawer.getByText(/no EHR tasks were created/i)).toBeVisible();
+    await expect(drawer.getByText(/Saved 1 care-team task/i)).toBeVisible();
+    await expect(drawer.getByText(/Medgnosis worklist \(not sent to EHR\)/i)).toBeVisible();
 
     // Close drawer via Esc
     await page.keyboard.press('Escape');

@@ -156,7 +156,7 @@ export interface SuperNoteFhirSubmissionReceipt {
   deliveryStatus: SuperNoteDeliveryStatus;
   loincCode: string;
   loincDisplay: string;
-  docStatus: SuperNoteDocStatus;
+  docStatus: SuperNoteDocStatus | 'amended';
   aiAugmented: boolean;
   aiModel: string | null;
   aiSecurityTag: 'AIAST' | null;
@@ -172,6 +172,10 @@ export interface SuperNoteFhirSubmissionReceipt {
   attestedAt: string;
   submittedAt: string;
   errorMessage?: string | null;
+  amendedAt?: string | null;
+  amendedBy?: string | null;
+  amendmentReason?: string | null;
+  amendmentAddendum?: string | null;
 }
 
 export interface SuperNoteFhirReadiness {

@@ -3,16 +3,18 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SuperNotePage } from './SuperNotePage.js';
 
-const { mockUseSuperNote, mockAugmentMutate, mockSubmitMutate } = vi.hoisted(() => ({
+const { mockUseSuperNote, mockAugmentMutate, mockSubmitMutate, mockAmendMutate } = vi.hoisted(() => ({
   mockUseSuperNote: vi.fn(),
   mockAugmentMutate: vi.fn(),
   mockSubmitMutate: vi.fn(),
+  mockAmendMutate: vi.fn(),
 }));
 
 vi.mock('../hooks/useSuperNote.js', () => ({
   useSuperNote: mockUseSuperNote,
   useAugmentSuperNote: () => ({ mutate: mockAugmentMutate, isPending: false }),
   useSubmitSuperNoteFhir: () => ({ mutate: mockSubmitMutate, isPending: false }),
+  useAmendSuperNote: () => ({ mutate: mockAmendMutate, isPending: false }),
   downloadSuperNoteFhirArtifact: vi.fn(),
   labLabel: (code: string) => code,
 }));

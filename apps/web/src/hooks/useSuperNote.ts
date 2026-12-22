@@ -86,6 +86,30 @@ export function useSubmitSuperNoteFhir(patientId: string | undefined) {
   });
 }
 
+export function useAmendSuperNote(patientId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      submissionId,
+      reason,
+      addendum,
+      attested,
+    }: {
+      submissionId: string;
+      reason: string;
+      addendum?: string;
+      attested: true;
+    }) =>
+      api.post<SuperNoteFhirSubmissionReceipt>(
+        `/supernote/${patientId}/submissions/${submissionId}/amend`,
+        { reason, addendum: addendum || undefined, attested },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['supernote', patientId] });
+    },
+  });
+}
+
 export interface FinalizeApEntry {
   icd10_code: string;
   diagnosis_name?: string;

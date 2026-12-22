@@ -73,44 +73,14 @@ function computePatientBurden(p: WorklistPatient): PatientBurdenMetrics {
   const tone: PatientBurdenMetrics['tone'] =
     tier === 'CRITICAL' ? 'critical' : tier === 'HIGH' ? 'caution' : tier === 'MODERATE' ? 'info' : 'optimal';
 
-  // Deterministic 6-month gap-burden trajectory (higher = heavier burden)
-  const seed = (p.patient_id * 31) % 7;
+  // Real historical open-gap trajectory from phm_star.fact_patient_gap_snapshot (GC-18)
+  const sparkPoints = Array.isArray(p.trend_points) ? p.trend_points : [];
   let trend: PatientBurdenMetrics['trend'] = 'stable';
-  let sparkPoints: number[];
-
-  if (orderedCount > 0 && orderedCount >= Math.max(1, Math.floor(p.total_open_gaps / 3))) {
-    trend = 'improving';
-    const base = p.total_open_gaps + orderedCount + 2;
-    sparkPoints = [
-      base + 2,
-      base + 1,
-      base,
-      Math.max(1, base - 1),
-      Math.max(1, p.total_open_gaps + 1),
-      Math.max(0, p.total_open_gaps),
-    ];
-  } else if (overdueCount >= 2 || highPriorityCount >= 3 || p.total_open_gaps >= 6) {
-    trend = 'worsening';
-    const start = Math.max(1, p.total_open_gaps - 3);
-    sparkPoints = [
-      start,
-      start + (seed % 2),
-      start + 1,
-      Math.max(start + 1, p.total_open_gaps - 2),
-      Math.max(start + 1, p.total_open_gaps - 1),
-      p.total_open_gaps,
-    ];
-  } else {
-    trend = 'stable';
-    const base = Math.max(1, p.total_open_gaps);
-    sparkPoints = [
-      base + (seed % 2),
-      base,
-      base + (seed % 2 === 0 ? 1 : 0),
-      base,
-      base,
-      base,
-    ];
+  if (sparkPoints.length >= 2) {
+    const first = sparkPoints[0]!;
+    const last = sparkPoints[sparkPoints.length - 1]!;
+    if (last < first) trend = 'improving';
+    else if (last > first) trend = 'worsening';
   }
 
   return {
@@ -127,6 +97,16 @@ function computePatientBurden(p: WorklistPatient): PatientBurdenMetrics {
 
 function BurdenTrendSpark({ metrics }: { metrics: PatientBurdenMetrics }) {
   const pts = metrics.sparkPoints;
+  if (pts.length < 2) {
+    return (
+      <span
+        className="text-[10px] font-data text-ghost whitespace-nowrap"
+        title="Nightly gap-burden snapshots accumulate automatically; at least 2 days are required to plot a trend."
+      >
+        Collecting history
+      </span>
+    );
+  }
   const W = 56;
   const H = 18;
   const pad = 2.5;

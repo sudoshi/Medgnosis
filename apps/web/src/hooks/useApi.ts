@@ -85,10 +85,12 @@ export function useCareGaps(params: { status?: string; patient_id?: string } = {
 export function useUpdateCareGap() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: number; status: string }) =>
-      api.patch(`/care-gaps/${id}`, { status }),
+    mutationFn: ({ id, status, notes }: { id: number; status: string; notes?: string }) =>
+      api.patch(`/care-gaps/${id}`, notes ? { status, notes } : { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['care-gaps'] });
+      queryClient.invalidateQueries({ queryKey: ['patient'] });
+      queryClient.invalidateQueries({ queryKey: ['cockpit'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -305,6 +307,81 @@ export function usePatientCareBundle(patientId: string | undefined) {
     queryFn: () => api.get(`/patients/${patientId}/care-bundle`),
     enabled: !!patientId,
     staleTime: 2 * 60 * 1000,
+  });
+}
+
+export interface PatientEhrExtendedData {
+  immunizations: Array<{
+    id: number;
+    code: string | null;
+    name: string | null;
+    administered_at: string | null;
+    status: string | null;
+    lot_number: string | null;
+  }>;
+  carePlans: Array<{
+    id: number;
+    title: string | null;
+    status: string | null;
+    start_date: string | null;
+    end_date: string | null;
+    description: string | null;
+  }>;
+  goals: Array<{
+    id: number;
+    care_plan_id: number;
+    item_type: string | null;
+    description: string | null;
+    target_date: string | null;
+    status: string | null;
+  }>;
+  careTeam: Array<{
+    id: number;
+    team_name: string | null;
+    team_type: string | null;
+    name: string | null;
+    role: string | null;
+    is_lead: boolean | null;
+    joined_date: string | null;
+  }>;
+  medicationDispenses: Array<{
+    id: number;
+    name: string | null;
+    code: string | null;
+    status: string | null;
+    quantity_value: number | null;
+    quantity_unit: string | null;
+    days_supply: number | null;
+    dispensed_at: string | null;
+    performer: string | null;
+  }>;
+  medicationAdministrations: Array<{
+    id: number;
+    name: string | null;
+    code: string | null;
+    status: string | null;
+    dosage_text: string | null;
+    administered_at: string | null;
+    performer: string | null;
+  }>;
+  serviceRequests: Array<{
+    id: number;
+    order_type: string | null;
+    name: string | null;
+    loinc_code: string | null;
+    cpt_code: string | null;
+    priority: string | null;
+    status: string | null;
+    ordered_at: string | null;
+  }>;
+}
+
+export function usePatientEhrExtended(patientId: string | undefined) {
+  return useQuery({
+    queryKey: ['patient', patientId, 'ehr-extended'],
+    queryFn: () => api.get<PatientEhrExtendedData>(`/patients/${patientId}/ehr-extended`),
+    enabled: !!patientId,
+    staleTime: 60 * 1000,
   });
 }
 

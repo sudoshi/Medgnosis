@@ -20,10 +20,12 @@ import { SuitePageHeader } from '../components/layout/SuitePageHeader.js';
 import {
   useOpenLoops,
   useLoopStats,
+  useLoopOutcomes,
   useResolveLoop,
   useRiskScores,
   type OpenLoop,
   type ClosureType,
+  type OutcomeWindowDays,
 } from '../hooks/useCloseTheLoop.js';
 
 function severityTone(sev: string): 'critical' | 'caution' | 'nominal' {
@@ -224,12 +226,23 @@ function RiskPanel() {
   );
 }
 
+const OUTCOME_LABELS: Record<string, string> = {
+  gap_closure: 'Gap Closure',
+  order_completion: 'Orders Completed',
+  referral_completion: 'Referrals Completed',
+  alert_acknowledgment: 'Alerts Ack’d',
+  patient_outreach: 'Patient Outreach',
+};
+
 export function CloseTheLoopPage() {
   const [view, setView] = useState<'open' | 'closed' | 'afib'>('open');
+  const [windowDays, setWindowDays] = useState<OutcomeWindowDays>(90);
   const [page, setPage] = useState(1);
   const perPage = 50;
 
   const statsQuery = useLoopStats();
+  const outcomesQuery = useLoopOutcomes(windowDays);
+  const outcomes = outcomesQuery.data?.data;
   const byStatus = statsQuery.data?.data?.by_status ?? [];
   const openCount = byStatus.find((s) => s.loop_status === 'open')?.n ?? 0;
   const closedCount = byStatus.find((s) => s.loop_status === 'closed')?.n ?? 0;
@@ -318,6 +331,73 @@ export function CloseTheLoopPage() {
           </div>
         }
       />
+
+      {/* Outcome Rates Strip (GC-14 / D5 — real numerator/denominator over 30/60/90d) */}
+      <section className="neo-surface p-3 space-y-2.5" aria-label="Close-the-loop outcome metrics">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[9.5px] font-extrabold uppercase tracking-[0.09em] text-info">
+              Closed-Loop Outcomes
+            </span>
+            {outcomes && (
+              <span className="text-[10.5px] font-data text-ghost tabular-nums">
+                {outcomes.window_start} → {outcomes.as_of}
+                {outcomes.provider_scoped ? ' · Panel-scoped' : ' · Population'}
+              </span>
+            )}
+          </div>
+          <div className="inline-flex items-center gap-1" role="group" aria-label="Outcome window">
+            {([30, 60, 90] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => setWindowDays(days)}
+                aria-pressed={windowDays === days}
+                className={`neo-btn py-0.5 px-2 text-[10px] font-data ${
+                  windowDays === days ? 'is-active' : ''
+                }`}
+              >
+                {days}d
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {outcomesQuery.isError ? (
+          <QueryError what="outcome metrics" onRetry={() => void outcomesQuery.refetch()} />
+        ) : outcomes ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="neo-well p-2.5">
+              <div className="text-[9.5px] uppercase font-bold text-info">Overall Rate</div>
+              <div className="text-base font-bold font-data text-bright tabular-nums mt-0.5">
+                {outcomes.overall.rate != null ? `${Math.round(outcomes.overall.rate * 100)}%` : '—'}
+              </div>
+              <div className="text-[10px] font-data text-dim tabular-nums">
+                {outcomes.overall.met.toLocaleString()} / {outcomes.overall.eligible.toLocaleString()}
+              </div>
+            </div>
+            {outcomes.metrics.map((m) => (
+              <div key={m.outcome} className="neo-well p-2.5">
+                <div className="text-[9.5px] uppercase font-bold text-dim truncate">
+                  {OUTCOME_LABELS[m.outcome] ?? m.outcome}
+                </div>
+                <div className="text-base font-bold font-data text-bright tabular-nums mt-0.5">
+                  {m.rate != null ? `${Math.round(m.rate * 100)}%` : '—'}
+                </div>
+                <div className="text-[10px] font-data text-ghost tabular-nums truncate">
+                  {m.met.toLocaleString()} / {m.eligible.toLocaleString()} {m.numerator_label}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="skeleton h-14 rounded" />
+            ))}
+          </div>
+        )}
+      </section>
 
       {view === 'afib' ? (
         <RiskPanel />

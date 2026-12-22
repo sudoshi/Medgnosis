@@ -44,6 +44,40 @@ export function useLoopStats() {
   });
 }
 
+export type OutcomeWindowDays = 30 | 60 | 90;
+
+export interface OutcomeMetric {
+  outcome:
+    | 'gap_closure'
+    | 'order_completion'
+    | 'referral_completion'
+    | 'alert_acknowledgment'
+    | 'patient_outreach';
+  eligible: number;
+  met: number;
+  open: number;
+  rate: number | null;
+  numerator_label: string;
+  denominator_label: string;
+}
+
+export interface OutcomeWindowReport {
+  window_days: OutcomeWindowDays;
+  window_start: string;
+  as_of: string;
+  provider_scoped: boolean;
+  metrics: OutcomeMetric[];
+  overall: OutcomeMetric;
+}
+
+export function useLoopOutcomes(windowDays: OutcomeWindowDays = 90) {
+  return useQuery({
+    queryKey: ['close-the-loop', 'outcomes', windowDays],
+    queryFn: () => api.get<OutcomeWindowReport>(`/close-the-loop/outcomes?window=${windowDays}`),
+    staleTime: 60_000,
+  });
+}
+
 export function useResolveLoop() {
   const queryClient = useQueryClient();
   return useMutation({

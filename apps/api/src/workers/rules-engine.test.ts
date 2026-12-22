@@ -63,6 +63,9 @@ const {
   evaluateAbnormalVitals,
   evaluateLabCriticalValue,
   evaluateMedicationDuplicateTherapy,
+  evaluateReferralLeakage,
+  evaluateNoShowRisk,
+  evaluateUnresolvedCriticalAlerts,
 } = __testables;
 
 // ---------------------------------------------------------------------------
@@ -77,6 +80,9 @@ interface RouteConfig {
   vitals?: SqlRow[];
   labs?: SqlRow[];
   meds?: SqlRow[];
+  referrals?: SqlRow[];
+  noShows?: SqlRow[];
+  staleCriticals?: SqlRow[];
   openAlert?: SqlRow[]; // result of the hasOpenAlert SELECT
 }
 
@@ -93,6 +99,11 @@ function makeRoute(cfg: RouteConfig): SqlHandler {
     if (text.includes('FROM phm_edw.vital_sign')) return cfg.vitals ?? [];
     if (text.includes('FROM phm_edw.observation')) return cfg.labs ?? [];
     if (text.includes('FROM phm_edw.medication_order')) return cfg.meds ?? [];
+    if (text.includes('FROM phm_edw.referral')) return cfg.referrals ?? [];
+    if (text.includes('FROM phm_edw.encounter')) return cfg.noShows ?? [];
+    if (text.includes('hours_open') && text.includes('FROM clinical_alerts')) {
+      return cfg.staleCriticals ?? [];
+    }
     if (text.includes('SELECT id FROM clinical_alerts')) return cfg.openAlert ?? NO_OPEN_ALERT;
     if (text.includes('INSERT INTO clinical_alerts')) { insertCalls.push(i); return INSERTED; }
     if (text.includes('UPDATE clinical_alerts')) { updateCalls.push(i); return []; }
@@ -315,6 +326,104 @@ describe('RULE-011 evaluateMedicationDuplicateTherapy', () => {
   it('auto-resolves when no duplicate active therapy remains', async () => {
     const r = use({ meds: [] });
     await evaluateMedicationDuplicateTherapy('300', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+    expect(r.updateCalls.length).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RULE-012 — Referral leakage
+// ---------------------------------------------------------------------------
+
+describe('RULE-012 evaluateReferralLeakage', () => {
+  const leakedReferral = {
+    referral_id: 501,
+    specialty: 'Cardiology',
+    days_open: 45,
+  };
+
+  it('triggers a warning alert when an open referral exceeds 30 days', async () => {
+    const r = use({ referrals: [leakedReferral], openAlert: NO_OPEN_ALERT });
+    await evaluateReferralLeakage('400', '1');
+
+    expect(r.insertCalls.length).toBe(1);
+    expect(mockPublishAlert).toHaveBeenCalledTimes(1);
+    const [, , event] = mockPublishAlert.mock.calls[0] as [string, string, { ruleKey: string; severity: string }];
+    expect(event.ruleKey).toBe('RULE-012');
+    expect(event.severity).toBe('warning');
+  });
+
+  it('suppresses duplicates when an open referral leakage alert already exists', async () => {
+    const r = use({ referrals: [leakedReferral], openAlert: HAS_OPEN_ALERT });
+    await evaluateReferralLeakage('400', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+    expect(mockPublishAlert).not.toHaveBeenCalled();
+  });
+
+  it('auto-resolves when no open overdue referrals remain', async () => {
+    const r = use({ referrals: [] });
+    await evaluateReferralLeakage('400', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+    expect(r.updateCalls.length).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RULE-013 — No-show risk
+// ---------------------------------------------------------------------------
+
+describe('RULE-013 evaluateNoShowRisk', () => {
+  it('triggers a warning alert when missed appointments reach threshold', async () => {
+    const r = use({
+      noShows: [{ missed_count: 2 }],
+      openAlert: NO_OPEN_ALERT,
+    });
+    await evaluateNoShowRisk('500', '1');
+
+    expect(r.insertCalls.length).toBe(1);
+    const [, , event] = mockPublishAlert.mock.calls[0] as [string, string, { ruleKey: string; severity: string }];
+    expect(event.ruleKey).toBe('RULE-013');
+    expect(event.severity).toBe('warning');
+  });
+
+  it('auto-resolves when missed count drops below threshold', async () => {
+    const r = use({
+      noShows: [{ missed_count: 1 }],
+    });
+    await evaluateNoShowRisk('500', '1');
+
+    expect(r.insertCalls.length).toBe(0);
+    expect(r.updateCalls.length).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RULE-014 — Unresolved critical alert escalation
+// ---------------------------------------------------------------------------
+
+describe('RULE-014 evaluateUnresolvedCriticalAlerts', () => {
+  const staleCritical = {
+    id: 'crit-1',
+    rule_key: 'RULE-010',
+    hours_open: 30,
+  };
+
+  it('escalates when an unacknowledged critical alert exceeds 24 hours', async () => {
+    const r = use({ staleCriticals: [staleCritical], openAlert: NO_OPEN_ALERT });
+    await evaluateUnresolvedCriticalAlerts('600', '1');
+
+    expect(r.insertCalls.length).toBe(1);
+    const [, , event] = mockPublishAlert.mock.calls[0] as [string, string, { ruleKey: string; severity: string }];
+    expect(event.ruleKey).toBe('RULE-014');
+    expect(event.severity).toBe('critical');
+  });
+
+  it('auto-resolves when no stale critical alerts remain', async () => {
+    const r = use({ staleCriticals: [] });
+    await evaluateUnresolvedCriticalAlerts('600', '1');
 
     expect(r.insertCalls.length).toBe(0);
     expect(r.updateCalls.length).toBe(1);

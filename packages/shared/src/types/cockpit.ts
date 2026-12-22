@@ -245,6 +245,29 @@ export interface CockpitProgressNoteSummary {
   fullText?: string;
 }
 
+export interface CockpitDispositionRecord {
+  dispositionId: string;
+  itemRef: string;
+  itemKind: 'unlisted_condition' | 'safety_hazard' | 'prevention' | 'intervention' | 'opportunity';
+  action: 'snoozed' | 'does_not_have' | 'dismissed' | 'override';
+  reason: string;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface CockpitCareTask {
+  taskId: number;
+  patientId: number | null;
+  taskTitle: string;
+  taskDescription: string | null;
+  taskCategory: string;
+  priority: string;
+  taskStatus: 'To-Do' | 'In Progress' | 'Completed' | 'Cancelled' | string;
+  dueDate: string | null;
+  createdDate: string;
+  notes: string | null;
+}
+
 export interface CockpitPatientResponse {
   patient: {
     id: string;
@@ -290,6 +313,7 @@ export interface CockpitPatientResponse {
   derived: CockpitDerivedIndices;
   preventionItems: CockpitPreventionItem[];
   interventions: CockpitInterventionOption[];
+  dispositions?: CockpitDispositionRecord[];
   progressNotes: CockpitProgressNoteSummary[];
   verification: {
     status: 'passed' | 'repaired' | 'vetoed' | 'fallback_deterministic';

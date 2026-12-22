@@ -73,11 +73,41 @@ export default async function measureRoutes(fastify: FastifyInstance): Promise<v
       return [{ total_patients: 0, compliant: 0, eligible: 0 }];
     });
 
+    // Real historical period delta from fact_measure_result (GC-18 / D9)
+    // Returns null when fewer than 2 distinct periods exist (never fabricates 0%).
+    const periodHistory = await sql<
+      Array<{ period_date: string; compliant: number; eligible: number }>
+    >`
+      SELECT
+        COALESCE(fmr.period_end_date, fmr.calculated_at::date)::text AS period_date,
+        COUNT(*) FILTER (WHERE fmr.numerator_flag = TRUE)::int AS compliant,
+        COUNT(*) FILTER (WHERE fmr.denominator_flag = TRUE)::int AS eligible
+      FROM phm_star.fact_measure_result fmr
+      JOIN phm_star.dim_measure dm ON dm.measure_key = fmr.measure_key
+      WHERE dm.measure_id = ${id}::int
+        AND fmr.source = 'sql_bundle'
+        AND fmr.evaluation_scope = 'full_population'
+        AND fmr.reconciliation_status = 'authoritative'
+      GROUP BY COALESCE(fmr.period_end_date, fmr.calculated_at::date)
+      ORDER BY period_date DESC
+      LIMIT 2
+    `.catch(() => []);
+
+    let trendDelta: number | null = null;
+    if (periodHistory.length >= 2 && periodHistory[0].eligible > 0 && periodHistory[1].eligible > 0) {
+      const currRate = (periodHistory[0].compliant / periodHistory[0].eligible) * 100;
+      const prevRate = (periodHistory[1].compliant / periodHistory[1].eligible) * 100;
+      trendDelta = Math.round((currRate - prevRate) * 10) / 10;
+    }
+
     return reply.send({
       success: true,
       data: {
         ...measure,
-        population: populationStats[0],
+        population: {
+          ...populationStats[0],
+          trend_delta: trendDelta,
+        },
       },
     });
   });

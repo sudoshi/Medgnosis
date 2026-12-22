@@ -8,7 +8,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CockpitAiSynthesisResponse,
   CockpitBatchSimulationResponse,
+  CockpitCareTask,
   CockpitDelegateResponse,
+  CockpitDispositionRecord,
   CockpitPanelCommandResponse,
   CockpitPatientResponse,
   CockpitSimulationResult,
@@ -115,5 +117,73 @@ export function useSynthesizePatient() {
         `/cockpit/patients/${encodeURIComponent(patientId)}/synthesis`,
         {},
       ),
+  });
+}
+
+export function useSaveCockpitDisposition() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      patientId,
+      itemRef,
+      itemKind,
+      action,
+      reason,
+      snoozeDays,
+    }: {
+      patientId: string;
+      itemRef: string;
+      itemKind: CockpitDispositionRecord['itemKind'];
+      action: CockpitDispositionRecord['action'];
+      reason?: string;
+      snoozeDays?: number;
+    }) =>
+      api.post<CockpitDispositionRecord>(
+        `/cockpit/patients/${encodeURIComponent(patientId)}/dispositions`,
+        { itemRef, itemKind, action, reason, snoozeDays },
+      ),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ['cockpit', 'patient', vars.patientId] });
+    },
+  });
+}
+
+export function useClearCockpitDisposition() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ patientId, itemRef }: { patientId: string; itemRef: string }) =>
+      api.delete<{ cleared: boolean }>(
+        `/cockpit/patients/${encodeURIComponent(patientId)}/dispositions/${encodeURIComponent(itemRef)}`,
+      ),
+    onSuccess: (_data, vars) => {
+      void qc.invalidateQueries({ queryKey: ['cockpit', 'patient', vars.patientId] });
+    },
+  });
+}
+
+export function usePanelTasks() {
+  return useQuery({
+    queryKey: ['cockpit', 'panel', 'tasks'],
+    queryFn: () => api.get<CockpitCareTask[]>('/cockpit/panel/tasks'),
+    staleTime: 20_000,
+  });
+}
+
+export function useUpdatePanelTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      taskId,
+      status,
+    }: {
+      taskId: number;
+      status: 'To-Do' | 'In Progress' | 'Completed' | 'Cancelled';
+    }) =>
+      api.patch<{ taskId: number; taskStatus: string }>(`/cockpit/panel/tasks/${taskId}`, {
+        status,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['cockpit', 'panel', 'tasks'] });
+    },
   });
 }
