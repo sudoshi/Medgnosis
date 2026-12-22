@@ -20,6 +20,7 @@ import { registerRoutes } from './routes/index.js';
 import { logRedactionOptions, logSerializers } from './observability/redaction.js';
 import { initSentry } from './observability/sentry.js';
 import { buildHelmetOptions, shouldRegisterSwagger } from './security/http.js';
+import { closeRouteTelemetry, recordRouteTelemetry } from './services/routeTelemetry.js';
 
 export async function buildApp() {
   initSentry({ dsn: config.sentryDsn, environment: config.nodeEnv });
@@ -117,6 +118,22 @@ export async function buildApp() {
   await fastify.register(auditPlugin);
   await fastify.register(websocketPlugin);
   await fastify.register(solrPlugin);
+
+  // ------------------------------------------------------------------
+  // Per-route latency & error-rate telemetry (GC-27 / E4 — PHI-free)
+  // ------------------------------------------------------------------
+  fastify.addHook('onResponse', async (request, reply) => {
+    recordRouteTelemetry(
+      request.method,
+      request.routeOptions?.url,
+      reply.statusCode,
+      reply.elapsedTime,
+    );
+  });
+
+  fastify.addHook('onClose', async () => {
+    await closeRouteTelemetry();
+  });
 
   // ------------------------------------------------------------------
   // Routes

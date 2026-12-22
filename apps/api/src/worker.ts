@@ -92,6 +92,10 @@ export const WORKER_REGISTRY: readonly WorkerRegistration[] = [
     name: 'nightly-scheduler',
     start: async () => (await import('./workers/nightly-scheduler.js')).startNightlyScheduler(),
   },
+  {
+    name: 'audit-outbox',
+    start: async () => (await import('./services/auditOutbox.js')).startAuditOutboxDrainer(),
+  },
 ] as const;
 
 export async function startBackgroundWorkers(

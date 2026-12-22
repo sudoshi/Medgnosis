@@ -136,23 +136,18 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
 
 - [x] **`GC-24` Redis queue & key hygiene (`C7`).** *(Completed 2026-12-22, Wave 1)*
   - *Resolution:* Triaged all 7 historical failed Medgnosis jobs (`ai-insights`: 3 stalled Feb 2026; `measure-calc`: 4 stalled/ECONNREFUSED/old-truncate Feb–Jun 2026) and cleared them (0 failed queues remaining); deleted 30 stale `bull:medgnosis-nightly:repeat:*` keys while preserving repeat metadata and the active delayed job (`repeat:f3a40a0a00c868b79e2676ed8707ce34:1798009200000`); unlinked 2,074 `bull:mindlog-*` and 219 `bull:cope-*` keys per owner authorization.
-- [ ] **`GC-25` Add `/health/deps` deep dependency health endpoint (`E2`).**
-  - *Touchpoints:* `apps/api/src/routes/health.ts`, `apps/api/src/services/systemHealth.ts`.
-  - *Done when:* `/health` remains fast (`SELECT 1` only), while `/health/deps` checks PostgreSQL, Redis, BullMQ worker heartbeat, Solr, Aetheris sidecar (`:8010/healthz`), and SanteMPI (`:8099`) without retired CQL references, and Runtime Ops consumes it.
-- [ ] **`GC-26` Fail-loud auto-deploy & production deploy gates (`E3`).**
-  - *Touchpoints:* `scripts/auto-deploy.sh`, `scripts/deploy-production.sh`.
-  - *Done when:* Deploy scripts verify `/health/deps` + public-hostname smoke, preserve previous `apps/web/dist` and `apps/api/dist` on failure, emit an operator alert on failure, and exit non-zero (`deploy-production.sh:52` currently falls through if curl fails).
-- [ ] **`GC-27` Per-route API latency & error-rate telemetry (`E4`).**
-  - *Touchpoints:* `apps/api/src/app.ts`, `apps/web/src/pages/admin/ops/RuntimeOpsPage.tsx`.
-  - *Done when:* Fastify `onResponse` hook rolls up per-route p50/p95 latency and 4xx/5xx rates in Redis and surfaces them in Runtime Ops.
-- [ ] **`GC-28` Durable audit outbox & missing AI audit events (`E5`).**
-  - *Gap:* `apps/api/src/plugins/audit.ts:35` catches and swallows DB write failures; cockpit synthesis successes and Abby config `clear`/`offline` lack explicit audit coverage.
-  - *Done when:* Failed `audit_log` writes enqueue into a durable Redis outbox drained by a worker with backlog alerting, and cockpit synthesis successes + Abby config changes emit PHI-safe audit rows.
-- [ ] **`GC-29` Schedule mat-view ETL & activate production alerting (`E6`).**
-  - *Touchpoints:* `apps/api/src/workers/nightly-scheduler.ts`, `.env.production`.
-  - *Done when:* Star materialized-view refresh runs reliably on the nightly schedule and system/EHR-sync alerts dispatch once webhook credentials are configured (`EB-07`).
-- [ ] **`GC-30` Data retention & purge automation (`E7`).**
-  - *Done when:* Configurable purge jobs clean `fhir_ingest_staging` after confirmed EDW hydration (`N` days), expire generated export artifacts, and support scheduled audit-log archive exports (policy values confirmed in `EB-09`).
+- [x] **`GC-25` Add `/health/deps` deep dependency health endpoint (`E2`).** *(Completed 2026-12-22, Wave 4A)*
+  - *Resolution:* Kept `GET /health` fast & public (`SELECT 1`); added admin-authenticated `GET /health/deps` (`health.ts`, `health.test.ts`) and `/api/v1/admin/system-health/deps` backed by `getDeepDependencyHealth()` (`systemHealth.ts`) probing PostgreSQL, Redis, BullMQ scheduler workers, Solr, Aetheris sidecar, SanteMPI (`probeSanteMpiHealth`), and audit outbox depth with zero retired CQL references; wired into `RuntimeOpsPage.tsx`.
+- [x] **`GC-26` Fail-loud auto-deploy & production deploy gates (`E3`).** *(Completed 2026-12-22, Wave 4A)*
+  - *Resolution:* Hardened `scripts/auto-deploy.sh` and `scripts/deploy-production.sh` (`bash -n` verified): snapshot `apps/web/dist` and `apps/api/dist` before build, restore automatically on build or health-check failure, verify both `http://127.0.0.1:3081/health` and public `https://medgnosis.app/health` return HTTP `200`, emit operator webhook alert on failure when configured, and exit non-zero on any failed gate.
+- [x] **`GC-27` Per-route API latency & error-rate telemetry (`E4`).** *(Completed 2026-12-22, Wave 4A)*
+  - *Resolution:* Added PHI-free `routeTelemetry.ts` (`routeTelemetry.test.ts`) with Fastify `onResponse` hook in `app.ts` using normalized `request.routeOptions.url`, rolling up p50/p95 latency and 4xx/5xx counts in Redis; exposed `GET /api/v1/admin/telemetry/routes` and surfaced the API Latency & Errors view inside `RuntimeOpsPage.tsx`.
+- [x] **`GC-28` Durable audit outbox & missing AI audit events (`E5`).** *(Completed 2026-12-22, Wave 4A)*
+  - *Resolution:* Added durable Redis `auditOutbox.ts` (`auditOutbox.test.ts`) wired into `plugins/audit.ts` on DB write failure, drained periodically by the `audit-outbox` worker (`worker.ts`) and nightly scheduler, with depth surfaced in `/health/deps`; added PHI-safe `cockpit_synthesis_success` audits on JSON + SSE synthesis routes (`cockpit/index.ts`) and `abby_config_cleared` / `offline` audits (`abby/index.ts`).
+- [x] **`GC-29` Schedule mat-view ETL & activate production alerting (`E6`).** *(Completed 2026-12-22, Wave 4A)*
+  - *Resolution:* Wired nightly `mat_views` refresh enqueue onto `etlPipelineQueue` in `nightly-scheduler.ts` alongside existing nightly EHR-sync and system-alert dispatch steps (ready to send live alerts as soon as webhook credentials are supplied in `EB-07`).
+- [x] **`GC-30` Data retention & purge automation (`E7`).** *(Completed 2026-12-22, Wave 4A)*
+  - *Resolution:* Added opt-in `dataRetention.ts` (`dataRetention.test.ts`) with env-configurable defaults (`RETENTION_PURGE_ENABLED=false`, 30d hydrated `fhir_ingest_staging`, 14d export artifacts, 365d read-only `audit_log` archive candidate reporting — never auto-deleting audit logs) scheduled nightly with PHI-safe `system_data_retention_sweep` audit logging.
 - [ ] **`GC-31` Resolve remaining 6 high `npm audit` advisories (0 critical).**
   - *Scope:* Audit and perform major-version upgrades (`openai`, `zod`, `@fastify/swagger-ui`, plus the 6th high advisory detected on 2026-12-22) in a dedicated worktree with full `npm run verify:release` + E2E regression validation.
 

@@ -31,6 +31,7 @@ describe('worker entrypoint registry', () => {
       'mpi-feed',
       'etl-pipeline',
       'nightly-scheduler',
+      'audit-outbox',
     ]);
   });
 

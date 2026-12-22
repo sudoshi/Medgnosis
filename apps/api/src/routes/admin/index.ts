@@ -33,7 +33,9 @@ import {
   recordAuthProviderTestEvent,
   type AuthProviderTestEventInput,
 } from '../../services/auth/providerHealth.js';
-import { getSystemHealth } from '../../services/systemHealth.js';
+import { getDeepDependencyHealth, getSystemHealth } from '../../services/systemHealth.js';
+import { getRouteTelemetrySnapshot } from '../../services/routeTelemetry.js';
+import { getAuditOutboxDepth } from '../../services/auditOutbox.js';
 import {
   dispatchEhrSyncAlertSnapshot,
   ehrSyncAlertAuditDetails,
@@ -517,6 +519,27 @@ export default async function adminRoutes(app: FastifyInstance) {
     return {
       success: true,
       data: await getSystemHealth(),
+    };
+  });
+
+  app.get('/system-health/deps', { preHandler: app.requirePermission('admin:system-health') }, async () => {
+    return {
+      success: true,
+      data: await getDeepDependencyHealth(),
+    };
+  });
+
+  app.get('/telemetry/routes', { preHandler: app.requirePermission('admin:system-health') }, async () => {
+    const [telemetry, auditOutboxDepth] = await Promise.all([
+      getRouteTelemetrySnapshot(25),
+      getAuditOutboxDepth(),
+    ]);
+    return {
+      success: true,
+      data: {
+        ...telemetry,
+        audit_outbox_depth: auditOutboxDepth,
+      },
     };
   });
 

@@ -603,6 +603,15 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
         used_llm: result.usedLlm,
         fallback_enforced: true,
       });
+    } else {
+      await request.auditLog('cockpit_synthesis_success', 'cockpit_synthesis', undefined, {
+        patient_bound: true,
+        status: result.status,
+        used_llm: result.usedLlm,
+        model: result.model,
+        layer4_status: result.verification.status,
+        checks_passed: result.verification.numeric_checks_passed,
+      });
     }
 
     return { success: true, data: result };
@@ -645,6 +654,16 @@ export default async function cockpitRoutes(fastify: FastifyInstance): Promise<v
         veto_count: verified.verification.veto_reasons.length,
         used_llm: verified.usedLlm,
         fallback_enforced: true,
+      });
+    } else {
+      await request.auditLog('cockpit_synthesis_success', 'cockpit_synthesis', undefined, {
+        patient_bound: true,
+        stream: true,
+        status: verified.status,
+        used_llm: verified.usedLlm,
+        model: verified.model,
+        layer4_status: verified.verification.status,
+        checks_passed: verified.verification.numeric_checks_passed,
       });
     }
 

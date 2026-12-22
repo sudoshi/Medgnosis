@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Medgnosis Auto-Deploy Daemon
-# Watches for source changes and rebuilds/restarts production automatically.
-# Only triggers a build when files have actually changed since the last deploy.
+# Medgnosis Auto-Deploy Daemon (GC-26 / E3 fail-loud hardened)
+# Watches for source changes, backs up previous dist artifacts before building,
+# rebuilds/restarts production services, verifies local + public HTTP 200 health,
+# rolls back previous dist on health failure, and emits operator alerts on errors.
 #
 # Usage: runs as systemd service (medgnosis-auto-deploy.service)
 
@@ -10,24 +11,59 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HASH_FILE="/tmp/.medgnosis-last-deploy-hash"
 LOCK_FILE="/tmp/.medgnosis-deploy.lock"
+BACKUP_DIR="/tmp/.medgnosis-prev-dist"
 INTERVAL=60
-HEALTH_URL="http://localhost:3081/health"
+HEALTH_URL="http://127.0.0.1:3081/health"
+PUBLIC_HEALTH_URL="${MEDGNOSIS_PUBLIC_HEALTH_URL:-https://medgnosis.app/health}"
 
 cd "$REPO_ROOT"
 
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 
+notify_failure() {
+    local msg="$1"
+    log "ERROR: $msg"
+    command -v logger >/dev/null 2>&1 && logger -t medgnosis-auto-deploy -p user.err "$msg" || true
+
+    local webhook_url="${DEPLOY_ALERT_WEBHOOK_URL:-}"
+    if [ -z "$webhook_url" ] && [ -f "$REPO_ROOT/.env.production" ]; then
+        webhook_url="$(grep -E '^(DEPLOY_ALERT_WEBHOOK_URL|EHR_SYNC_ALERT_WEBHOOK_URL)=' "$REPO_ROOT/.env.production" | head -1 | cut -d= -f2- | tr -d '"' || true)"
+    fi
+    if [ -n "$webhook_url" ]; then
+        curl -sS -X POST -H 'Content-Type: application/json' --max-time 5 \
+            -d "{\"service\":\"medgnosis-auto-deploy\",\"severity\":\"critical\",\"message\":$(printf '%s' "$msg" | node -e 'process.stdout.write(JSON.stringify(require("fs").readFileSync(0,"utf8")))')}" \
+            "$webhook_url" >/dev/null 2>&1 || true
+    fi
+}
+
+backup_dist() {
+    rm -rf "$BACKUP_DIR"
+    mkdir -p "$BACKUP_DIR"
+    [ -d "$REPO_ROOT/apps/web/dist" ] && cp -a "$REPO_ROOT/apps/web/dist" "$BACKUP_DIR/web-dist" || true
+    [ -d "$REPO_ROOT/apps/api/dist" ] && cp -a "$REPO_ROOT/apps/api/dist" "$BACKUP_DIR/api-dist" || true
+}
+
+restore_dist() {
+    if [ -d "$BACKUP_DIR/web-dist" ]; then
+        rm -rf "$REPO_ROOT/apps/web/dist"
+        cp -a "$BACKUP_DIR/web-dist" "$REPO_ROOT/apps/web/dist"
+        chmod -R o+rX "$REPO_ROOT/apps/web/dist" 2>/dev/null || true
+    fi
+    if [ -d "$BACKUP_DIR/api-dist" ]; then
+        rm -rf "$REPO_ROOT/apps/api/dist"
+        cp -a "$BACKUP_DIR/api-dist" "$REPO_ROOT/apps/api/dist"
+    fi
+}
+
 compute_hash() {
-    # Hash all source files that affect the build
     find apps/api/src apps/web/src packages/shared/src packages/db/src \
         -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.css' -o -name '*.html' \) \
         -newer "$HASH_FILE" 2>/dev/null | head -1
 }
 
 deploy() {
-    log "Changes detected — rebuilding..."
+    log "Changes detected — backing up dist and rebuilding..."
 
-    # Prevent concurrent deploys
     if [ -f "$LOCK_FILE" ]; then
         log "Deploy already in progress, skipping."
         return
@@ -35,10 +71,10 @@ deploy() {
     touch "$LOCK_FILE"
     trap 'rm -f "$LOCK_FILE"' RETURN
 
+    backup_dist
+
     if sudo -u smudoshi npm run build --silent 2>&1; then
         log "Build succeeded. Restarting services..."
-        # Apache serves apps/web/dist statically; the build umask (007) strips
-        # world-read, so make the fresh dist readable or the frontend 403s.
         chmod -R o+rX "$REPO_ROOT/apps/web/dist" 2>/dev/null || true
         /usr/bin/systemctl restart medgnosis-api
         WORKER_REQUIRED=""
@@ -46,41 +82,37 @@ deploy() {
             && [ "$(systemctl is-enabled medgnosis-worker 2>/dev/null || true)" != "masked" ]; then
             WORKER_REQUIRED=1
             if ! /usr/bin/systemctl restart medgnosis-worker; then
-                log "ERROR: medgnosis-worker restart failed."
+                notify_failure "medgnosis-worker restart failed during auto-deploy."
             fi
         fi
 
-        # Boot/health gate: poll the real HTTP health endpoint. `systemctl
-        # is-active` reads "activating" during a crash-loop and "active" for an
-        # up-but-broken process — only a 200 confirms the app actually serves.
-        # (A websocket route-registration crash once shipped because the daemon
-        # keyed success on is-active alone.)
-        HEALTHY=""
+        LOCAL_OK=""
         for _ in $(seq 1 15); do
             if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$HEALTH_URL" 2>/dev/null || true)" = "200" ]; then
-                HEALTHY=1; break
+                LOCAL_OK=1; break
             fi
             sleep 2
         done
 
-        API_STATUS=$(systemctl is-active medgnosis-api 2>/dev/null || true)
-        WORKER_STATUS=$(systemctl is-active medgnosis-worker 2>/dev/null || true)
+        PUBLIC_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$PUBLIC_HEALTH_URL" 2>/dev/null || true)"
+        API_STATUS="$(systemctl is-active medgnosis-api 2>/dev/null || true)"
+        WORKER_STATUS="$(systemctl is-active medgnosis-worker 2>/dev/null || true)"
 
-        # Advance the hash only on a real 200 — otherwise the daemon retries next
-        # interval (self-heals once a fix lands) instead of marking a broken
-        # deploy "complete".
-        if [ -n "$HEALTHY" ] && { [ -z "$WORKER_REQUIRED" ] || [ "$WORKER_STATUS" = "active" ]; }; then
+        if [ -n "$LOCAL_OK" ] && [ "$PUBLIC_CODE" = "200" ] && { [ -z "$WORKER_REQUIRED" ] || [ "$WORKER_STATUS" = "active" ]; }; then
             touch "$HASH_FILE"
-            log "Deploy complete — health 200. API=$API_STATUS Worker=$WORKER_STATUS"
+            log "Deploy complete — local=200 public=$PUBLIC_CODE API=$API_STATUS Worker=$WORKER_STATUS"
         else
-            log "ERROR: API failed HTTP health check after restart — NOT marked healthy. API=$API_STATUS Worker=$WORKER_STATUS. Inspect: journalctl -u medgnosis-api -n 50"
+            notify_failure "Post-restart health gate failed (local=${LOCAL_OK:-fail} public=${PUBLIC_CODE:-err} API=$API_STATUS Worker=$WORKER_STATUS). Restoring previous dist..."
+            restore_dist
+            /usr/bin/systemctl restart medgnosis-api || true
+            [ -n "$WORKER_REQUIRED" ] && /usr/bin/systemctl restart medgnosis-worker || true
         fi
     else
-        log "Build FAILED — services not restarted."
+        restore_dist
+        notify_failure "Build FAILED — previous dist preserved; services not restarted."
     fi
 }
 
-# Initialize hash file if missing
 [ -f "$HASH_FILE" ] || touch "$HASH_FILE"
 
 log "Auto-deploy daemon started (interval=${INTERVAL}s)"

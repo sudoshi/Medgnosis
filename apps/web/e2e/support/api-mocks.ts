@@ -1821,6 +1821,36 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       return fulfillJson(route, successBody(releaseSmokeHealth()));
     }
 
+    if (method === 'GET' && apiPath === '/admin/system-health/deps') {
+      return fulfillJson(route, successBody({
+        status: 'healthy',
+        timestamp: releaseSmokeNow,
+        duration_ms: 14,
+        dependencies: {
+          database: { status: 'ok', latency_ms: 2 },
+          redis: { status: 'ok', latency_ms: 1 },
+          workers: { status: 'ok', latency_ms: 3, total_workers: 1, failed_jobs: 0 },
+          solr: { status: 'disabled', latency_ms: 0 },
+          aetheris_engine: { status: 'ok', latency_ms: 4 },
+          santempi: { status: 'disabled', latency_ms: 0 },
+          audit_outbox: { status: 'ok', latency_ms: 0, queued: 0 },
+        },
+      }));
+    }
+
+    if (method === 'GET' && apiPath === '/admin/telemetry/routes') {
+      return fulfillJson(route, successBody({
+        window: '24h_rolling',
+        total_requests: 120,
+        total_4xx: 2,
+        total_5xx: 0,
+        audit_outbox_depth: 0,
+        routes: [
+          { route: 'GET /api/v1/cockpit/panel/command', count: 42, p50_ms: 34, p95_ms: 88, err_4xx: 0, err_5xx: 0, error_rate_pct: 0 },
+        ],
+      }));
+    }
+
     if (method === 'GET' && apiPath === '/admin/system-health/system-alerts/status') {
       return fulfillJson(route, successBody({ systemAlertingStatus: releaseSmokeSystemAlerting() }));
     }
@@ -3029,6 +3059,34 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
 
     if (apiPath === '/admin/system-health') {
       return fulfillJson(route, successBody(releaseSmokeHealth()));
+    }
+
+    if (apiPath === '/admin/system-health/deps') {
+      return fulfillJson(route, successBody({
+        status: 'healthy',
+        timestamp: releaseSmokeNow,
+        duration_ms: 14,
+        dependencies: {
+          database: { status: 'ok', latency_ms: 2 },
+          redis: { status: 'ok', latency_ms: 1 },
+          workers: { status: 'ok', latency_ms: 3, total_workers: 1, failed_jobs: 0 },
+          solr: { status: 'disabled', latency_ms: 0 },
+          aetheris_engine: { status: 'ok', latency_ms: 4 },
+          santempi: { status: 'disabled', latency_ms: 0 },
+          audit_outbox: { status: 'ok', latency_ms: 0, queued: 0 },
+        },
+      }));
+    }
+
+    if (apiPath === '/admin/telemetry/routes') {
+      return fulfillJson(route, successBody({
+        window: '24h_rolling',
+        total_requests: 0,
+        total_4xx: 0,
+        total_5xx: 0,
+        audit_outbox_depth: 0,
+        routes: [],
+      }));
     }
 
     if (apiPath === '/admin/audit-log') {

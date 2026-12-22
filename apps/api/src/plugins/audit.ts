@@ -6,6 +6,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import { writeAuditLog } from '../services/auditLog.js';
+import { enqueueAuditOutbox } from '../services/auditOutbox.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -29,11 +30,18 @@ async function auditPlugin(fastify: FastifyInstance): Promise<void> {
       const userId = (request.user as { sub?: string } | undefined)?.sub ?? null;
       const ipAddress = request.ip;
       const userAgent = request.headers['user-agent'] ?? null;
+      const entry = { userId, action, resourceType, resourceId, details, ipAddress, userAgent };
 
       try {
-        await writeAuditLog({ userId, action, resourceType, resourceId, details, ipAddress, userAgent });
+        await writeAuditLog(entry);
       } catch (err) {
-        request.log.error({ err }, 'Failed to write audit log');
+        const queued = await enqueueAuditOutbox(entry);
+        request.log.error(
+          { err, auditOutboxQueued: queued, action, resourceType },
+          queued
+            ? 'Audit DB write failed; persisted to durable Redis outbox for replay'
+            : 'Failed to write audit log to DB and Redis outbox',
+        );
       }
     };
   });

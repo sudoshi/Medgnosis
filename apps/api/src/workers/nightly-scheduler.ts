@@ -28,6 +28,9 @@ import {
   isSystemAlertNightlyEnabled,
 } from '../services/systemAlerts.js';
 import { writeSystemAuditLog } from '../services/auditLog.js';
+import { drainAuditOutbox } from '../services/auditOutbox.js';
+import { runDataRetentionSweep } from '../services/dataRetention.js';
+import { etlPipelineQueue } from './etl-pipeline.js';
 import {
   NIGHTLY_PATIENT_CURSOR_KEY,
   nightlyPatientBatchSize,
@@ -165,6 +168,18 @@ async function processNightlyJob(): Promise<void> {
     console.warn('[nightly] Patient gap snapshot skipped:', err instanceof Error ? err.message : String(err));
   }
 
+  // 8c. Enqueue nightly star-schema materialized-view refresh (GC-29 / E6)
+  try {
+    await etlPipelineQueue.add('nightly-mat-views', {
+      job: 'mat_views',
+      triggeredBy: 'nightly_scheduler',
+      reason: 'Scheduled nightly star-schema materialized view refresh',
+    });
+    console.info('[nightly] Enqueued star-schema mat_views refresh');
+  } catch (err) {
+    console.warn('[nightly] Mat-views enqueue skipped:', err instanceof Error ? err.message : String(err));
+  }
+
   // 9. EHR Bulk Data tenant schedules
   const bulkSchedules = await enqueueDueEhrBulkExports();
   console.info(
@@ -209,6 +224,28 @@ async function processNightlyJob(): Promise<void> {
     } catch (err) {
       console.error('[nightly] System alert dispatch failed:', err instanceof Error ? err.message : String(err));
     }
+  }
+
+  // 12. Drain any queued durable Redis audit outbox entries (GC-28 / E5)
+  try {
+    const outbox = await drainAuditOutbox(500);
+    if (outbox.drained > 0 || outbox.remaining > 0) {
+      console.info(
+        `[nightly] Audit outbox replay: drained=${outbox.drained} remaining=${outbox.remaining} failed=${outbox.failed}`,
+      );
+    }
+  } catch (err) {
+    console.warn('[nightly] Audit outbox drain skipped:', err instanceof Error ? err.message : String(err));
+  }
+
+  // 13. Configurable data retention & purge sweep (GC-30 / E7 — opt-in dry-run by default)
+  try {
+    const retention = await runDataRetentionSweep();
+    console.info(
+      `[nightly] Data retention sweep: dry_run=${retention.dry_run} staging=${retention.staging_purged}/${retention.staging_candidates} exports=${retention.export_files_purged}/${retention.export_files_candidates} audit_archivable=${retention.audit_archive_candidates}`,
+    );
+  } catch (err) {
+    console.warn('[nightly] Data retention sweep skipped:', err instanceof Error ? err.message : String(err));
   }
 
   console.info('[nightly] Nightly batch complete.');

@@ -556,7 +556,12 @@ export default async function abbyRoutes(
 
     if (parsed.data.clear) {
       runtimeOverride = null;
-      return { success: true, data: { cleared: true, provider: effectiveAi().provider } };
+      const nextProvider = effectiveAi().provider;
+      await request.auditLog('abby_config_cleared', 'abby_assistant', undefined, {
+        cleared: true,
+        effective_provider: nextProvider,
+      });
+      return { success: true, data: { cleared: true, provider: nextProvider } };
     }
 
     const requestedProvider = parsed.data.provider ?? (parsed.data.geminiApiKey ? 'gemini' : 'ollama');
@@ -576,6 +581,11 @@ export default async function abbyRoutes(
         ttsProvider: 'none',
         ttsVoice: 'Kore',
       };
+      await request.auditLog('abby_config_updated', 'abby_assistant', undefined, {
+        provider: 'offline',
+        model: 'medgnosis-clinical-core',
+        tts_provider: 'none',
+      });
       return { success: true, data: { configured: true, provider: 'offline', model: 'medgnosis-clinical-core' } };
     }
 

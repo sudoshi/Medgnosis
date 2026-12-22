@@ -19,6 +19,7 @@ import {
 } from './auth/providerHealth.js';
 import { getEhrSyncAlertingStatus, type EhrSyncAlertingStatus } from './ehr/syncAlerts.js';
 import { fetchAetherisHealth, type AetherisSidecarHealth } from './aetherisClient.js';
+import { getAuditOutboxDepth } from './auditOutbox.js';
 
 export type HealthStatus = 'ok' | 'degraded' | 'blocked' | 'error' | 'disabled';
 
@@ -1862,4 +1863,167 @@ function toNullableNumber(value: number | string | null | undefined): number | n
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+export interface DependencyProbe {
+  status: HealthStatus;
+  latency_ms: number;
+  detail?: string;
+}
+
+export interface DeepDependencyHealth {
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  timestamp: string;
+  duration_ms: number;
+  dependencies: {
+    database: DependencyProbe;
+    redis: DependencyProbe;
+    workers: DependencyProbe & { total_workers: number; failed_jobs: number };
+    solr: DependencyProbe;
+    aetheris_engine: DependencyProbe;
+    santempi: DependencyProbe;
+    audit_outbox: DependencyProbe & { queued: number };
+  };
+}
+
+export async function probeSanteMpiHealth(): Promise<DependencyProbe> {
+  if (!config.mpiEnabled) {
+    return { status: 'disabled', latency_ms: 0, detail: 'MPI_ENABLED=false (deterministic EMPI mode)' };
+  }
+  const started = Date.now();
+  const base = config.mpiBaseUrl.replace(/\/+$/, '');
+  const probeUrl = `${base}/metadata`;
+  try {
+    const res = await fetch(probeUrl, { signal: AbortSignal.timeout(2500) });
+    const latency = Date.now() - started;
+    if (res.ok || res.status === 401 || res.status === 403) {
+      return {
+        status: 'ok',
+        latency_ms: latency,
+        detail: res.ok ? 'CapabilityStatement reachable' : `Endpoint reachable (HTTP ${res.status} auth required)`,
+      };
+    }
+    return { status: 'degraded', latency_ms: latency, detail: `HTTP ${res.status}` };
+  } catch (err) {
+    return {
+      status: 'error',
+      latency_ms: Date.now() - started,
+      detail: errorMessage(err),
+    };
+  }
+}
+
+export async function getDeepDependencyHealth(): Promise<DeepDependencyHealth> {
+  const started = Date.now();
+
+  const [dbProbe, redisProbe, solrProbe, aetherisProbe, mpiProbe, outboxDepth, workerProbe] =
+    await Promise.all([
+      (async (): Promise<DependencyProbe> => {
+        const t = Date.now();
+        try {
+          await sql`SELECT 1`;
+          return { status: 'ok', latency_ms: Date.now() - t, detail: 'PostgreSQL reachable' };
+        } catch (err) {
+          return { status: 'error', latency_ms: Date.now() - t, detail: errorMessage(err) };
+        }
+      })(),
+      (async (): Promise<DependencyProbe> => {
+        const t = Date.now();
+        const client = new Redis(redisConnectionOptions(config.redisUrl));
+        try {
+          const pong = await client.ping();
+          return {
+            status: pong === 'PONG' ? 'ok' : 'degraded',
+            latency_ms: Date.now() - t,
+            detail: pong === 'PONG' ? 'PONG' : String(pong),
+          };
+        } catch (err) {
+          return { status: 'error', latency_ms: Date.now() - t, detail: errorMessage(err) };
+        } finally {
+          client.disconnect();
+        }
+      })(),
+      (async (): Promise<DependencyProbe> => {
+        if (!config.solrEnabled) {
+          return { status: 'disabled', latency_ms: 0, detail: 'SOLR_ENABLED=false (PG fallback)' };
+        }
+        const t = Date.now();
+        const client = getSolrClient();
+        if (!client || !isSolrAvailable()) {
+          return { status: 'degraded', latency_ms: Date.now() - t, detail: 'Solr unavailable (PG fallback active)' };
+        }
+        return { status: 'ok', latency_ms: Date.now() - t, detail: 'Solr cores healthy' };
+      })(),
+      (async (): Promise<DependencyProbe> => {
+        const t = Date.now();
+        const health = await fetchAetherisHealth();
+        return {
+          status: health.status,
+          latency_ms: Date.now() - t,
+          detail: health.reachable
+            ? `${health.synth_model ?? 'MedGemma 2'} (${health.fda_mode ?? 'Non-Device'})`
+            : health.status === 'disabled'
+              ? 'Deterministic TS core only'
+              : 'Sidecar unreachable (deterministic fallback active)',
+        };
+      })(),
+      probeSanteMpiHealth(),
+      getAuditOutboxDepth(),
+      (async (): Promise<DependencyProbe & { total_workers: number; failed_jobs: number }> => {
+        const t = Date.now();
+        const q = new Queue('medgnosis-nightly', { connection: redisConnectionOptions(config.redisUrl) });
+        try {
+          const [workers, counts] = await Promise.all([q.getWorkers(), q.getJobCounts('failed', 'active', 'waiting')]);
+          const failed = toNumber(counts['failed']);
+          return {
+            status: workers.length > 0 ? (failed > 0 ? 'degraded' : 'ok') : 'degraded',
+            latency_ms: Date.now() - t,
+            total_workers: workers.length,
+            failed_jobs: failed,
+            detail: `${workers.length} scheduler worker(s), ${failed} failed`,
+          };
+        } catch (err) {
+          return {
+            status: 'error',
+            latency_ms: Date.now() - t,
+            total_workers: 0,
+            failed_jobs: 0,
+            detail: errorMessage(err),
+          };
+        } finally {
+          await q.close().catch(() => undefined);
+        }
+      })(),
+    ]);
+
+  const auditOutboxProbe: DependencyProbe & { queued: number } = {
+    status: outboxDepth === 0 ? 'ok' : outboxDepth > 100 ? 'error' : 'degraded',
+    latency_ms: 0,
+    queued: outboxDepth,
+    detail: outboxDepth === 0 ? '0 queued' : `${outboxDepth} audit record(s) awaiting DB replay`,
+  };
+
+  const criticalDown = dbProbe.status === 'error' || redisProbe.status === 'error';
+  const anyDegraded = [
+    workerProbe.status,
+    solrProbe.status,
+    aetherisProbe.status,
+    mpiProbe.status,
+    auditOutboxProbe.status,
+  ].some((s) => s === 'degraded' || s === 'error');
+
+  return {
+    status: criticalDown ? 'unhealthy' : anyDegraded ? 'degraded' : 'healthy',
+    timestamp: new Date().toISOString(),
+    duration_ms: Date.now() - started,
+    dependencies: {
+      database: dbProbe,
+      redis: redisProbe,
+      workers: workerProbe,
+      solr: solrProbe,
+      aetheris_engine: aetherisProbe,
+      santempi: mpiProbe,
+      audit_outbox: auditOutboxProbe,
+    },
+  };
 }

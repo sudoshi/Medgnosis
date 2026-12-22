@@ -164,6 +164,13 @@ export const config = {
   ehrSyncAlertNightlyEnabled: optionalBool('EHR_SYNC_ALERT_NIGHTLY_ENABLED', false),
   ehrSyncAlertTimeoutMs: Number(optional('EHR_SYNC_ALERT_TIMEOUT_MS', '5000')),
 
+  // Data retention & purge automation (opt-in by default until EB-09 compliance sign-off)
+  retentionPurgeEnabled: optionalBool('RETENTION_PURGE_ENABLED', false),
+  retentionStagingDays: Number(optional('RETENTION_STAGING_DAYS', '30')),
+  retentionExportDays: Number(optional('RETENTION_EXPORT_DAYS', '14')),
+  retentionAuditArchiveDays: Number(optional('RETENTION_AUDIT_ARCHIVE_DAYS', '365')),
+  exportArtifactsDir: process.env['EXPORT_ARTIFACTS_DIR'] ?? '',
+
   // External integrations / API documentation
   cdsHooksSecret: process.env['CDS_HOOKS_SECRET'] ?? '',
   cdsFhirAuthRequired: optionalBool('CDS_FHIR_AUTH_REQUIRED', false),

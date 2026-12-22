@@ -55,6 +55,7 @@ export function RuntimeOpsPage() {
   const toast = useToast();
   const qc = useQueryClient();
 
+  const [activePanel, setActivePanel] = useState<'queues' | 'telemetry'>('queues');
   const [queueDomain, setQueueDomain] = useState<'all' | 'Clinical & Quality' | 'EHR & Interop' | 'Surveillance & Scheduler'>('all');
   const [inspectQueue, setInspectQueue] = useState<WorkerQueueStatus | null>(null);
   const [jobStateFilter, setJobStateFilter] = useState<'failed' | 'active' | 'waiting' | 'delayed'>('failed');
@@ -64,6 +65,42 @@ export function RuntimeOpsPage() {
     queryKey: ['admin', 'system-health'],
     queryFn: () => api.get<SystemHealth>('/admin/system-health'),
     refetchInterval: 60_000,
+  });
+
+  const depsQ = useQuery({
+    queryKey: ['admin', 'system-health', 'deps'],
+    queryFn: () =>
+      api.get<{
+        status: string;
+        duration_ms: number;
+        dependencies: {
+          santempi: { status: string; latency_ms: number; detail?: string };
+          audit_outbox: { status: string; queued: number; detail?: string };
+        };
+      }>('/admin/system-health/deps'),
+    refetchInterval: 60_000,
+  });
+
+  const telemetryQ = useQuery({
+    queryKey: ['admin', 'telemetry', 'routes'],
+    queryFn: () =>
+      api.get<{
+        window: string;
+        total_requests: number;
+        total_4xx: number;
+        total_5xx: number;
+        audit_outbox_depth: number;
+        routes: Array<{
+          route: string;
+          count: number;
+          p50_ms: number;
+          p95_ms: number;
+          err_4xx: number;
+          err_5xx: number;
+          error_rate_pct: number;
+        }>;
+      }>('/admin/telemetry/routes'),
+    refetchInterval: 30_000,
   });
 
   const queueJobsQ = useQuery({
@@ -182,6 +219,17 @@ export function RuntimeOpsPage() {
               status: h.workers.status,
               detail: `${h.workers.total_workers} workers · ${h.workers.counts.failed} failed · ${h.workers.stalled_queues} stalled`,
             },
+            {
+              icon: Server,
+              name: 'SanteMPI & Audit Outbox',
+              status:
+                depsQ.data?.data?.dependencies.audit_outbox.status === 'error'
+                  ? 'error'
+                  : depsQ.data?.data?.dependencies.santempi.status ?? 'disabled',
+              detail: depsQ.data?.data
+                ? `MPI: ${depsQ.data.data.dependencies.santempi.status} · Outbox: ${depsQ.data.data.dependencies.audit_outbox.queued} queued`
+                : 'Probing deep dependencies...',
+            },
           ].map((svc) => {
             const Icon = svc.icon;
             return (
@@ -204,32 +252,89 @@ export function RuntimeOpsPage() {
         </div>
       )}
 
-      {/* Unified BullMQ Queues Console with Domain Filter Pills */}
+      {/* Unified BullMQ Queues & API Route Telemetry Console */}
       <section className="neo-surface p-0 overflow-hidden min-w-0 flex flex-col lg:flex-1 lg:min-h-0">
         <div className="px-3 py-2 border-b border-edge/25 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-[0.09em] text-info mr-1">
-              BullMQ Workers &amp; Queues
-            </h3>
-            {([
-              ['all', `All (${queues.length})`],
-              ['Clinical & Quality', 'Clinical & Quality'],
-              ['EHR & Interop', 'EHR & Interop'],
-              ['Surveillance & Scheduler', 'Surveillance & Scheduler'],
-            ] as const).map(([domain, label]) => (
-              <button
-                key={domain}
-                type="button"
-                onClick={() => setQueueDomain(domain)}
-                className={`neo-btn py-0.5 px-2 text-[10px] ${queueDomain === domain ? 'is-active' : ''}`}
-              >
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => setActivePanel('queues')}
+              className={`neo-btn py-0.5 px-2 text-[10px] font-bold ${activePanel === 'queues' ? 'is-active' : ''}`}
+            >
+              BullMQ Queues ({queues.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePanel('telemetry')}
+              className={`neo-btn py-0.5 px-2 text-[10px] font-bold ${activePanel === 'telemetry' ? 'is-active' : ''}`}
+            >
+              API Latency &amp; Errors ({telemetryQ.data?.data?.routes.length ?? 0})
+            </button>
+            {activePanel === 'queues' && (
+              <>
+                {([
+                  ['all', 'All'],
+                  ['Clinical & Quality', 'Clinical & Quality'],
+                  ['EHR & Interop', 'EHR & Interop'],
+                  ['Surveillance & Scheduler', 'Surveillance & Scheduler'],
+                ] as const).map(([domain, label]) => (
+                  <button
+                    key={domain}
+                    type="button"
+                    onClick={() => setQueueDomain(domain)}
+                    className={`neo-btn py-0.5 px-2 text-[10px] ${queueDomain === domain ? 'is-active' : ''}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
-          <span className="font-data text-[10px] text-ghost tabular-nums">{visibleQueues.length} queues</span>
+          <span className="font-data text-[10px] text-ghost tabular-nums">
+            {activePanel === 'queues'
+              ? `${visibleQueues.length} queues`
+              : `${(telemetryQ.data?.data?.total_requests ?? 0).toLocaleString()} req · ${telemetryQ.data?.data?.total_5xx ?? 0} 5xx`}
+          </span>
         </div>
         <div className="min-h-[260px] max-h-[65vh] lg:max-h-none lg:flex-1 overflow-y-auto scrollbar-thin">
+          {activePanel === 'telemetry' ? (
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
+                <TableRow>
+                  <TableHead>Route</TableHead>
+                  <TableHead className="text-right">Requests</TableHead>
+                  <TableHead className="text-right">p50</TableHead>
+                  <TableHead className="text-right">p95</TableHead>
+                  <TableHead className="text-right">4xx / 5xx</TableHead>
+                  <TableHead className="text-right">Error Rate</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(telemetryQ.data?.data?.routes ?? []).length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-xs text-ghost py-8">
+                      No per-route latency samples recorded yet in the current 24h rolling window.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  (telemetryQ.data?.data?.routes ?? []).map((r) => (
+                    <TableRow key={r.route}>
+                      <TableCell className="font-data text-xs text-bright">{r.route}</TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">{r.count.toLocaleString()}</TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">{r.p50_ms}ms</TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">{r.p95_ms}ms</TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">
+                        {r.err_4xx} / <span className={r.err_5xx > 0 ? 'text-crimson font-bold' : ''}>{r.err_5xx}</span>
+                      </TableCell>
+                      <TableCell className="text-right font-data text-xs tabular-nums">
+                        {r.error_rate_pct}%
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          ) : (
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-[var(--bg-surface)]">
               <TableRow>
@@ -294,6 +399,7 @@ export function RuntimeOpsPage() {
               ))}
             </TableBody>
           </Table>
+          )}
         </div>
       </section>
 
