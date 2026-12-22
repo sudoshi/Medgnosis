@@ -176,9 +176,9 @@ describe('buildBundle base URL', () => {
     const b = buildBundle(
       [{ resourceType: 'Patient', id: '1' }],
       'searchset',
-      'https://medgnosis.acumenus.net/api/fhir',
+      'https://medgnosis.app/api/fhir',
     );
-    expect(b.entry[0]!.fullUrl).toBe('https://medgnosis.acumenus.net/api/fhir/Patient/1');
+    expect(b.entry[0]!.fullUrl).toBe('https://medgnosis.app/api/fhir/Patient/1');
     expect(b.entry[0]!.fullUrl).not.toContain('example.com');
   });
   it('default base URL is not the example placeholder', () => {

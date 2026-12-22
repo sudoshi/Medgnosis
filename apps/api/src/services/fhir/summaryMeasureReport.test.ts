@@ -50,7 +50,7 @@ describe('buildSummaryMeasureReport', () => {
   it('labels the SQL evaluator as the reporter of record', () => {
     const report = buildSummaryMeasureReport(base);
     expect(report.extension).toEqual([
-      { url: 'https://medgnosis.acumenus.net/fhir/StructureDefinition/measure-evaluator', valueCode: 'sql' },
+      { url: 'https://medgnosis.app/fhir/StructureDefinition/measure-evaluator', valueCode: 'sql' },
     ]);
   });
 });

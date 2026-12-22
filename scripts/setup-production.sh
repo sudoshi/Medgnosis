@@ -43,26 +43,26 @@ HEALTH=$(curl -sf http://127.0.0.1:3081/health 2>/dev/null || echo '{"status":"u
 echo "    $HEALTH"
 echo ""
 
-# ── Step 4: Install Apache vhost (HTTP only) ──
-echo "[4/5] Installing Apache virtual host..."
-cp scripts/medgnosis.acumenus.net.conf /etc/apache2/sites-available/
-a2ensite medgnosis.acumenus.net.conf
+# ── Step 4: Install Apache HTTP vhost (ACME webroot + redirect) ──
+echo "[4/5] Installing Apache HTTP virtual host..."
+install -d -m 755 /var/www/medgnosis-acme
+install -m 644 scripts/medgnosis.app.conf /etc/apache2/sites-available/
+a2ensite medgnosis.app.conf
+apache2ctl configtest
 systemctl reload apache2
 echo "    HTTP vhost enabled."
 echo ""
 
-# ── Step 5: Obtain SSL certificate ──
+# ── Step 5: Obtain SSL certificate, then enable the HTTPS vhost ──
 echo "[5/5] Obtaining SSL certificate via Certbot..."
-echo "    This will prompt you for email/agreement if first time."
-echo ""
-certbot --apache -d medgnosis.acumenus.net
-
-# Replace Certbot's auto-generated SSL config with our custom one
-echo ""
-echo "    Replacing Certbot SSL config with custom reverse-proxy config..."
-cp scripts/medgnosis.acumenus.net-le-ssl.conf /etc/apache2/sites-available/
+certbot certonly --webroot -w /var/www/medgnosis-acme \
+    --cert-name medgnosis.app -d medgnosis.app -d www.medgnosis.app \
+    --key-type ecdsa --deploy-hook "systemctl reload apache2"
+install -m 644 scripts/medgnosis.app-le-ssl.conf /etc/apache2/sites-available/
+a2ensite medgnosis.app-le-ssl.conf
+apache2ctl configtest
 systemctl reload apache2
-echo "    Custom SSL vhost installed."
+echo "    HTTPS vhost enabled."
 echo ""
 
 # ── Done ──
@@ -74,7 +74,7 @@ echo "    medgnosis-worker:      $(systemctl is-active medgnosis-worker 2>/dev/n
 echo "    medgnosis-auto-deploy: $(systemctl is-active medgnosis-auto-deploy 2>/dev/null || true)"
 echo ""
 echo "Health: $(curl -sf http://127.0.0.1:3081/health 2>/dev/null || echo 'unreachable')"
-echo "Site:   https://medgnosis.acumenus.net"
+echo "Site:   https://medgnosis.app"
 echo ""
 echo "Logs:   journalctl -u medgnosis-api -f"
 echo "        journalctl -u medgnosis-auto-deploy -f"

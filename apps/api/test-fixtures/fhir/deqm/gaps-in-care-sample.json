@@ -2,13 +2,13 @@
   "resourceType": "Bundle",
   "type": "document",
   "identifier": {
-    "system": "https://medgnosis.acumenus.net/fhir/gaps-report",
+    "system": "https://medgnosis.app/fhir/gaps-report",
     "value": "example-2026-06-14T00:00:00Z"
   },
   "timestamp": "2026-06-14T00:00:00Z",
   "entry": [
     {
-      "fullUrl": "https://medgnosis.acumenus.net/fhir/Composition/gaps-example",
+      "fullUrl": "https://medgnosis.app/fhir/Composition/gaps-example",
       "resource": {
         "resourceType": "Composition",
         "id": "gaps-example",
@@ -65,14 +65,14 @@
       }
     },
     {
-      "fullUrl": "https://medgnosis.acumenus.net/fhir/Patient/example",
+      "fullUrl": "https://medgnosis.app/fhir/Patient/example",
       "resource": {
         "resourceType": "Patient",
         "id": "example"
       }
     },
     {
-      "fullUrl": "https://medgnosis.acumenus.net/fhir/MeasureReport/mr-CMS122v13-0",
+      "fullUrl": "https://medgnosis.app/fhir/MeasureReport/mr-CMS122v13-0",
       "resource": {
         "resourceType": "MeasureReport",
         "id": "mr-CMS122v13-0",
@@ -97,7 +97,7 @@
       }
     },
     {
-      "fullUrl": "https://medgnosis.acumenus.net/fhir/MeasureReport/mr-CMS165v12-1",
+      "fullUrl": "https://medgnosis.app/fhir/MeasureReport/mr-CMS165v12-1",
       "resource": {
         "resourceType": "MeasureReport",
         "id": "mr-CMS165v12-1",
@@ -122,7 +122,7 @@
       }
     },
     {
-      "fullUrl": "https://medgnosis.acumenus.net/fhir/DetectedIssue/di-CMS122v13-0",
+      "fullUrl": "https://medgnosis.app/fhir/DetectedIssue/di-CMS122v13-0",
       "resource": {
         "resourceType": "DetectedIssue",
         "id": "di-CMS122v13-0",
@@ -165,7 +165,7 @@
       }
     },
     {
-      "fullUrl": "https://medgnosis.acumenus.net/fhir/DetectedIssue/di-CMS165v12-1",
+      "fullUrl": "https://medgnosis.app/fhir/DetectedIssue/di-CMS165v12-1",
       "resource": {
         "resourceType": "DetectedIssue",
         "id": "di-CMS165v12-1",

@@ -8,7 +8,7 @@ UDAP-recognized Certificate Authority. This runbook covers that.
 ## 1. What you're getting
 UDAP authentication is **certificate-based**. You need:
 - An **X.509 client certificate** whose Subject Alternative Name (SAN) is your
-  client's unique URI (`UDAP_ISSUER`, e.g. `https://medgnosis.acumenus.net`).
+  client's unique URI (`UDAP_ISSUER`, e.g. `https://medgnosis.app`).
 - The **full cert chain** (leaf → intermediate → root) in PEM.
 - The matching **private key** (PKCS#8 PEM).
 
@@ -37,7 +37,7 @@ UDAP authentication is **certificate-based**. You need:
 > - The mTLS client cert (UDAP tiered-OAuth) has the same community-trust requirement.
 >
 > **Where Let's Encrypt IS correct:** the **server TLS certificate** for
-> `https://medgnosis.acumenus.net` and the metadata endpoint it serves — that's its
+> `https://medgnosis.app` and the metadata endpoint it serves — that's its
 > job; use it there. Just never reuse it as the UDAP identity cert.
 >
 > **Exception:** a private, bilateral integration where both ends explicitly agree
@@ -48,7 +48,7 @@ UDAP authentication is **certificate-based**. You need:
 Once you hold the cert chain + key:
 ```
 UDAP_ENABLED=true
-UDAP_ISSUER=https://medgnosis.acumenus.net          # must match a cert SAN
+UDAP_ISSUER=https://medgnosis.app          # must match a cert SAN
 UDAP_REGISTRATION_ENDPOINT=https://<server>/udap/register
 UDAP_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\n...    # PKCS#8 PEM (leaf key)
 UDAP_CERT_CHAIN=-----BEGIN CERTIFICATE-----\n...     # PEM chain, leaf first

@@ -29,7 +29,7 @@ access tokens, patient names, or demographic identifiers.
 Run from the repository root:
 
 ```bash
-curl -fsS https://medgnosis.acumenus.net/health
+curl -fsS https://medgnosis.app/health
 systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy || true
 ```
 

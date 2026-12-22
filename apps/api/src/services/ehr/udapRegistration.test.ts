@@ -14,7 +14,7 @@ async function keys() {
 }
 
 const baseInput = {
-  issuer: 'https://medgnosis.acumenus.net',
+  issuer: 'https://medgnosis.app',
   registrationEndpoint: REG_ENDPOINT,
   clientName: 'Medgnosis',
   grantTypes: ['client_credentials'] as string[],
@@ -53,11 +53,11 @@ describe('buildUdapSoftwareStatement', () => {
   it('includes redirect_uris + response_types for an authorization_code client', async () => {
     const { privateKey, publicKey } = await keys();
     const jwt = await buildUdapSoftwareStatement(
-      { ...baseInput, grantTypes: ['authorization_code', 'refresh_token'], redirectUris: ['https://medgnosis.acumenus.net/cb'] },
+      { ...baseInput, grantTypes: ['authorization_code', 'refresh_token'], redirectUris: ['https://medgnosis.app/cb'] },
       privateKey,
     );
     const { payload } = await jwtVerify(jwt, publicKey, { audience: REG_ENDPOINT });
-    expect(payload.redirect_uris).toEqual(['https://medgnosis.acumenus.net/cb']);
+    expect(payload.redirect_uris).toEqual(['https://medgnosis.app/cb']);
     expect(payload.response_types).toEqual(['code']);
   });
 

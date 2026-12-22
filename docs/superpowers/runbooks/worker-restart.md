@@ -22,7 +22,7 @@ or failed background processing.
 systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy
 systemctl is-enabled medgnosis-worker
 journalctl -u medgnosis-worker -n 100 --no-pager
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/health
+curl -fsS --max-time 10 https://medgnosis.app/health
 ```
 
 If `medgnosis-worker` is masked, do not treat restart failure as a code
@@ -56,8 +56,8 @@ local health endpoint.
 
 ```bash
 systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/health
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/api/v1/auth/providers
+curl -fsS --max-time 10 https://medgnosis.app/health
+curl -fsS --max-time 10 https://medgnosis.app/api/v1/auth/providers
 ```
 
 Then use the admin UI:

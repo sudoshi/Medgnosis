@@ -54,7 +54,7 @@ echo "    Health check:     $HEALTH"
 echo ""
 
 if [ "$API_STATUS" = "active" ] && { [ "$WORKER_REQUIRED" != "true" ] || [ "$WORKER_STATUS" = "active" ]; }; then
-    echo "Deploy successful! Site: https://medgnosis.acumenus.net"
+    echo "Deploy successful! Site: https://medgnosis.app"
 else
     echo "WARNING: One or more services are not active. Check: journalctl -u medgnosis-api -n 50"
     exit 1

@@ -2,7 +2,7 @@
 
 > **Initialized:** 2026-12-20  
 > **Repository:** `/home/smudoshi/Github/Medgnosis`  
-> **Production URL:** `https://medgnosis.acumenus.net` (local nginx proxy `:3081`, API `:3002`, Vite dev `:5175`)  
+> **Production URL:** `https://medgnosis.app` (local nginx proxy `:3081`, API `:3002`, Vite dev `:5175`)  
 > **Host Environment:** `kylo-ren` (Ubuntu Linux, 20 CPU threads, 121 GiB RAM, NVIDIA RTX 3080 10 GB VRAM, Node v22.22.1, Python 3.14.4, `uv`, `ollama`, `psql`)
 
 ---
@@ -31,7 +31,7 @@ The **new face and next-generation clinical intelligence architecture** lives in
 ### 2.1 CRITICAL: `medgnosis-auto-deploy` Watches the Working Tree
 Verified in `scripts/auto-deploy.sh`: the active systemd daemon (`medgnosis-auto-deploy`) polls `/home/smudoshi/Github/Medgnosis` every 60 seconds and checks `find apps/api/src apps/web/src packages/shared/src packages/db/src -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.css' -o -name '*.html' \) -newer /tmp/.medgnosis-last-deploy-hash`. It does **NOT** check the current git branch.
 
-- **Switching branches in `/home/smudoshi/Github/Medgnosis` is NOT safe!** Any source file modification in this working tree will trigger a live production rebuild and service restart (`https://medgnosis.acumenus.net`).
+- **Switching branches in `/home/smudoshi/Github/Medgnosis` is NOT safe!** Any source file modification in this working tree will trigger a live production rebuild and service restart (`https://medgnosis.app`).
 - **Mandatory Isolation Protocol:** Always do overhaul/feature development in a separate worktree:
   ```bash
   git worktree add ../Medgnosis-aetheris -b feat/aetheris-overhaul

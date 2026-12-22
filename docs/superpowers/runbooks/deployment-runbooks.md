@@ -30,7 +30,7 @@ For the deploy/rollback gate sequence and the release evidence matrix, use
 - `medgnosis-cdc.service` runs the Solr CDC listener from
   `packages/solr/dist/sync/cdc-listener.js` with the same env file.
 - Apache vhost: `DocumentRoot apps/web/dist`, `ProxyPass /api/ -> 127.0.0.1:3081`,
-  public hostname `https://medgnosis.acumenus.net`.
+  public hostname `https://medgnosis.app`.
 
 Deploy trigger model: deployment is driven by changed source files in the local
 working tree, not by a `git pull`. No deploy script fetches or pulls from
@@ -79,8 +79,8 @@ deploy hash unadvanced and will retry next interval once a fix lands.
 ```bash
 systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy medgnosis-cdc
 curl -fsS --max-time 10 http://127.0.0.1:3081/health
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/health
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/api/v1/auth/providers
+curl -fsS --max-time 10 https://medgnosis.app/health
+curl -fsS --max-time 10 https://medgnosis.app/api/v1/auth/providers
 ```
 
 Expected: services active (or worker `inactive`/`masked` by design), both health
@@ -286,7 +286,7 @@ overdue Bulk polling, and Bulk import file errors.
 First triage:
 
 ```bash
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/health
+curl -fsS --max-time 10 https://medgnosis.app/health
 systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy
 ```
 
@@ -314,7 +314,7 @@ Minimum first checks before any replay:
 
 ```bash
 cd /home/smudoshi/Github/Medgnosis
-curl -fsS https://medgnosis.acumenus.net/health
+curl -fsS https://medgnosis.app/health
 systemctl is-active medgnosis-api medgnosis-worker medgnosis-auto-deploy || true
 npm run release:migrations -- --env-file .env.production
 ```

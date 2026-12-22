@@ -21,7 +21,7 @@ Related: [release-checklist.md](release-checklist.md),
 | Local | Local demo Postgres via `npm run demo:infra` | Local JWT auth, demo quick-fill allowed | Seeded demo users expected | Developer machine only. |
 | Demo | Disposable demo/sandbox DB | Local auth, demo quick-fill allowed | Demo/sandbox data only | Shareable showcase; never real PHI. |
 | Staging | Staging DB (separate from prod) | Production-like posture | None | Mirror production policy; use sandbox EHR tenants. |
-| Production | `phm_edw` / `phm_star` production warehouse | Local + OIDC, public registration and demo quick-fill disabled | Forbidden | `medgnosis.acumenus.net`. |
+| Production | `phm_edw` / `phm_star` production warehouse | Local + OIDC, public registration and demo quick-fill disabled | Forbidden | `medgnosis.app`. |
 
 ## Env Files And Where They Are Safe
 
@@ -156,7 +156,7 @@ Rules:
 git check-ignore .env.production
 
 # Confirm production policy is live (run against the public hostname).
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/api/v1/auth/providers
+curl -fsS --max-time 10 https://medgnosis.app/api/v1/auth/providers
 ```
 
 `/auth/providers` must report `registration_enabled:false` and

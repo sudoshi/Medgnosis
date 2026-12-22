@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCapabilityStatement } from './capabilityStatement.js';
 import { US_CORE } from './profiles.js';
 
-const BASE = 'https://medgnosis.acumenus.net/api/fhir';
+const BASE = 'https://medgnosis.app/api/fhir';
 
 interface CapResource {
   type: string;

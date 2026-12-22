@@ -140,20 +140,20 @@ Follow [deployment-runbooks.md](deployment-runbooks.md) section 1. Preferred:
 
 ```bash
 curl -fsS --max-time 10 http://127.0.0.1:3081/health
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/health
+curl -fsS --max-time 10 https://medgnosis.app/health
 ```
 
 Both must return `status: healthy`.
 
 - [ ] Local `http://127.0.0.1:3081/health` healthy.
-- [ ] Public `https://medgnosis.acumenus.net/health` healthy.
+- [ ] Public `https://medgnosis.app/health` healthy.
 
 ## 7. Public-Hostname Smoke (auth/docs exposure policy)
 
 ```bash
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/api/v1/auth/providers
+curl -fsS --max-time 10 https://medgnosis.app/api/v1/auth/providers
 curl -sS -o /tmp/medgnosis-register-check -w '%{http_code}\n' \
-  -X POST https://medgnosis.acumenus.net/api/v1/auth/register \
+  -X POST https://medgnosis.app/api/v1/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"email":"validation@example.invalid","firstName":"Validation","lastName":"Check"}'
 curl -sS -o /tmp/medgnosis-swagger-check -w '%{http_code}\n' \

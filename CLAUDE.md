@@ -6,7 +6,7 @@ Read **[docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)** first for the complete
 
 1. **CRITICAL — Live Production Auto-Deploy (`scripts/auto-deploy.sh`):**
    - `medgnosis-auto-deploy` is active on this host and polls `/home/smudoshi/Github/Medgnosis` every 60 seconds for `.ts/.tsx/.css/.html` changes in `apps/api/src`, `apps/web/src`, `packages/shared/src`, and `packages/db/src` — **regardless of git branch**.
-   - **NEVER edit or checkout overhaul source files directly in `/home/smudoshi/Github/Medgnosis`.** Always develop in an isolated `git worktree` (e.g. `git worktree add ../Medgnosis-aetheris -b feat/aetheris-overhaul`) and merge to `main` only when intentionally deploying to production (`https://medgnosis.acumenus.net`).
+   - **NEVER edit or checkout overhaul source files directly in `/home/smudoshi/Github/Medgnosis`.** Always develop in an isolated `git worktree` (e.g. `git worktree add ../Medgnosis-aetheris -b feat/aetheris-overhaul`) and merge to `main` only when intentionally deploying to production (`https://medgnosis.app`).
 2. **Protected Authentication System (`.claude/rules/auth-system.md`):**
    - Do not modify, weaken, or remove auth endpoints, `must_change_password` JWT/modal enforcement, OIDC/MFA flows, or Resend sender (`noreply@acumenus.net`) without explicit user authorization.
 3. **Current-State Source of Truth:**

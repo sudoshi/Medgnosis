@@ -147,7 +147,7 @@ curl -fsS --max-time 10 http://127.0.0.1:3081/health
 Public hostname:
 
 ```bash
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/health
+curl -fsS --max-time 10 https://medgnosis.app/health
 ```
 
 Both should return `status: healthy` before declaring a runtime release healthy.
@@ -155,9 +155,9 @@ Both should return `status: healthy` before declaring a runtime release healthy.
 Public auth and docs exposure checks:
 
 ```bash
-curl -fsS --max-time 10 https://medgnosis.acumenus.net/api/v1/auth/providers
+curl -fsS --max-time 10 https://medgnosis.app/api/v1/auth/providers
 curl -sS -o /tmp/medgnosis-register-check -w '%{http_code}\n' \
-  -X POST https://medgnosis.acumenus.net/api/v1/auth/register \
+  -X POST https://medgnosis.app/api/v1/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"email":"validation@example.invalid","firstName":"Validation","lastName":"Check"}'
 curl -sS -o /tmp/medgnosis-swagger-check -w '%{http_code}\n' \

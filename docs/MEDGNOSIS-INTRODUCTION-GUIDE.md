@@ -2,7 +2,7 @@
 
 > **Platform:** **Medgnosis** (*Clinical Decision Support Platform*) powered by **Aetheris** (*Multi-Technology Evidence-Based Medicine Engine*) and orchestrated through **Abby 2.0** (*Strictly Clinician-Only Multimodal Agentic Harness*)  
 > **Edition:** December 2026 Unified Architecture Baseline  
-> **Codebase Ground Truth:** `main` (`f1bf10e`, Deployed Production at `https://medgnosis.acumenus.net`) reconciled with `feat/ai-augmented-supernote` (`fc5f5ae`, Verified Feature Branch, Pending Merge)  
+> **Codebase Ground Truth:** `main` (`f1bf10e`, Deployed Production at `https://medgnosis.app`) reconciled with `feat/ai-augmented-supernote` (`fc5f5ae`, Verified Feature Branch, Pending Merge)  
 > **Companion Research & Reference:** [CDSS-RESEARCH-COMPENDIUM-2026.md](./CDSS-RESEARCH-COMPENDIUM-2026.md) · [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) · [current-state.md](./superpowers/current-state.md) · [2026-12-20 Functional Completion Plan](./superpowers/plans/2026-12-20-medgnosis-functional-completion-plan.md)
 
 ---
@@ -617,7 +617,7 @@ flowchart LR
     end
 
     subgraph Edge["Reverse Proxy & TLS"]
-        NGX["Nginx Reverse Proxy (:3081)<br/>https://medgnosis.acumenus.net"]
+        NGX["Nginx Reverse Proxy (:3081)<br/>https://medgnosis.app"]
     end
 
     subgraph App["Application & Orchestration Tier"]
@@ -768,7 +768,7 @@ Loaded via an import-safe lazy `WORKER_REGISTRY` with graceful shutdown and Redi
 
 > [!CAUTION]
 > **NEVER edit application source files (`.ts/.tsx/.css/.html` under `apps/*/src` or `packages/*/src`) or switch git branches directly inside `/home/smudoshi/Github/Medgnosis`!**
-> The live systemd daemon `medgnosis-auto-deploy` (`scripts/auto-deploy.sh`) polls `/home/smudoshi/Github/Medgnosis` every **60 seconds** for source-file changes **regardless of git branch** and automatically rebuilds and restarts production (`https://medgnosis.acumenus.net`). Documentation-only edits under `docs/` do not trigger auto-deploy, but **all code development must happen in an isolated git worktree**:
+> The live systemd daemon `medgnosis-auto-deploy` (`scripts/auto-deploy.sh`) polls `/home/smudoshi/Github/Medgnosis` every **60 seconds** for source-file changes **regardless of git branch** and automatically rebuilds and restarts production (`https://medgnosis.app`). Documentation-only edits under `docs/` do not trigger auto-deploy, but **all code development must happen in an isolated git worktree**:
 > ```bash
 > git worktree add ../Medgnosis-<feature> -b feat/<feature>
 > ```

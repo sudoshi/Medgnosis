@@ -7,7 +7,7 @@
 // =============================================================================
 
 const POPULATION_CS = 'http://terminology.hl7.org/CodeSystem/measure-population';
-const EVALUATOR_EXT = 'https://medgnosis.acumenus.net/fhir/StructureDefinition/measure-evaluator';
+const EVALUATOR_EXT = 'https://medgnosis.app/fhir/StructureDefinition/measure-evaluator';
 
 export interface SummaryPopulations {
   initialPopulation: number;

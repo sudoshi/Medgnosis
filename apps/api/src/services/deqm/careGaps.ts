@@ -17,7 +17,7 @@ const GAP_STATUS_CS = `${DEQM}/CodeSystem/gaps-status`;
 const GAP_STATUS_EXT = `${DEQM}/StructureDefinition/extension-gapStatus`;
 const V3_ACTCODE = 'http://terminology.hl7.org/CodeSystem/v3-ActCode';
 const IMPROVEMENT_NOTATION_CS = 'http://terminology.hl7.org/CodeSystem/measure-improvement-notation';
-const DEFAULT_BASE = 'https://medgnosis.acumenus.net/fhir';
+const DEFAULT_BASE = 'https://medgnosis.app/fhir';
 
 export type GapStatus = 'open' | 'closed' | 'prospective';
 

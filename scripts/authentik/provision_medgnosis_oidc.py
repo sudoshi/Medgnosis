@@ -31,8 +31,8 @@ import urllib.request
 
 APP_SLUG = "medgnosis-oidc"
 APP_NAME = "Medgnosis OIDC"
-REDIRECT_URI = "https://medgnosis.acumenus.net/api/v1/auth/oidc/callback"
-LAUNCH_URL = "https://medgnosis.acumenus.net/"
+REDIRECT_URI = "https://medgnosis.app/api/v1/auth/oidc/callback"
+LAUNCH_URL = "https://medgnosis.app/"
 ACCESS_GROUP = "Medgnosis Users"
 DEFAULT_AUTH_URL = "https://auth.acumenus.net"
 

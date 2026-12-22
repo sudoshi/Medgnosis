@@ -33,7 +33,7 @@ describe('registerWithUdap', () => {
   async function creds(): Promise<UdapCredentials> {
     const { privateKey } = await generateKeyPair('ES384', { extractable: true });
     return {
-      issuer: 'https://medgnosis.acumenus.net',
+      issuer: 'https://medgnosis.app',
       registrationEndpoint: 'https://fhir.example.org/udap/register',
       privateKeyPkcs8: await exportPKCS8(privateKey),
       x5c: ['MIIBleaf0000'],
