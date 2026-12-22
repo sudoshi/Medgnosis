@@ -486,7 +486,7 @@ export function PreventGaugeSVG({
   projected,
   hasSim = false,
 }: {
-  base: Pick<CockpitCkmRisk, 'total10' | 'total30' | 'inputStatus' | 'missingInputs' | 'assumedInputs'>;
+  base: Pick<CockpitCkmRisk, 'total10' | 'total30' | 'inputStatus' | 'missingInputs' | 'assumedInputs' | 'model'>;
   projected?: Pick<CockpitCkmRisk, 'total10' | 'total30'>;
   hasSim?: boolean;
 }) {
@@ -548,7 +548,7 @@ export function PreventGaugeSVG({
           ? `No ${base.missingInputs.join(', ')}`
           : hasSim
             ? `Baseline ${base.total10}% → Sim ${effProj.total10}%`
-            : 'CKM risk estimate (not AHA PREVENT)'}
+            : `AHA PREVENT 2024 (${base.model ?? 'base'})`}
       </text>
     </svg>
   );

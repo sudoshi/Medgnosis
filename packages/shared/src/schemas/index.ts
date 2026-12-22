@@ -111,34 +111,6 @@ export const measureFilterSchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
-// Clinical note schemas
-// ---------------------------------------------------------------------------
-
-export const clinicalNoteCreateSchema = z.object({
-  patient_id: z.coerce.number().int().positive(),
-  visit_type: z.enum(['initial', 'followup', 'procedure', 'telehealth']).default('followup'),
-  encounter_id: z.coerce.number().int().positive().optional(),
-  chief_complaint: z.string().optional(),
-});
-
-export const clinicalNoteUpdateSchema = z.object({
-  chief_complaint: z.string().optional(),
-  subjective: z.string().optional(),
-  objective: z.string().optional(),
-  assessment: z.string().optional(),
-  plan_text: z.string().optional(),
-  visit_type: z.enum(['initial', 'followup', 'procedure', 'telehealth']).optional(),
-});
-
-export const scribeRequestSchema = z.object({
-  patient_id: z.coerce.number().int().positive(),
-  visit_type: z.enum(['initial', 'followup', 'procedure', 'telehealth']).default('followup'),
-  sections: z.array(z.enum(['subjective', 'objective', 'assessment', 'plan_text'])).min(1),
-  chief_complaint: z.string().optional(),
-  existing_content: z.record(z.string()).optional(),
-});
-
-// ---------------------------------------------------------------------------
 // Order placement schemas
 // ---------------------------------------------------------------------------
 
@@ -341,9 +313,6 @@ export type PatientCreateRequest = z.infer<typeof patientCreateSchema>;
 export type CareGapUpdateRequest = z.infer<typeof careGapUpdateSchema>;
 export type AlertAcknowledgeRequest = z.infer<typeof alertAcknowledgeSchema>;
 export type MeasureFilterParams = z.infer<typeof measureFilterSchema>;
-export type ClinicalNoteCreateRequest = z.infer<typeof clinicalNoteCreateSchema>;
-export type ClinicalNoteUpdateRequest = z.infer<typeof clinicalNoteUpdateSchema>;
-export type ScribeRequest = z.infer<typeof scribeRequestSchema>;
 export type PlaceOrderRequest = z.infer<typeof placeOrderSchema>;
 export type PlaceOrderBatchRequest = z.infer<typeof placeOrderBatchSchema>;
 export type BulkProblemActionRequest = z.infer<typeof bulkProblemActionSchema>;

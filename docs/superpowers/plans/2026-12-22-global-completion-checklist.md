@@ -78,27 +78,21 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
   - *Resolution:* Mocked `conditionDetector.js` and `tierCBatchVerifier.js` in `apps/api/src/routes/population-finder/index.test.ts` so `env -u DATABASE_URL npm run verify:release` passes 100% cleanly without exported DB environment variables.
 - [x] **`GC-03` Bring Aetheris Python sidecar (`:8010`) under systemd management.** *(Verified 2026-12-22, Wave 1)*
   - *Evidence:* Confirmed `~/.config/systemd/user/aetheris-engine.service` is `enabled` and `active` with `Linger=yes` (`loginctl show-user smudoshi -p Linger`), and `http://127.0.0.1:8010/healthz` returns `200 {"status":"ok","engine":"AETHERIS 4-Layer Neuro-Symbolic Engine"}`.
-- [ ] **`GC-04` Implement published AHA PREVENT equations (`A10`).**
-  - *Gap:* `apps/api/src/services/clinicalCore/calculators.ts` (`calcPreventCvd`) uses a hand-tuned heuristic transparently labeled "PREVENT-inspired heuristic".
-  - *Done when:* Base and full 10- and 30-year total CVD, ASCVD, and HF coefficients are ported from a vetted reference implementation (e.g., `preventr` / AHA supplement — never from memory), golden-vector unit tests pass, and the "AHA PREVENT" label + HTI-1 registry validation metadata are restored.
-- [ ] **`GC-05` Resolve eGFR source discordance rule (`A11`).**
-  - *Gap:* Patient Cockpit displays recomputed CKD-EPI 2021 eGFR from serum creatinine while KDIGO staging, CKD ghost detection, and SGLT2i triggers use lab-reported eGFR (diverging dramatically on inconsistent records such as patient `5001`).
-  - *Done when:* Clinical owner approves authoritative eGFR rule (`EB-04`), one authoritative eGFR feeds both display and staging, and a >30% discordance badge surfaces whenever reported and computed values disagree.
+- [x] **`GC-04` Implement published AHA PREVENT equations (`A10`).** *(Completed 2026-12-22, Wave 2)*
+  - *Resolution:* Extracted exact published Khan et al. (*Circulation* 2024 + 2026-10-14 Erratum) base, uACR, HbA1c, SDI, and full 10- and 30-year coefficients mechanically from `martingmayer/preventr` `R/sysdata.rda` into `apps/api/src/services/clinicalCore/preventCoefficients.ts`, implemented published `calcPreventCvd` in `calculators.ts`, wired diabetes/smoking/BP-med/statin inputs in `patientCockpit.ts`, verified 0.0% exact parity against 8 independently computed R golden vectors (`preventAndEgfr.test.ts`), and restored AHA PREVENT 2024 labels across UI and HTI-1 DSI Registry.
+- [x] **`GC-05` Resolve eGFR source discordance rule (`A11`).** *(Completed 2026-12-22, Wave 2)*
+  - *Resolution:* Implemented owner-approved clinical rule (`resolveAuthoritativeEgfr` in `patientCockpit.ts`): prefer lab-reported eGFR when dated <=365 days, otherwise compute CKD-EPI 2021 from latest SCr; unified display, KDIGO staging, CKD de-obfuscation, and renal safety on that single authoritative value; surface >30% discordance flag on patient subflags and renal organ panel badges with unit coverage (`preventAndEgfr.test.ts`).
 
 ### Track 1 — Admin Parity, Contract Tests & Dead-Code Removal (P1 — Finish Phase B)
 
-- [ ] **`GC-06` Complete remaining Admin E2E body-validating contract tests (`B8`).**
-  - *Touchpoints:* `apps/web/e2e/admin-release-smoke.spec.ts` (or dedicated `admin-contracts.spec.ts`).
-  - *Done when:* Contract assertions cover Warehouse pipeline runner, Access (invite/role/deactivate), Identity merge/unmerge, Alerting dispatch payload, Clinical Knowledge mutations, and AI-CDS governance mutations.
-- [ ] **`GC-07` Complete remaining Admin API mutation contract tests (`E8`).**
-  - *Touchpoints:* `apps/api/src/routes/admin/index.test.ts` (and related route tests).
-  - *Done when:* Contract + PHI-safe audit tests cover `revoke-sessions`, `etl/run`, queue retry/resume, and knowledge rule status mutations.
-- [ ] **`GC-08` Classic patient chart parity audit & deletion (`B10`).**
-  - *Touchpoints:* `apps/web/src/pages/PatientDetailPage.tsx` (`/patients/:patientId/classic`), `apps/web/src/components/patient/*`, `apps/web/src/pages/cockpit/PatientCockpitPage.tsx`.
-  - *Done when:* Every API call and clinical control across the 9 classic tabs is audited against the cockpit chart, missing capabilities are ported (see `GC-11`, `GC-13`) or deliberately retired, and `/patients/:patientId/classic` + dead classic-only components are deleted per `CLAUDE.md` rule 5.
-- [ ] **`GC-09` Reconcile or retire legacy `/api/v1/clinical-notes` SOAP routes.**
-  - *Gap:* `apps/api/src/routes/clinical-notes/index.ts` (including legacy SOAP `/scribe`) has zero callers in `apps/web/src` after `EncounterNotePage.tsx` was replaced by `SuperNotePage.tsx`.
-  - *Done when:* Any required note-amendment capability is wired into SuperNote (`GC-16`) and unreferenced legacy SOAP endpoints/schemas/tests are removed per `CLAUDE.md` rule 5 (retaining `phm_edw.clinical_note` data intact).
+- [x] **`GC-06` Complete remaining Admin E2E body-validating contract tests (`B8`).** *(Completed 2026-12-22, Wave 2)*
+  - *Resolution:* Added `apps/web/e2e/admin-contracts.spec.ts` (6 tests) validating exact HTTP methods, paths, Tier-1/2 guards, and JSON payloads for Warehouse ETL dry-run/async run, Access invite/edit/deactivate, EMPI Identity merge/unmerge, Alerting system+EHR dispatch, Clinical Knowledge rule+bundle status PATCH, and AI-CDS provider policy PATCH.
+- [x] **`GC-07` Complete remaining Admin API mutation contract tests (`E8`).** *(Completed 2026-12-22, Wave 2)*
+  - *Resolution:* Added contract + PHI-safe audit tests in `apps/api/src/routes/admin/governance.test.ts` for `POST /admin/users/:id/revoke-sessions` (org-scope 404, super-admin 403, 200), `POST /admin/etl/run` (400/202/200), `POST /admin/queues/:name/jobs/:jobId/retry`, `POST /admin/queues/:name/resume`, and `PATCH /admin/knowledge/rules/:ruleId/status`.
+- [x] **`GC-08` Classic patient chart parity audit & deletion (`B10`).** *(Completed 2026-12-22, Wave 2)*
+  - *Resolution:* Audited all 9 classic tabs against `PatientCockpitPage`; ported `ConditionsTab` ("Full Problem History") and `MedicationsTab` ("Full Rx History") into `PatientContextSection` alongside existing `LabsVitalsTab`, `CareGapsTab`, `AllergiesTab`, `DocumentsReportsTab`, and `EncountersTab`; redirected `/patients/:patientId/classic` to `/patients/:patientId`; deleted `PatientDetailPage.tsx`, `OverviewTab.tsx`, `PatientBanner.tsx`, `TabBar.tsx`, and `AbbyTab.tsx`.
+- [x] **`GC-09` Reconcile or retire legacy `/api/v1/clinical-notes` SOAP routes.** *(Completed 2026-12-22, Wave 2)*
+  - *Resolution:* Removed unreferenced legacy SOAP routes/tests (`apps/api/src/routes/clinical-notes/`), route registration, `clinicalWriteGuard` entry, E2E mock, and unused SOAP Zod schemas (`clinicalNoteCreateSchema`, `clinicalNoteUpdateSchema`, `scribeRequestSchema`) while preserving `phm_edw.clinical_note` rows intact (SuperNote amendment workflow tracked in `GC-16`).
 
 ### Track 2 — Clinical Workflow Persistence & Truthfulness (P1 — Phase D)
 
@@ -213,7 +207,7 @@ Track these separately so code completion is never confused with organizational,
 - [ ] **`EB-01` Provider identity binding policy & migration:** Decide analyst/admin panel semantics and add `app_users.provider_id` inside the protected auth system (replaces `resolveProviderId` `LIMIT 1` org lookup so multiple clinicians in one org have distinct panels).
 - [ ] **`EB-02` Production clinical demo cutover:** Set `AETHERIS_DEMO_ARCHETYPES=false` in `.env.production` and disable/rebind the 2 seeded demo provider accounts and `SYN-AETH-*` rows before clinical go-live.
 - [ ] **`EB-03` Maintenance-window warehouse indexes:** Create concurrent patient-leading indexes on `phm_edw.procedure_performed` (195M rows) and `phm_edw.immunization` (14.7M rows) to unlock screening/immunization history (`A6` / `GC-13`) and replace `needs_history`.
-- [ ] **`EB-04` Clinical sign-off on math & staging rules:** Clinical reviewer sign-off on authoritative eGFR discordance rule (`GC-05` / `A11`) and AHA PREVENT golden-vector validation (`GC-04` / `A10`).
+- [x] **`EB-04` Clinical sign-off on math & staging rules:** *(Approved 2026-12-22)* Clinical owner ratified authoritative eGFR rule (prefer lab-reported <=365d, else CKD-EPI 2021, unify display + staging, flag >30% discordance) and AHA PREVENT 2024 `preventr` coefficient source + golden-vector validation (`GC-04`, `GC-05`).
 - [ ] **`EB-05` Live EHR vendor sandbox & production credentials:** Register Medgnosis in Epic Showroom / Oracle Health developer portals, onboard tenants with env-referenced secrets, and capture interactive SMART launch + FHIR read + SuperNote `DocumentReference` write-back evidence.
 - [ ] **`EB-06` External regulatory reporting validators:** Run official Cypress CVU+ (`QRDA_CVU_CAT1_CMD` / `QRDA_CVU_CAT3_CMD`) and CMS QPP submission sandbox (`QPP_VALIDATE_CMD`) for the target reporting year and archive passing outputs before removing "not submission-ready" notices.
 - [ ] **`EB-07` Production alert destination & incident rehearsal:** Configure `EHR_SYNC_ALERTING_ENABLED=true`, `EHR_SYNC_ALERT_WEBHOOK_URL`, and `EHR_SYNC_ALERT_WEBHOOK_SECRET`, then execute and archive a stale-data / Bulk dead-letter rehearsal per runbooks.

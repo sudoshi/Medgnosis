@@ -16,7 +16,6 @@ import searchRoutes from './search/index.js';
 import fhirRoutes from './fhir/index.js';
 import adminRoutes from './admin/index.js';
 import bundleRoutes from './bundles/index.js';
-import clinicalNoteRoutes from './clinical-notes/index.js';
 import orderRoutes from './orders/index.js';
 import cdsHooksRoutes from './cds-hooks/index.js';
 import cdsFeedbackRoutes from './cds-hooks/feedback.js';
@@ -67,7 +66,6 @@ export async function registerRoutes(fastify: FastifyInstance): Promise<void> {
       await api.register(fhirRoutes, { prefix: '/fhir' });
       await api.register(adminRoutes, { prefix: '/admin' });
       await api.register(bundleRoutes, { prefix: '/bundles' });
-      await api.register(clinicalNoteRoutes, { prefix: '/clinical-notes' });
       await api.register(orderRoutes, { prefix: '/orders' });
       await api.register(rulesRoutes, { prefix: '/rules' });
       await api.register(valueSetRoutes, { prefix: '/value-sets' });

@@ -27,10 +27,6 @@ const GUARDED: Array<{ module: string; routes: string[] }> = [
     routes: ['POST /enrollments', 'POST /enrollments/:id/cosign', 'POST /enrollments/:id/disenroll'],
   },
   { module: '../care-gaps/index.js', routes: ['PATCH /:id'] },
-  {
-    module: '../clinical-notes/index.js',
-    routes: ['POST /', 'PATCH /:noteId', 'POST /:noteId/finalize', 'POST /:noteId/amend', 'DELETE /:noteId'],
-  },
   { module: '../close-the-loop/index.js', routes: ['POST /:id/resolve'] },
   { module: '../cockpit/index.js', routes: ['POST /panel/delegate', 'POST /patients/:id/commit-todo'] },
   { module: '../cohorts/index.js', routes: ['POST /message', 'POST /message/:id/resolve'] },
@@ -42,7 +38,10 @@ const GUARDED: Array<{ module: string; routes: string[] }> = [
     routes: ['POST /:id/accept', 'POST /:id/reject', 'POST /:id/dismiss'],
   },
   { module: '../problem-list/index.js', routes: ['POST /bulk'] },
-  { module: '../supernote/index.js', routes: ['POST /:patientId/finalize'] },
+  {
+    module: '../supernote/index.js',
+    routes: ['POST /:patientId/augment', 'POST /:patientId/submit-fhir', 'POST /:patientId/finalize'],
+  },
 ];
 
 function hasGuard(route: RouteOptions): boolean {

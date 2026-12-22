@@ -5,12 +5,30 @@
 // =============================================================================
 
 import type { CockpitSilentDrift, CockpitTone } from '@medgnosis/shared';
+import {
+  PREVENT_COEFFICIENTS,
+  type PreventModelVariant,
+  type PreventOutcome,
+} from './preventCoefficients.js';
 
 const DEFAULT_TIMEPOINT_YEARS = [-2.5, -2.0, -1.5, -1.0, -0.5, 0.0];
+const MG_DL_TO_MMOL_L_CHOL = 0.02586;
 
 function roundTo(val: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(val * factor) / factor;
+}
+
+/** Half-up rounding matching preventr::round_half_up(). */
+function roundHalfUp(val: number, digits: number): number {
+  const sign = val < 0 ? -1 : 1;
+  const factor = 10 ** digits;
+  const scaled = Math.abs(val) * factor + 0.5 + Math.sqrt(Number.EPSILON);
+  return (Math.trunc(scaled) / factor) * sign;
+}
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
 }
 
 /** 2021 CKD-EPI Creatinine race-free eGFR equation (NEJM 2021; 385:1737-1749). */
@@ -100,74 +118,193 @@ export interface PreventInput {
   age: number;
   sex: 'M' | 'F';
   sbp: number;
+  /** Total cholesterol in mg/dL (optional if `nonhdl` is supplied directly). */
+  totalCholesterol?: number;
+  /** Non-HDL cholesterol in mg/dL (`totalCholesterol - hdl`). */
   nonhdl?: number;
+  /** HDL cholesterol in mg/dL. */
   hdl?: number;
+  /** eGFR in mL/min/1.73m² (CKD-EPI 2021). */
   egfr?: number;
-  uacr?: number;
-  hba1c?: number;
-  hscrp?: number;
+  /** BMI in kg/m². */
   bmi?: number;
+  /** Diabetes mellitus indicator. */
+  diabetes?: boolean;
+  /** Current cigarette smoking indicator. */
+  currentSmoker?: boolean;
+  /** Antihypertensive medication use. */
+  onBpMeds?: boolean;
+  /** Statin use. */
+  onStatin?: boolean;
+  /** Urine albumin-to-creatinine ratio (mg/g). Optional enhanced PREVENT predictor. */
+  uacr?: number | null;
+  /** Hemoglobin A1c (%). Optional enhanced PREVENT predictor. */
+  hba1c?: number | null;
+  /** Social Deprivation Index decile (1–10). Optional enhanced PREVENT predictor. */
+  sdiDecile?: number | null;
+  /** Explicit PREVENT model variant; auto-selected per Khan et al. / preventr when omitted. */
+  model?: PreventModelVariant;
+  /** Legacy unused optional fields kept for caller compatibility. */
+  hscrp?: number;
   bnp?: number | null;
   hfMult?: number;
 }
 
-/**
- * CKM 10-/30-yr CVD, ASCVD and HF risk APPROXIMATION. This is not the published AHA
- * PREVENT equations (Khan et al., Circulation 2024): the coefficients are heuristic and
- * ASCVD/HF/30-yr are fixed multiples of the total. Replace before any clinical claim (plan A10).
- */
-export function calcPreventCvd(input: PreventInput): {
+export interface PreventResult {
   total10: number;
   ascvd10: number;
   hf10: number;
   total30: number;
-} {
-  const {
-    age,
-    sex,
-    sbp,
-    nonhdl = 130,
-    hdl = 45,
-    egfr = 75,
-    uacr = 12,
-    hba1c = 5.5,
-    hscrp = 1.5,
-    bmi = 25,
-    bnp = null,
-    hfMult = 1.0,
-  } = input;
+  ascvd30: number;
+  hf30: number;
+  model: PreventModelVariant;
+  thirtyYearValid: boolean;
+}
 
-  const ageOffset = (age - 62) * 0.055;
-  const sexOffset = sex === 'F' ? -0.28 : 0.0;
-  const sbpTerm = (sbp - 120.0) * 0.0145;
-  const nonhdlTerm = (nonhdl - 100.0) * 0.0044;
-  const hdlTerm = (45.0 - hdl) * 0.01;
-  const egfrTerm = Math.max(0.0, 75.0 - egfr) * 0.0105;
-  const uacrTerm = Math.log10(Math.max(10.0, uacr) / 10.0) * 0.19;
-  const a1cTerm = Math.max(0.0, hba1c - 5.7) * 0.16;
-  const crpTerm = Math.max(0.0, hscrp - 1.5) * 0.045;
-  const bmiTerm = Math.max(0.0, bmi - 25.0) * 0.014;
-  const bnpTerm = bnp != null && bnp > 250.0 ? 0.36 : 0.0;
+function selectPreventModel(
+  explicit: PreventModelVariant | undefined,
+  hasUacr: boolean,
+  hasHba1c: boolean,
+  hasSdi: boolean,
+): PreventModelVariant {
+  if (explicit) return explicit;
+  const count = (hasUacr ? 1 : 0) + (hasHba1c ? 1 : 0) + (hasSdi ? 1 : 0);
+  if (count === 0) return 'base';
+  if (count > 1) return 'full';
+  if (hasUacr) return 'uacr';
+  if (hasHba1c) return 'hba1c';
+  return 'sdi';
+}
 
-  const linear =
-    -2.92 +
-    ageOffset +
-    sexOffset +
-    sbpTerm +
-    nonhdlTerm +
-    hdlTerm +
-    egfrTerm +
-    uacrTerm +
-    a1cTerm +
-    crpTerm +
-    bmiTerm +
-    bnpTerm;
+function dot(a: readonly number[], b: readonly number[]): number {
+  let acc = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    acc += a[i] * b[i];
+  }
+  return acc;
+}
 
-  const total10 = roundTo(100.0 / (1.0 + Math.exp(-linear)), 1);
-  const ascvd10 = roundTo(total10 * 0.68, 1);
-  const hf10 = roundTo(total10 * 0.43 * hfMult, 1);
-  const total30 = roundTo(Math.min(68.0, total10 * 2.48), 1);
-  return { total10, ascvd10, hf10, total30 };
+/**
+ * Published AHA PREVENT 2024 10-year and 30-year cardiovascular risk equations.
+ * Reference: Khan SS, Matsushita K, Sang Y, et al. Circulation. 2024;149:430-449,
+ * incorporating the 2026-10-14 Circulation erratum (doi:10.1161/CIRCULATIONAHA.123.067626).
+ * Coefficients extracted mechanically from martingmayer/preventr R/sysdata.rda.
+ */
+export function calcPreventCvd(input: PreventInput): PreventResult {
+  const ageRaw = clamp(input.age, 30, 79);
+  const sbp = clamp(input.sbp, 90, 200);
+  const hdlMgDl = clamp(input.hdl ?? 45, 20, 100);
+  const nonhdlMgDl =
+    input.nonhdl != null
+      ? Math.max(30, input.nonhdl)
+      : input.totalCholesterol != null
+        ? Math.max(30, input.totalCholesterol - hdlMgDl)
+        : 130;
+  const egfr = clamp(input.egfr ?? 90, 15, 140);
+  const bmi = clamp(input.bmi ?? 25, 18.5, 39.9);
+  const dm = input.diabetes ? 1 : 0;
+  const smoking = input.currentSmoker ? 1 : 0;
+  const bpTx = input.onBpMeds ? 1 : 0;
+  const statin = input.onStatin ? 1 : 0;
+
+  const hasUacr = input.uacr != null && Number.isFinite(input.uacr) && input.uacr > 0;
+  const hasHba1c = input.hba1c != null && Number.isFinite(input.hba1c) && input.hba1c > 0;
+  const hasSdi =
+    input.sdiDecile != null &&
+    Number.isFinite(input.sdiDecile) &&
+    input.sdiDecile >= 1 &&
+    input.sdiDecile <= 10;
+
+  const model = selectPreventModel(input.model, hasUacr, hasHba1c, hasSdi);
+
+  const uacr = hasUacr ? clamp(input.uacr!, 0.1, 25000) : null;
+  const hba1c = hasHba1c ? clamp(input.hba1c!, 4.5, 15.0) : null;
+  const sdi = hasSdi ? input.sdiDecile! : null;
+
+  // Exact Khan et al. / preventr centering & piecewise linear splines
+  const age = (ageRaw - 55) / 10;
+  const ageSquared = age * age;
+  const nonHdlC = nonhdlMgDl * MG_DL_TO_MMOL_L_CHOL - 3.5;
+  const hdlC = (hdlMgDl * MG_DL_TO_MMOL_L_CHOL - 1.3) / 0.3;
+  const sbpLt110 = (Math.min(sbp, 110) - 110) / 20;
+  const sbpGte110 = (Math.max(sbp, 110) - 130) / 20;
+  const bmiLt30 = (Math.min(bmi, 30) - 25) / 5;
+  const bmiGte30 = (Math.max(bmi, 30) - 30) / 5;
+  const egfrLt60 = (Math.min(egfr, 60) - 60) / -15;
+  const egfrGte60 = (Math.max(egfr, 60) - 90) / -15;
+
+  const buildTerms = (horizon: '10yr' | '30yr'): number[] => {
+    const terms: number[] = [age];
+    if (horizon === '30yr') terms.push(ageSquared);
+    terms.push(
+      nonHdlC,
+      hdlC,
+      sbpLt110,
+      sbpGte110,
+      dm,
+      smoking,
+      bmiLt30,
+      bmiGte30,
+      egfrLt60,
+      egfrGte60,
+      bpTx,
+      statin,
+      bpTx * sbpGte110,
+      statin * nonHdlC,
+      age * nonHdlC,
+      age * hdlC,
+      age * sbpGte110,
+      age * dm,
+      age * smoking,
+      age * bmiGte30,
+      age * egfrLt60,
+    );
+
+    if (model === 'sdi' || model === 'full') {
+      terms.push(
+        sdi != null && sdi >= 4 && sdi <= 6 ? 1 : 0,
+        sdi != null && sdi >= 7 && sdi <= 10 ? 1 : 0,
+        sdi == null ? 1 : 0,
+      );
+    }
+    if (model === 'uacr' || model === 'full') {
+      terms.push(uacr != null ? Math.log(uacr) : 0, uacr == null ? 1 : 0);
+    }
+    if (model === 'hba1c' || model === 'full') {
+      // Order reflects 2026-10-14 Circulation erratum (hba1c_no_dm before hba1c_dm)
+      terms.push(
+        hba1c != null && dm === 0 ? hba1c - 5.3 : 0,
+        hba1c != null && dm === 1 ? hba1c - 5.3 : 0,
+        hba1c == null ? 1 : 0,
+      );
+    }
+
+    terms.push(1); // constant intercept
+    return terms;
+  };
+
+  const terms10 = buildTerms('10yr');
+  const terms30 = buildTerms('30yr');
+  const sex = input.sex;
+
+  const evalPct = (horizon: '10yr' | '30yr', outcome: PreventOutcome): number => {
+    const coeffs = PREVENT_COEFFICIENTS[model][horizon][sex][outcome];
+    const logOdds = dot(coeffs, horizon === '10yr' ? terms10 : terms30);
+    const prob = Math.exp(logOdds) / (1 + Math.exp(logOdds));
+    // Matches preventr::round_half_up(prob, 3) expressed as percentage (0.1% resolution)
+    return roundHalfUp(roundHalfUp(prob, 3) * 100, 1);
+  };
+
+  return {
+    total10: evalPct('10yr', 'total_cvd'),
+    ascvd10: evalPct('10yr', 'ascvd'),
+    hf10: evalPct('10yr', 'heart_failure'),
+    total30: evalPct('30yr', 'total_cvd'),
+    ascvd30: evalPct('30yr', 'ascvd'),
+    hf30: evalPct('30yr', 'heart_failure'),
+    model,
+    thirtyYearValid: input.age >= 30 && input.age <= 59,
+  };
 }
 
 /** CHA2DS2-VASc Stroke Risk Score for Atrial Fibrillation. */

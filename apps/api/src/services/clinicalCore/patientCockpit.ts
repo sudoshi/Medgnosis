@@ -176,6 +176,82 @@ function evaluateAnalyteStatus(
   return 'normal';
 }
 
+export interface EgfrAuthorityResolution {
+  authoritative: number | null;
+  source: 'lab_reported' | 'ckd_epi_2021' | null;
+  reported: number | null;
+  reportedDate: string | null;
+  computed: number | null;
+  discordancePct: number | null;
+  discordant: boolean;
+}
+
+const EGFR_REPORTED_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+const EGFR_DISCORDANCE_THRESHOLD_PCT = 30;
+
+/**
+ * Resolve a single authoritative eGFR used uniformly for display, KDIGO staging,
+ * CKD de-obfuscation, and renal drug-safety gates (GC-05 / A11):
+ *   1. Prefer lab-reported eGFR when dated within 365 days.
+ *   2. Otherwise compute CKD-EPI 2021 from latest serum creatinine (SCr).
+ *   3. Fall back to older lab-reported eGFR only if SCr is unavailable.
+ * Flags >30% discordance whenever both reported and computed values exist.
+ */
+export function resolveAuthoritativeEgfr(
+  reportedPts: CanonicalObservationInput[] | undefined,
+  scrPts: CanonicalObservationInput[] | undefined,
+  age: number,
+  sex: 'M' | 'F',
+  nowMs: number = Date.now(),
+): EgfrAuthorityResolution {
+  const reportedLatest =
+    reportedPts && reportedPts.length > 0 ? reportedPts[reportedPts.length - 1] : null;
+  const scrLatest =
+    scrPts && scrPts.length > 0 && scrPts[scrPts.length - 1].value > 0
+      ? scrPts[scrPts.length - 1]
+      : null;
+
+  const reported = reportedLatest?.value ?? null;
+  const reportedDate = reportedLatest?.date ?? null;
+  const computed = scrLatest != null ? calcCkdEpi2021(scrLatest.value, age, sex) : null;
+
+  const reportedMs = reportedDate ? Date.parse(reportedDate) : Number.NaN;
+  const reportedFresh =
+    reported != null &&
+    (Number.isNaN(reportedMs) || nowMs - reportedMs <= EGFR_REPORTED_MAX_AGE_MS);
+
+  let authoritative: number | null = null;
+  let source: 'lab_reported' | 'ckd_epi_2021' | null = null;
+  if (reportedFresh && reported != null) {
+    authoritative = reported;
+    source = 'lab_reported';
+  } else if (computed != null) {
+    authoritative = computed;
+    source = 'ckd_epi_2021';
+  } else if (reported != null) {
+    authoritative = reported;
+    source = 'lab_reported';
+  }
+
+  let discordancePct: number | null = null;
+  let discordant = false;
+  if (reported != null && computed != null) {
+    const denom = Math.max(reported, computed, 1);
+    discordancePct = roundTo((Math.abs(reported - computed) / denom) * 100, 1);
+    discordant = discordancePct > EGFR_DISCORDANCE_THRESHOLD_PCT;
+  }
+
+  return {
+    authoritative,
+    source,
+    reported,
+    reportedDate,
+    computed,
+    discordancePct,
+    discordant,
+  };
+}
+
 export function buildSafetyContext(input: CanonicalPatientInput): {
   ctx: PatientSafetyContext;
   seriesByKey: Record<string, CanonicalObservationInput[]>;
@@ -184,6 +260,7 @@ export function buildSafetyContext(input: CanonicalPatientInput): {
   extractedFacts: ReturnType<typeof extractUnstructuredFacts>;
   mergedMeds: CockpitMedication[];
   age: number;
+  egfrAuthority: EgfrAuthorityResolution;
 } {
   const age = calcAgeFromDob(input.dob);
   const seriesByKey: Record<string, CanonicalObservationInput[]> = {};
@@ -216,12 +293,20 @@ export function buildSafetyContext(input: CanonicalPatientInput): {
     }
   }
 
-  // Compute CKD-EPI eGFR deterministically if SCr exists without explicit eGFR
-  if (latestObs['egfr'] == null && latestObs['scr'] != null && latestObs['scr'] > 0) {
-    latestObs['egfr'] = calcCkdEpi2021(latestObs['scr'], age, input.sex);
-    obsSeries['egfr'] = (seriesByKey['scr'] ?? []).map((p) =>
-      calcCkdEpi2021(p.value, age, input.sex),
-    );
+  // Unified authoritative eGFR (GC-05 / A11): lab-reported if <=365d, else CKD-EPI 2021 from SCr
+  const egfrAuthority = resolveAuthoritativeEgfr(
+    seriesByKey['egfr'],
+    seriesByKey['scr'],
+    age,
+    input.sex,
+  );
+  if (egfrAuthority.authoritative != null) {
+    latestObs['egfr'] = egfrAuthority.authoritative;
+    if (egfrAuthority.source === 'ckd_epi_2021' && seriesByKey['scr']?.length) {
+      obsSeries['egfr'] = seriesByKey['scr']
+        .filter((p) => p.value > 0)
+        .map((p) => calcCkdEpi2021(p.value, age, input.sex));
+    }
   }
 
   for (const d of input.documents) {
@@ -246,7 +331,7 @@ export function buildSafetyContext(input: CanonicalPatientInput): {
     knownEvidenceRefs,
   };
 
-  return { ctx, seriesByKey, latestObs, obsSeries, extractedFacts, mergedMeds, age };
+  return { ctx, seriesByKey, latestObs, obsSeries, extractedFacts, mergedMeds, age, egfrAuthority };
 }
 
 function buildUnlistedConditions(
@@ -531,6 +616,13 @@ function buildOrganPanels(
           tone: derived.egfrSlope <= -5 ? 'critical' : derived.egfrSlope <= -2 ? 'caution' : 'optimal',
         });
       }
+      if (derived.egfrDiscordant && derived.egfrReported != null && derived.egfrComputed != null) {
+        derivedBadges.push({
+          label: 'eGFR Discordance',
+          value: `${derived.egfrDiscordancePct}% (Lab ${derived.egfrReported} vs CKD-EPI ${derived.egfrComputed})`,
+          tone: 'caution',
+        });
+      }
       if (derived.anionGap != null) {
         derivedBadges.push({ label: 'Anion Gap', value: `${derived.anionGap}`, tone: derived.anionGap > 14 ? 'caution' : 'nominal' });
       }
@@ -624,7 +716,7 @@ function buildOrganPanels(
         });
       }
       derivedBadges.push({
-        label: 'CKM risk 10Y (est.)',
+        label: 'AHA PREVENT 10Y',
         value: formatCkmRisk10(derived.prevent),
         tone:
           derived.prevent.inputStatus === 'insufficient'
@@ -1065,12 +1157,18 @@ interface CkmRiskInputs {
   hscrp?: number | null;
   bmi?: number | null;
   bnp?: number | null;
+  diabetes?: boolean;
+  currentSmoker?: boolean;
+  onBpMeds?: boolean;
+  onStatin?: boolean;
+  sdiDecile?: number | null;
 }
 
 /**
- * Runs the CKM risk approximation only when its required inputs are measured; never
- * substitutes a "normal" value for a missing SBP, lipid or eGFR. Optional inputs that are
- * missing fall back to the calculator's reference values and are reported as assumed.
+ * Runs the published AHA PREVENT 2024 equations (Khan et al., Circulation 2024) only when
+ * required inputs are measured; never substitutes a "normal" value for a missing SBP, lipid,
+ * or eGFR. Optional inputs that are missing are reported as assumed or omitted from the
+ * selected PREVENT variant (base / uacr / hba1c / sdi / full).
  */
 export function computeCkmRisk(age: number, sex: 'M' | 'F', obs: CkmRiskInputs): CockpitCkmRisk {
   const nonhdl = obs.nonhdl ?? (obs.ldl != null ? obs.ldl + 35 : null);
@@ -1097,11 +1195,14 @@ export function computeCkmRisk(age: number, sex: 'M' | 'F', obs: CkmRiskInputs):
     nonhdl: nonhdl!,
     hdl: obs.hdl!,
     egfr: obs.egfr!,
-    uacr: obs.uacr ?? undefined,
-    hba1c: obs.hba1c ?? undefined,
-    hscrp: obs.hscrp ?? undefined,
+    uacr: obs.uacr ?? null,
+    hba1c: obs.hba1c ?? null,
     bmi: obs.bmi ?? undefined,
-    bnp: obs.bnp ?? null,
+    diabetes: obs.diabetes,
+    currentSmoker: obs.currentSmoker,
+    onBpMeds: obs.onBpMeds,
+    onStatin: obs.onStatin,
+    sdiDecile: obs.sdiDecile ?? null,
   });
   return {
     ...risk,
@@ -1111,12 +1212,23 @@ export function computeCkmRisk(age: number, sex: 'M' | 'F', obs: CkmRiskInputs):
   };
 }
 
+const ANTIHYPERTENSIVE_CLASSES = new Set([
+  'ACEi',
+  'ARB',
+  'ARNI',
+  'CCB',
+  'Beta-Blocker',
+  'Thiazide',
+  'Loop Diuretic',
+  'MRA',
+]);
+
 export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitPatientResponse {
   const t0 = performance.now();
-  const { ctx, seriesByKey, latestObs, obsSeries, extractedFacts, mergedMeds, age } =
+  const { ctx, seriesByKey, latestObs, obsSeries, extractedFacts, mergedMeds, age, egfrAuthority } =
     buildSafetyContext(input);
 
-  const egfr = latestObs['egfr'] ?? null;
+  const egfr = egfrAuthority.authoritative;
   const scr = latestObs['scr'] ?? null;
   const uacr = latestObs['uacr'] ?? null;
   const alt = latestObs['alt'] ?? null;
@@ -1130,8 +1242,24 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
   const bun = latestObs['bun'] ?? null;
   const weightKg = latestObs['weight'] ?? null;
 
+  const hasDiabetes =
+    hasListedPrefix(input.listedConditions, 'E10') ||
+    hasListedPrefix(input.listedConditions, 'E11') ||
+    (latestObs['hba1c'] ?? 0) >= 6.5;
+  const isCurrentSmoker =
+    input.profile.smokingStatus === 'current' ||
+    ((input.profile.packYears ?? 0) > 0 && input.profile.yearsSinceQuit == null);
+  const onBpMeds = mergedMeds.some((m) => ANTIHYPERTENSIVE_CLASSES.has(m.drugClass));
+  const onStatin = mergedMeds.some((m) => m.drugClass === 'Statin');
+
   const derived: CockpitDerivedIndices = {
-    ckdEpiEgfr: scr != null && scr > 0 ? calcCkdEpi2021(scr, age, input.sex) : egfr,
+    ckdEpiEgfr: egfr,
+    egfrSource: egfrAuthority.source,
+    egfrReported: egfrAuthority.reported,
+    egfrReportedDate: egfrAuthority.reportedDate,
+    egfrComputed: egfrAuthority.computed,
+    egfrDiscordancePct: egfrAuthority.discordancePct,
+    egfrDiscordant: egfrAuthority.discordant,
     egfrSlope: obsSeries['egfr'] && obsSeries['egfr'].length >= 2 ? computeAnnualSlope(obsSeries['egfr']) : null,
     kdigo: egfr != null ? calcKdigoStage(egfr, uacr) : null,
     fib4: ast != null && alt != null && alt > 0 && plt != null && plt > 0 ? calcFib4(age, ast, alt, plt) : null,
@@ -1144,7 +1272,7 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
       sex: input.sex,
       chf: (latestObs['bnp'] ?? 0) >= 300 || hasListedPrefix(input.listedConditions, 'I50'),
       htn: hasListedPrefix(input.listedConditions, 'I10') || (latestObs['sbp'] ?? 0) >= 140,
-      dm: hasListedPrefix(input.listedConditions, 'E11') || (latestObs['hba1c'] ?? 0) >= 6.5,
+      dm: hasDiabetes,
     }),
     cockcroftGault:
       scr != null && scr > 0 && weightKg != null ? calcCockcroftGault(scr, age, weightKg, input.sex) : null,
@@ -1156,9 +1284,11 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
       egfr,
       uacr,
       hba1c: latestObs['hba1c'],
-      hscrp: latestObs['hscrp'],
       bmi: latestObs['bmi'],
-      bnp: latestObs['bnp'],
+      diabetes: hasDiabetes,
+      currentSmoker: isCurrentSmoker,
+      onBpMeds,
+      onStatin,
     }),
   };
 
@@ -1340,6 +1470,9 @@ export function evaluateCanonicalPatient(input: CanonicalPatientInput): CockpitP
   if (derived.kdigo && derived.kdigo.tone !== 'optimal') {
     subflags.push({ label: `CKD ${derived.kdigo.code}`, tone: derived.kdigo.tone });
   }
+  if (derived.egfrDiscordant && derived.egfrDiscordancePct != null) {
+    subflags.push({ label: `eGFR Discordance ${derived.egfrDiscordancePct}%`, tone: 'caution' });
+  }
   if (safetyHazards.length > 0) {
     subflags.push({ label: `${safetyHazards.length} Safety Hazard${safetyHazards.length > 1 ? 's' : ''}`, tone: 'critical' });
   }
@@ -1464,6 +1597,12 @@ export function simulatePatientInterventions(
   const projEgfr = projected['egfr'] ?? cockpit.derived.ckdEpiEgfr ?? null;
   const projKdigo = projEgfr != null ? calcKdigoStage(projEgfr, projected['uacr'] ?? null) : null;
   // Projected vitals start from measured baselines only; an unmeasured SBP/BMI stays missing.
+  const simDiabetes =
+    cockpit.listedConditions.some((c) => c.icd10.startsWith('E10') || c.icd10.startsWith('E11')) ||
+    (baseAnalytes['hba1c'] ?? 0) >= 6.5;
+  const simOnBpMeds = cockpit.medications.some((m) => ANTIHYPERTENSIVE_CLASSES.has(m.drugClass));
+  const simOnStatin =
+    cockpit.medications.some((m) => m.drugClass === 'Statin') || activeSet.has('int-high-statin');
   const projPrevent = computeCkmRisk(cockpit.patient.age, cockpit.patient.sex, {
     sbp: cockpit.vitals.sbp != null ? projSbp : null,
     nonhdl: projected['nonhdl'],
@@ -1472,9 +1611,10 @@ export function simulatePatientInterventions(
     egfr: projEgfr,
     uacr: projected['uacr'],
     hba1c: projected['hba1c'],
-    hscrp: projected['hscrp'],
     bmi: cockpit.vitals.bmi != null ? projBmi : null,
-    bnp: projected['bnp'],
+    diabetes: simDiabetes,
+    onBpMeds: simOnBpMeds,
+    onStatin: simOnStatin,
   });
 
   const projFib4 =

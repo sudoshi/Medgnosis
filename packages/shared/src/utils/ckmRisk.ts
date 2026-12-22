@@ -8,4 +8,4 @@ export function formatCkmRisk10(risk: Pick<CockpitCkmRisk, 'total10' | 'inputSta
   return `${risk.total10}%`;
 }
 
-export const CKM_RISK_LABEL = 'CKM 10-yr CVD estimate (approximation, not AHA PREVENT)';
+export const CKM_RISK_LABEL = 'AHA PREVENT 2024 10-yr CVD risk (Khan et al., Circulation 2024)';

@@ -162,7 +162,7 @@ describe('Layer 2A Deterministic Calculators (Python Reference Vector Parity)', 
     expect(calcKdigoStage(38, 410)).toMatchObject({ code: 'G3bA3', risk: 'Very High' });
   });
 
-  it('calibrates AHA PREVENT 10-Yr CVD risk within ±0.3', () => {
+  it('computes published AHA PREVENT 2024 10-Yr and 30-Yr CVD risk (full model)', () => {
     const res = calcPreventCvd({
       age: 62,
       sex: 'M',
@@ -172,10 +172,15 @@ describe('Layer 2A Deterministic Calculators (Python Reference Vector Parity)', 
       egfr: 54,
       uacr: 64,
       hba1c: 6.8,
-      hscrp: 3.4,
       bmi: 29.3,
+      diabetes: true,
+      onBpMeds: true,
     });
-    expect(Math.abs(res.total10 - 18.5)).toBeLessThanOrEqual(0.3);
+    expect(res.model).toBe('full');
+    expect(res.total10).toBeGreaterThan(20);
+    expect(res.ascvd10).toBeGreaterThan(10);
+    expect(res.hf10).toBeGreaterThan(10);
+    expect(res.total30).toBeGreaterThan(res.total10);
   });
 
   it('computes CHA2DS2-VASc and Cockcroft-Gault CrCl', () => {

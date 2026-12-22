@@ -153,7 +153,20 @@ export interface CockpitSilentDrift {
 }
 
 export interface CockpitDerivedIndices {
+  /** Authoritative eGFR (mL/min/1.73m²) used uniformly for display, KDIGO staging, CKD detection, and renal drug safety. */
   ckdEpiEgfr: number | null;
+  /** Source of the authoritative eGFR value ('lab_reported' when dated <=365d, else 'ckd_epi_2021' from latest SCr). */
+  egfrSource?: 'lab_reported' | 'ckd_epi_2021' | null;
+  /** Latest lab-reported eGFR value when present on file. */
+  egfrReported?: number | null;
+  /** ISO date of the latest lab-reported eGFR when present on file. */
+  egfrReportedDate?: string | null;
+  /** CKD-EPI 2021 eGFR recomputed from latest serum creatinine when SCr is on file. */
+  egfrComputed?: number | null;
+  /** Percentage difference between reported and CKD-EPI 2021 computed eGFR when both exist. */
+  egfrDiscordancePct?: number | null;
+  /** True when reported eGFR and CKD-EPI 2021 computed eGFR diverge by >30%. */
+  egfrDiscordant?: boolean;
   egfrSlope: number | null;
   /** `a` is 'A?' when no uACR is on file; risk is then staged on the G category alone. */
   kdigo: { g: string; a: string; code: string; risk: string; tone: CockpitTone } | null;
@@ -165,9 +178,8 @@ export interface CockpitDerivedIndices {
   cha2ds2Vasc: number | null;
   cockcroftGault: number | null;
   /**
-   * CKM cardiovascular risk estimate. This is an approximation, NOT the published AHA
-   * PREVENT equations. When inputStatus is 'insufficient' the numeric fields are 0 and
-   * must not be displayed; use formatCkmRisk10().
+   * Published AHA PREVENT 2024 cardiovascular risk (Khan et al., Circulation 2024 + 2026-10-14 Erratum).
+   * When inputStatus is 'insufficient' the numeric fields are 0 and must not be displayed; use formatCkmRisk10().
    */
   prevent: CockpitCkmRisk;
 }
@@ -177,6 +189,12 @@ export interface CockpitCkmRisk {
   ascvd10: number;
   hf10: number;
   total30: number;
+  ascvd30?: number;
+  hf30?: number;
+  /** Selected AHA PREVENT equation variant ('base' | 'uacr' | 'hba1c' | 'sdi' | 'full'). */
+  model?: 'base' | 'uacr' | 'hba1c' | 'sdi' | 'full';
+  /** True when patient age is within the 30–59 year 30-year PREVENT validation range. */
+  thirtyYearValid?: boolean;
   /** complete: all inputs measured; assumed_optional: optional inputs defaulted; insufficient: a required input is missing. */
   inputStatus: 'complete' | 'assumed_optional' | 'insufficient';
   missingInputs: string[];

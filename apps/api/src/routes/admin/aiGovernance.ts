@@ -24,17 +24,16 @@ interface PersistedAiSettingsRow {
 const HTI1_DSI_REGISTRY = [
   {
     id: 'aha-prevent-2024',
-    // id kept for continuity with stored governance rows; the model is NOT AHA PREVENT.
-    name: 'CKM 10-Yr & 30-Yr CVD Risk Approximation (PREVENT-inspired heuristic)',
+    name: 'AHA PREVENT 2024 10-Yr & 30-Yr CVD Risk Equations',
     category: 'predictive_risk',
-    version: 'heuristic-v0',
+    version: 'AHA-PREVENT-2024.2',
     fdaClassification: 'FDA §3060 Non-Device CDS (Transparent Deterministic)',
-    intendedUse: 'Primary cardiovascular risk stratification for adults aged 30–79 without known ASCVD.',
-    cautionedOutOfScope: 'Not validated for patients <30 or >79 years or acute coronary syndromes.',
+    intendedUse: 'Primary cardiovascular risk stratification (Total CVD, ASCVD, Heart Failure) for adults aged 30–79 without known ASCVD.',
+    cautionedOutOfScope: 'Not validated for patients <30 or >79 years or acute coronary syndromes; 30-year equations validated for ages 30–59.',
     trainingAndValidationBasis:
-      'NOT the published AHA PREVENT equations (Khan et al., Circulation 2024). Heuristic logistic approximation with hand-set coefficients; ASCVD, HF and 30-yr risk are fixed multiples of the 10-yr total. Not externally validated. Returns no value when SBP, lipids or eGFR are missing. Scheduled for replacement with the published equations (plan A10).',
-    fairnessAndBiasNotes: 'No race input. Calibration and subgroup performance are unknown because the model is not validated.',
-    maintenanceCadence: 'Annual guideline sync against AHA/ACC updates.',
+      'Published AHA PREVENT equations (Khan et al., Circulation 2024;149:430–449 + 2026-10-14 Erratum, doi:10.1161/CIRCULATIONAHA.123.067626). Supports base, uACR, HbA1c, SDI, and full 10- and 30-year sex-specific equations mechanically extracted from preventr and verified against R golden test vectors. Returns insufficient data when required SBP, lipids, or eGFR are missing.',
+    fairnessAndBiasNotes: 'Race-free equations incorporating kidney (eGFR, uACR), metabolic (BMI, HbA1c), and optional social deprivation (SDI) predictors.',
+    maintenanceCadence: 'Annual guideline sync against AHA/ACC PREVENT updates.',
     active: true,
     layer4Guarded: true,
   },

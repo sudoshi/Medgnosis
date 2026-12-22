@@ -91,7 +91,7 @@ export function buildLocalDeterministicSynthesis(
   const { patient, derived, safetyHazards, unlistedConditions } = cockpit;
 
   const parts = [
-    `${patient.name} (${patient.age}${patient.sex}, ${patient.ckmStage}) has an estimated 10-year CKM CVD risk (approximation, not AHA PREVENT) of ${formatCkmRisk10(derived.prevent)}`,
+    `${patient.name} (${patient.age}${patient.sex}, ${patient.ckmStage}) has an AHA PREVENT 2024 10-year CVD risk of ${formatCkmRisk10(derived.prevent)}`,
   ];
   if (derived.kdigo) {
     parts.push(`with KDIGO ${derived.kdigo.code} (${derived.kdigo.risk})`);

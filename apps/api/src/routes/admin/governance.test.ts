@@ -65,12 +65,15 @@ vi.mock('../../workers/rules-engine.js', () => ({
   connection: { host: '127.0.0.1', port: 6379 },
 }));
 
+const mockQueueGetJob = vi.fn().mockResolvedValue(null);
+const mockQueueResume = vi.fn().mockResolvedValue(undefined);
+
 vi.mock('bullmq', () => ({
   Queue: class MockQueue {
     getJobs = vi.fn().mockResolvedValue([]);
-    getJob = vi.fn().mockResolvedValue(null);
+    getJob = mockQueueGetJob;
     pause = vi.fn().mockResolvedValue(undefined);
-    resume = vi.fn().mockResolvedValue(undefined);
+    resume = mockQueueResume;
     close = vi.fn().mockResolvedValue(undefined);
   },
 }));
@@ -433,6 +436,204 @@ describe('Admin Governance Sub-Plugins', () => {
       expect.objectContaining({ measure_code: 'HTN-01', active: false, reason_provided: true }),
     );
 
+    await app.close();
+  });
+
+  it('contracts POST /admin/users/:id/revoke-sessions with org scoping and PHI-safe audit (GC-07)', async () => {
+    const { app, auditSpy } = await buildTestApp({
+      sub: '00000000-0000-0000-0000-000000000001',
+      email: 'admin@org.test',
+      role: 'admin',
+      org_id: 1,
+    });
+
+    // Out-of-org target (scoped SQL returns no row) denied with 404 before any token update
+    mockSql.mockResolvedValueOnce([]);
+    const crossOrg = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/users/22222222-2222-4222-8222-222222222222/revoke-sessions',
+    });
+    expect(crossOrg.statusCode).toBe(404);
+    expect(auditSpy).not.toHaveBeenCalled();
+
+    // Super-admin target denied with 403 for a normal org admin
+    mockSql.mockResolvedValueOnce([{ id: '33333333-3333-4333-8333-333333333333', org_id: 1, role: 'super_admin' }]);
+    const superTarget = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/users/33333333-3333-4333-8333-333333333333/revoke-sessions',
+    });
+    expect(superTarget.statusCode).toBe(403);
+    expect(auditSpy).not.toHaveBeenCalled();
+
+    // Same-org target revokes active refresh tokens and audits count only
+    mockSql
+      .mockResolvedValueOnce([{ id: '11111111-1111-4111-8111-111111111111', org_id: 1, role: 'provider' }])
+      .mockResolvedValueOnce([{ id: 'tok-1' }, { id: 'tok-2' }]);
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/users/11111111-1111-4111-8111-111111111111/revoke-sessions',
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().data).toEqual({ revoked_count: 2 });
+    expect(auditSpy).toHaveBeenCalledWith(
+      'user_sessions_revoke',
+      'app_user',
+      '11111111-1111-4111-8111-111111111111',
+      { revoked_count: 2 },
+    );
+    await app.close();
+  });
+
+  it('contracts POST /admin/etl/run (invalid job, async queue, and sync execution) (GC-07)', async () => {
+    const { app, auditSpy } = await buildTestApp({
+      sub: '00000000-0000-0000-0000-000000000099',
+      email: 'super@acumenus.net',
+      role: 'super_admin',
+      org_id: null,
+    });
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/etl/run',
+      payload: { job: 'drop_database' },
+    });
+    expect(bad.statusCode).toBe(400);
+
+    mockEnqueueEtlJob.mockResolvedValueOnce({ jobId: 'etl-job-42', queuedAt: '2026-12-22T10:00:00Z' });
+    const asyncRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/etl/run',
+      payload: { job: 'full_pipeline', mode: 'async', reason: 'Nightly catch-up' },
+    });
+    expect(asyncRes.statusCode).toBe(202);
+    expect(asyncRes.json().data).toMatchObject({ jobId: 'etl-job-42', job: 'full_pipeline' });
+    expect(auditSpy).toHaveBeenCalledWith(
+      'etl_run_queued',
+      'etl_pipeline',
+      'full_pipeline',
+      { job: 'full_pipeline', mode: 'async', reason_provided: true },
+    );
+
+    mockExecuteEtlJob.mockResolvedValueOnce({
+      status: 'success',
+      total_duration_ms: 412,
+      steps: [{ name: 'mat_views', status: 'success' }],
+    });
+    const syncRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/etl/run',
+      payload: { job: 'mat_views', mode: 'sync' },
+    });
+    expect(syncRes.statusCode).toBe(200);
+    expect(auditSpy).toHaveBeenCalledWith(
+      'etl_run',
+      'etl_pipeline',
+      'mat_views',
+      { job: 'mat_views', all_ok: true, total_duration_ms: 412, steps: 1 },
+    );
+    await app.close();
+  });
+
+  it('contracts queue job retry and queue resume mutations with PHI-safe audit (GC-07)', async () => {
+    const { app, auditSpy } = await buildTestApp({
+      sub: '00000000-0000-0000-0000-000000000001',
+      email: 'admin@org.test',
+      role: 'admin',
+      org_id: 1,
+    });
+
+    const unknownRetry = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/queues/fake-queue/jobs/1/retry',
+    });
+    expect(unknownRetry.statusCode).toBe(404);
+
+    mockQueueGetJob.mockResolvedValueOnce(null);
+    const missingJob = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/queues/medgnosis-rules/jobs/999/retry',
+    });
+    expect(missingJob.statusCode).toBe(404);
+
+    const retryFn = vi.fn().mockResolvedValue(undefined);
+    mockQueueGetJob.mockResolvedValueOnce({ id: '77', retry: retryFn });
+    const retried = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/queues/medgnosis-rules/jobs/77/retry',
+    });
+    expect(retried.statusCode).toBe(200);
+    expect(retryFn).toHaveBeenCalledTimes(1);
+    expect(retried.json().data).toEqual({ queue: 'medgnosis-rules', jobId: '77', retried: true });
+    expect(auditSpy).toHaveBeenCalledWith('queue_job_retry', 'bullmq_queue', 'medgnosis-rules', {
+      queue: 'medgnosis-rules',
+      retried: true,
+    });
+
+    mockQueueResume.mockClear();
+    const unknownResume = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/queues/fake-queue/resume',
+    });
+    expect(unknownResume.statusCode).toBe(404);
+
+    const resumed = await app.inject({
+      method: 'POST',
+      url: '/api/v1/admin/queues/medgnosis-rules/resume',
+    });
+    expect(resumed.statusCode).toBe(200);
+    expect(mockQueueResume).toHaveBeenCalledTimes(1);
+    expect(resumed.json().data).toEqual({ queue: 'medgnosis-rules', paused: false });
+    expect(auditSpy).toHaveBeenCalledWith('queue_resume', 'bullmq_queue', 'medgnosis-rules', {
+      queue: 'medgnosis-rules',
+      paused: false,
+    });
+    await app.close();
+  });
+
+  it('contracts PATCH /admin/knowledge/rules/:ruleId/status validation, 404, and audit (GC-07)', async () => {
+    const { app, auditSpy } = await buildTestApp({
+      sub: '00000000-0000-0000-0000-000000000099',
+      email: 'super@acumenus.net',
+      role: 'super_admin',
+      org_id: null,
+    });
+
+    const bad = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/admin/knowledge/rules/abc/status',
+      payload: { active: 'yes' },
+    });
+    expect(bad.statusCode).toBe(400);
+
+    mockSql.mockResolvedValueOnce([]);
+    const missing = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/admin/knowledge/rules/9999/status',
+      payload: { active: false, reason: 'Retire obsolete rule' },
+    });
+    expect(missing.statusCode).toBe(404);
+
+    mockSql.mockResolvedValueOnce([
+      { rule_id: 14, entity: 'ALERT_THRESHOLDS', attribute: 'CARE_GAP_CRITICAL_DAYS', active_ind: 'N' },
+    ]);
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/admin/knowledge/rules/14/status',
+      payload: { active: false, reason: 'Clinical committee review' },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().data).toEqual({ rule_id: 14, is_active: false });
+    expect(auditSpy).toHaveBeenCalledWith(
+      'clinical_rule_status_update',
+      'clinical_rule',
+      '14',
+      {
+        entity: 'ALERT_THRESHOLDS',
+        attribute: 'CARE_GAP_CRITICAL_DAYS',
+        active: false,
+        reason_provided: true,
+      },
+    );
     await app.close();
   });
 });

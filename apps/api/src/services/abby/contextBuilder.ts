@@ -97,7 +97,7 @@ function formatPatientCockpitContext(c: CockpitPatientResponse): string {
     `- Patient: ${c.patient.name} (${c.patient.age}${c.patient.sex}, DOB ${c.patient.dob}, MRN ${c.patient.mrn})`,
     `- Visit Slot: ${c.patient.visitLabel} · CKM Stage: ${c.patient.ckmStage} · Clinical Leverage: ${c.leverage.score}/100`,
     `- Vitals: BP ${c.vitals.sbp ?? '—'}/${c.vitals.dbp ?? '—'} (Home ${c.vitals.homeSbp ?? '—'}/${c.vitals.homeDbp ?? '—'}), HR ${c.vitals.hr ?? '—'}, SpO2 ${c.vitals.spo2 ?? '—'}%, Weight ${c.vitals.weightKg ?? '—'} kg, BMI ${c.vitals.bmi ?? '—'}`,
-    `- Derived Scores: CKD-EPI eGFR=${c.derived.ckdEpiEgfr ?? '—'} (slope ${c.derived.egfrSlope ?? '—'}/yr), KDIGO=${c.derived.kdigo?.code ?? 'N/A'} (${c.derived.kdigo?.risk ?? 'N/A'}), CKM CVD estimate (approximation, not AHA PREVENT) 10Y=${formatCkmRisk10(c.derived.prevent)}${c.derived.prevent.inputStatus === 'insufficient' ? '' : ` / 30Y=${c.derived.prevent.total30}%`}${c.derived.prevent.assumedInputs.length ? ` (assumed: ${c.derived.prevent.assumedInputs.join(', ')})` : ''}, FIB-4=${c.derived.fib4 ?? '—'}, Cockcroft-Gault=${c.derived.cockcroftGault ?? '—'}, CHA2DS2-VASc=${c.derived.cha2ds2Vasc ?? 'N/A'}`,
+    `- Derived Scores: Authoritative eGFR=${c.derived.ckdEpiEgfr ?? '—'}${c.derived.egfrSource ? ` [${c.derived.egfrSource}]` : ''}${c.derived.egfrDiscordant ? ` [DISCORDANT ${c.derived.egfrDiscordancePct}%: Lab ${c.derived.egfrReported} vs CKD-EPI ${c.derived.egfrComputed}]` : ''} (slope ${c.derived.egfrSlope ?? '—'}/yr), KDIGO=${c.derived.kdigo?.code ?? 'N/A'} (${c.derived.kdigo?.risk ?? 'N/A'}), AHA PREVENT 2024 (${c.derived.prevent.model ?? 'base'}) 10Y=${formatCkmRisk10(c.derived.prevent)}${c.derived.prevent.inputStatus === 'insufficient' ? '' : ` / 30Y=${c.derived.prevent.total30}%`}${c.derived.prevent.assumedInputs.length ? ` (assumed: ${c.derived.prevent.assumedInputs.join(', ')})` : ''}, FIB-4=${c.derived.fib4 ?? '—'}, Cockcroft-Gault=${c.derived.cockcroftGault ?? '—'}, CHA2DS2-VASc=${c.derived.cha2ds2Vasc ?? 'N/A'}`,
   ];
 
   if (c.safetyHazards.length > 0) {
@@ -497,7 +497,7 @@ export function runDeterministicAbbyFallback(
     if (/^\/draft\b|\bdraft\b/.test(lower)) {
       const apBody = [
         `ASSESSMENT & PLAN — ${c.patient.name} (${c.patient.age}${c.patient.sex}, ${c.patient.ckmStage})`,
-        `10Y CKM CVD estimate (not AHA PREVENT): ${formatCkmRisk10(c.derived.prevent)} · KDIGO: ${c.derived.kdigo?.code ?? 'N/A'} · eGFR: ${c.derived.ckdEpiEgfr ?? '—'}`,
+        `AHA PREVENT 2024 10Y CVD: ${formatCkmRisk10(c.derived.prevent)} · KDIGO: ${c.derived.kdigo?.code ?? 'N/A'} · eGFR: ${c.derived.ckdEpiEgfr ?? '—'}`,
         '',
         ...c.safetyHazards.map((h, i) => `${i + 1}. SAFETY — ${h.title}: ${h.detail}`),
         ...c.unlistedConditions.map(
@@ -528,7 +528,7 @@ export function runDeterministicAbbyFallback(
       .slice(0, 6);
     const reply = [
       `### Clinical Context Summary — ${c.patient.name} (${c.patient.age}${c.patient.sex}, ${c.patient.ckmStage})`,
-      `- **Leverage & Risk:** LEV **${c.leverage.score}/100** · 10Y CKM CVD estimate **${formatCkmRisk10(c.derived.prevent)}** (approximation) · KDIGO **${c.derived.kdigo?.code ?? 'N/A'}**`,
+      `- **Leverage & Risk:** LEV **${c.leverage.score}/100** · AHA PREVENT 2024 10Y CVD **${formatCkmRisk10(c.derived.prevent)}** · KDIGO **${c.derived.kdigo?.code ?? 'N/A'}**`,
       `- **Safety Hazards (${c.safetyHazards.length}):** ${c.safetyHazards.map((h) => h.title).join('; ') || 'None detected'}`,
       `- **Unlisted Conditions (${c.unlistedConditions.length}):** ${c.unlistedConditions.map((u) => `${u.name} (${u.icd10})`).join('; ') || 'None detected'}`,
       `- **Key Abnormal Labs:** ${abn.map((a) => `${a.shortName} ${a.latestValue} ${a.unit}`).join(' · ') || 'Within reference ranges'}`,

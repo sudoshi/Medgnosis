@@ -2469,15 +2469,6 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
       }));
     }
 
-    if (method === 'POST' && apiPath === '/clinical-notes') {
-      return fulfillJson(route, successBody({
-        note_id: 'route-smoke-note',
-        patient_id: 123,
-        visit_type: 'office_visit',
-        status: 'draft',
-      }));
-    }
-
     if (apiPath === '/measures') {
       return fulfillJson(route, successBody([
         {

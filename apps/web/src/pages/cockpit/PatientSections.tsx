@@ -63,6 +63,8 @@ import { useToast } from '../../stores/ui.js';
 import { LabsVitalsTab } from '../../components/patient/LabsVitalsTab.js';
 import { CareGapsTab } from '../../components/patient/CareGapsTab.js';
 import { AllergiesTab } from '../../components/patient/AllergiesTab.js';
+import { ConditionsTab } from '../../components/patient/ConditionsTab.js';
+import { MedicationsTab } from '../../components/patient/MedicationsTab.js';
 import { DocumentsReportsTab } from '../../components/patient/DocumentsReportsTab.js';
 import { EncountersTab } from '../../components/patient/EncountersTab.js';
 
@@ -431,7 +433,7 @@ export function PatientOverviewSection({
                 <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-info">
                   CKM Prognosis &amp; Risk Horizon
                 </div>
-                <h3 className="text-xs font-bold text-bright" title={CKM_RISK_LABEL}>CKM Risk (est.) &amp; KDIGO 2024</h3>
+                <h3 className="text-xs font-bold text-bright" title={CKM_RISK_LABEL}>AHA PREVENT 2024 &amp; KDIGO 2024</h3>
               </div>
               <button
                 type="button"
@@ -2327,7 +2329,7 @@ export function PatientContextSection({
 }: PatientSectionCommonProps) {
   const patientId = cockpit.patient.id;
   const { patientMemory, autoHoverMorph, compareAllLocked } = useCockpitStore();
-  const [subTab, setSubTab] = useState<'summary' | 'documents' | 'encounters'>('summary');
+  const [subTab, setSubTab] = useState<'summary' | 'documents' | 'encounters' | 'conditions' | 'medications'>('summary');
   const [vitalsHovered, setVitalsHovered] = useState(false);
   const [vitalsPinned, setVitalsPinned] = useState(false);
   const vitalsLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2390,11 +2392,31 @@ export function PatientContextSection({
           >
             Encounter History
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'conditions'}
+            onClick={() => setSubTab('conditions')}
+            className={`tier-tab ${subTab === 'conditions' ? 'is-active' : ''}`}
+          >
+            Full Problem History
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'medications'}
+            onClick={() => setSubTab('medications')}
+            className={`tier-tab ${subTab === 'medications' ? 'is-active' : ''}`}
+          >
+            Full Rx History
+          </button>
         </div>
       </div>
 
       {subTab === 'documents' && <DocumentsReportsTab patientId={patientId} />}
       {subTab === 'encounters' && <EncountersTab patientId={patientId} />}
+      {subTab === 'conditions' && <ConditionsTab patientId={patientId} />}
+      {subTab === 'medications' && <MedicationsTab patientId={patientId} />}
 
       {subTab === 'summary' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
