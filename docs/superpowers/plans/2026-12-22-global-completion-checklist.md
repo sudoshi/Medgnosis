@@ -1,0 +1,249 @@
+# Medgnosis — Global Project Completion Assessment & Master Checklist
+
+- **Date:** 2026-12-22
+- **Baseline Commit:** `main` @ `13d6be2` (Wave 1 in progress; production domain `https://medgnosis.app`)
+- **Production URL:** `https://medgnosis.app` (local API `:3081`, Solr `:8984`, SanteMPI `:8099`, Aetheris sidecar `:8010`, Ollama `:11434`)
+- **Replaces as the single active completion tracker:**
+  - `docs/superpowers/plans/2026-12-20-medgnosis-functional-completion-plan.md`
+  - `docs/superpowers/plans/2026-06-18-medgnosis-application-completion-plan.md`
+  - `docs/superpowers/plans/2026-12-20-medgnosis-aetheris-overhaul-plan.md`
+  - Reconciles `docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`, `docs/superpowers/devlogs/2026-12-20-backlog-audit-remediation.md`, `docs/superpowers/devlogs/2026-12-20-condition-register-v28-integration.md`, `docs/CDS-CLINICAL-RECORD-AUGMENTATION-SUPERNOTE-2026.md`, `docs/EMPI-SANTEMPI-SETUP.md`, and `docs/EMPI-UDAP-ENROLLMENT.md`.
+
+> **Mandatory Engineering Guardrail (`CLAUDE.md`):** `medgnosis-auto-deploy` polls `/home/smudoshi/Github/Medgnosis` every 60 seconds for `.ts/.tsx/.css/.html` changes in `apps/api/src`, `apps/web/src`, `packages/shared/src`, and `packages/db/src` regardless of git branch. Execute all code items in this checklist inside an isolated `git worktree` and merge to `main` only when validated. Do not modify protected auth endpoints or `must_change_password`/OIDC/MFA/Resend contracts (`.claude/rules/auth-system.md`) without explicit authorization.
+
+---
+
+## 1. Overall State of Completion (Verified 2026-12-22)
+
+Medgnosis is a **production-deployed, architecturally cohesive clinical decision support, population health, and interoperability platform**—far beyond prototype or MVP stage—backed by a ~1.0M-patient hybrid PostgreSQL warehouse (`phm_edw` / `phm_star`), 17 BullMQ workers, Solr CDC search, SanteMPI EMPI, local GPU MedGemma 2 inference, the 2-Tier Aetheris Clinical Cockpit, Abby 2.0 (strictly clinician-only), an 81-condition CY2027 CMS-HCC V28 register with Tier C MedGemma batch verification, and the AI-Augmented EBM SuperNote with dual-channel FHIR R4 submission.
+
+Because prior plans fragmented across five documents and major December 2026 milestones (Aetheris Overhaul, Phase A Safety, Phase B Admin/CQL Retirement, Phase C Wiring, 81-Condition V28 + Tier C, and AI-Augmented SuperNote) have now **all merged into `main`**, overall completion is best measured against three distinct milestones:
+
+| Readiness Horizon | Honest Completion | What It Means Today |
+| :--- | :---: | :--- |
+| **Core Platform & Pilot-Ready Demo Engineering** | **~81%** | Live in production (`HTTP 200`), 97/97 migrations applied, 1,341 unit tests + 40 E2E tests, HL7 US Core 7.0 / QI-Core 7.0.2 / DEQM 5.0.0 passing (`0 errors, 0 warnings`), major clinical/AI/admin surfaces merged. |
+| **Functional Product Completeness (In-Code, Zero-Fake)** | **~70%** | **42 discrete in-code checklist items (`GC-01`–`GC-42`) remain**, concentrated in 5 immediate security/math/ops fixes, 10 clinical workflow persistence gaps (Phase D), 8 SRE/observability hardening items, 6 conformance fixture expansions, and docs/ledger alignment. |
+| **Regulated Enterprise Customer Go-Live** | **~52%** | Additionally gated by **14 external / clinical-governance / legal / infrastructure blockers (`EB-01`–`EB-14`)** that cannot be closed by code alone (Epic/Oracle vendor credentials, Cypress CVU+/QPP sandbox, HIPAA/BAA package, provider-identity policy, 345 GB restore drill, heavy DB indexes, UDAP/TEFCA certs, external data feeds). |
+
+### 1.1 Multi-Track Completion Scorecard
+
+| Track | In-Code % | Live / Enterprise % | Shipped & Verified on `main` (`7e1928c`) | Primary Remaining Gaps |
+| :--- | :---: | :---: | :--- | :--- |
+| **1. Core Warehouse, Search & Auth/Security** | **92%** | **82%** | ~1.0M-patient `phm_edw`/`phm_star`, 97 applied migrations (`001`–`098`), Solr 2 cores + CDC (`active_ind`-aware), local JWT + Authentik OIDC + TOTP MFA + invites + password reset + session revoke + PHI-safe logging/Sentry redaction | SuperNote `requirePatientAccess` (`GC-01`), durable audit outbox (`GC-28`), provider-identity binding (`EB-01`), 6 high npm advisories (`GC-31`) |
+| **2. Aetheris Cockpit & Clinical Truthfulness (Phase A)** | **85%** | **72%** | Two-tier dark/light adaptive cockpit, A1–A9 complete (Layer 4 `422` commit veto, server-derived problem-list writes, `patients:write`, honest EHR labels, Panel Command de-fabrication, missing≠normal, simulator banner, cloud-AI BAA PHI gate, token redaction) | Published AHA PREVENT (`GC-04`), eGFR discordance rule (`GC-05`), `procedure_performed`/`immunization` indexes (`EB-03`), `AETHERIS_DEMO_ARCHETYPES=false` in prod (`EB-02`) |
+| **3. AI SuperNote, Abby 2.0 & 81-Condition V28** | **90%** | **85%** | SuperNote APSO+EBM + Layer 4 + HL7 `AIAST` + 8-resource FHIR R4 Bundle (validated 0 errors), Abby 2.0 clinician-only harness, 81-condition V28 register + Tier C MedGemma batch verifier (`think:false`) | SuperNote `requirePatientAccess` (`GC-01`), SuperNote amend flow & dead `/clinical-notes` cleanup (`GC-09`, `GC-16`), `population-finder/index.test.ts` clean-shell env bug (`GC-02`) |
+| **4. Admin Console & Governance (Phase B)** | **88%** | **85%** | 3-pillar 15-page HFE console; SQL established as sole measure evaluator (CQL/QDM/drift cleanly retired); tenant registration, Bulk cancel, onboarding-profile fill, legacy FHIR endpoint dropped (`096`), dead tabs deleted | Remaining 6 Admin E2E contract areas (`GC-06`), 4 API mutation contract tests (`GC-07`), classic patient chart parity audit & deletion (`GC-08`) |
+| **5. Clinical Workflow Depth & Persistence (Phase D)** | **50%** | **45%** | Core clinical pages & APIs live (Care Lists, Population Finder, Close-the-Loop, Anticipatory AMP/MTM/Auto-Orders, Cohorts, Coding, Surveillance, Data Quality, Alerts) | Largest in-code product gap: cockpit dispositions in React state (`GC-10`), care-gap actions UI (`GC-11`), real delegation tasks (`GC-12`), 7 hydrated EHR families unshown (`GC-13`), outcomes UI (`GC-14`), cohort create/preview UI (`GC-15`), 3 rule families (`GC-17`), synthetic/zero trends (`GC-18`), Settings toggles/password UI (`GC-19`) |
+| **6. EHR Interoperability, EMPI & HIE** | **80%** | **45%** | SMART launch/handoff/ID-token validation, Backend Services JWKS, Bulk Data kickoff/poll/import/resume/cancel/tombstones/schedules, 21 FHIR resource hydrators, SanteMPI sidecar + steward UI, UDAP DCR module | SMART `fhirUser`→user & PCP attribution (`GC-20`), multi-100k Bulk drain batching (`GC-21`), SanteMPI calibration (`GC-22`); externally gated by Epic/Oracle certs (`EB-05`), UDAP/TEFCA CA certs (`EB-13`), payer/ADT feeds (`EB-14`) |
+| **7. Quality Measures & Standards Conformance (Phase F)** | **70%** | **40%** | 399 SQL measures, 45 bundles, 1,545 VSAC value sets, SQL-sourced `$evaluate-measure` MeasureReport, US Core 7.0 + QI-Core 7.0.2 + DEQM 5.0.0 validated (`0 errors`), local QRDA/QPP CI checks | MeasureReport fixtures (`GC-32`), QRDA Cat I data elements (`GC-33`), QI-Core/DEQM fixture matrices (`GC-34`, `GC-35`), SMART Health IT CI test (`GC-36`), real Conformance/DQ live telemetry (`GC-37`); externally gated by Cypress CVU+/QPP sandbox (`EB-06`) |
+| **8. SRE, Observability & Operations (Phase C7 + E)** | **65%** | **55%** | `medgnosis-api`, `medgnosis-worker`, `medgnosis-auto-deploy`, `medgnosis-cdc`, `santempi-audit-watchdog.timer`, Docker Solr/SanteMPI active; deployment & incident runbooks complete | `aetheris-engine.service` inactive (`GC-03`), Redis cleanup (`GC-24`), `/health/deps` (`GC-25`), fail-loud deploy (`GC-26`), route latency telemetry (`GC-27`), durable audit outbox (`GC-28`), alerting & retention (`GC-29`, `GC-30`), 345 GB restore drill (`EB-08`) |
+| **9. Source of Truth, Docs & Go-Live Compliance (Phase G + 9)** | **45%** | **25%** | Comprehensive Introduction Guide, SuperNote Monograph, Research Compendium, Knowledge Base, operational runbooks | Hardcoded stale `RoadmapLedger.tsx` (`GC-38`), doc drift across 6 core files (`GC-39`), static RBAC UI array (`GC-40`), known-limitations/workflow guides (`GC-41`), merged worktree cleanup (`GC-42`), HIPAA/BAA & pilot governance (`EB-10`–`EB-12`) |
+
+### 1.2 Empirical Verification Snapshot (Run 2026-12-22 on `main` @ `7e1928c`)
+
+| Verification Gate | Result | Exact Evidence |
+| :--- | :---: | :--- |
+| `npm run typecheck` | **PASS** | All 5 workspaces (`@medgnosis/{api,web,db,shared,solr}` + `tsconfig.e2e.json`), 8/8 Turbo tasks green |
+| `npm run lint` | **PASS** | 0 errors across API & Web (2 pre-existing `react-hooks/exhaustive-deps` warnings in `CohortManagerPage.tsx`) |
+| Unit tests — `@medgnosis/api` | **WARN (1 env bug)** | **133/133 suites (1,187 tests + 1 skipped smoke) PASS** when `DATABASE_URL` is set; `src/routes/population-finder/index.test.ts` fails in a clean shell without `DATABASE_URL` (`GC-02`) |
+| Unit tests — `@medgnosis/web` | **PASS** | 35/35 files, **74 tests passed** |
+| Unit tests — `@medgnosis/shared` | **PASS** | 1/1 file, **43 tests passed** |
+| Unit tests — `@medgnosis/solr` | **PASS** | 3/3 files, **22 tests passed** |
+| Unit tests — `aetheris/aegis-clinical-engine` | **PASS** | `pytest`: **15/15 tests passed** in 0.26s |
+| Playwright E2E inventory (`apps/web/e2e/`) | **40 tests / 14 specs** | Auth, MFA, invite, password reset, settings, SMART launch, protected routes, role workflows, admin smoke + contracts, panel/patient cockpit, Abby 2.0, SuperNote FHIR (mocked frontend server) |
+| Production migrations (`release:migrations`) | **PASS** | **97 applied, 0 pending** (`001`–`098`, including `097_condition_register_v28.sql` & `098_supernote_fhir_submissions.sql`) |
+| `./scripts/fhir-validate.sh` (HL7 `v6.9.10`) | **PASS** | **0 errors, 0 warnings** across 5 fixtures (`patient`, `condition`, `observation`, `supernote-document-reference`, `supernote-augmentation-bundle`) against US Core 7.0.0 + QI-Core 7.0.2 |
+| `./scripts/deqm-validate.sh` (DEQM 5.0.0) | **PASS** | **0 errors, 0 warnings** (`gaps-in-care-sample.json`) |
+| `./scripts/qrda-validate.sh` & `qpp-validate.sh` | **PASS (local)** | Local XML/JSON structural checks OK; external Cypress CVU+ & QPP sandbox skipped (env unset) |
+| `npm audit` security baseline | **PASS (0 critical)** | **0 critical**, **6 high**, **42 moderate** (`48` total) — tracked in `GC-31` |
+| Live host & public health | **ACTIVE (2 caveats)** | `https://medgnosis.acumenus.net/health` & `:3081/health` = `200 healthy`; `medgnosis-{api,worker,auto-deploy,cdc}` + `santempi-audit-watchdog.timer` active; **caveats:** `aetheris-engine.service` is `inactive` (`:8010` running manually outside systemd), and Redis retains failed/stale/foreign keys (`medgnosis-ai-insights:failed=3`, `medgnosis-measure-calc:failed=4`, stale repeat keys, `mindlog-*`) |
+
+### 1.3 Explicitly Retired Scope (Do Not Reopen Without Owner Decision)
+
+Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the following items from historical plans are **permanently retired** and excluded from the active backlog:
+
+- **CQL Engine, QDM Bridge, Semantic-Drift Review & CMS122 CQL Promotion:** Retired (`-21,992` LOC). SQL star-schema evaluation (`fact_measure_result.source = 'sql_bundle'`) is the sole measure evaluator. Historical Plan items `E1` (QDM shadow refresh), `F6` (QDM medication duration/actors), `F7` (CQL shadow measure decks), and `EXTERNAL-BLOCKED-ITEMS.md` #3 (CMS122 CQL promotion) are closed as retired. Existing DB tables stay read-only until an explicitly approved drop migration.
+- **Legacy SOAP Editor (`EncounterNotePage.tsx`, `SOAPSectionEditor.tsx`):** Replaced by AI-Augmented EBM SuperNote (`SuperNotePage.tsx`).
+- **Legacy Admin Shell (`AdminPage.tsx`, 10 `*Tab.tsx`), Legacy `DashboardPage.tsx`, Legacy FHIR Endpoints (`phm_edw.fhir_endpoint`, migration `096`), Legacy Mat-View Refresh & Unused OMOP Entity Exports:** Retired and removed.
+
+---
+
+## 2. Global Completion Checklist
+
+### Track 0 — Immediate Security, Clinical Safety & Regressions (P0 — Do First)
+
+- [x] **`GC-01` Enforce `requirePatientAccess` on all SuperNote routes.** *(Completed 2026-12-22, Wave 1)*
+  - *Resolution:* Added `requirePatientAccess(request, reply, patientId)` to `GET /:patientId`, `POST /:patientId/augment`, `POST /:patientId/submit-fhir`, and `POST /:patientId/finalize` (alongside existing guard on `GET /:patientId/submissions/:submissionId/bundle`) in `apps/api/src/routes/supernote/index.ts`, with 5-route `403` out-of-panel provider regression coverage in `apps/api/src/routes/supernote/index.test.ts`.
+- [x] **`GC-02` Fix clean-shell failure in `population-finder/index.test.ts`.** *(Completed 2026-12-22, Wave 1)*
+  - *Resolution:* Mocked `conditionDetector.js` and `tierCBatchVerifier.js` in `apps/api/src/routes/population-finder/index.test.ts` so `env -u DATABASE_URL npm run verify:release` passes 100% cleanly without exported DB environment variables.
+- [x] **`GC-03` Bring Aetheris Python sidecar (`:8010`) under systemd management.** *(Verified 2026-12-22, Wave 1)*
+  - *Evidence:* Confirmed `~/.config/systemd/user/aetheris-engine.service` is `enabled` and `active` with `Linger=yes` (`loginctl show-user smudoshi -p Linger`), and `http://127.0.0.1:8010/healthz` returns `200 {"status":"ok","engine":"AETHERIS 4-Layer Neuro-Symbolic Engine"}`.
+- [ ] **`GC-04` Implement published AHA PREVENT equations (`A10`).**
+  - *Gap:* `apps/api/src/services/clinicalCore/calculators.ts` (`calcPreventCvd`) uses a hand-tuned heuristic transparently labeled "PREVENT-inspired heuristic".
+  - *Done when:* Base and full 10- and 30-year total CVD, ASCVD, and HF coefficients are ported from a vetted reference implementation (e.g., `preventr` / AHA supplement — never from memory), golden-vector unit tests pass, and the "AHA PREVENT" label + HTI-1 registry validation metadata are restored.
+- [ ] **`GC-05` Resolve eGFR source discordance rule (`A11`).**
+  - *Gap:* Patient Cockpit displays recomputed CKD-EPI 2021 eGFR from serum creatinine while KDIGO staging, CKD ghost detection, and SGLT2i triggers use lab-reported eGFR (diverging dramatically on inconsistent records such as patient `5001`).
+  - *Done when:* Clinical owner approves authoritative eGFR rule (`EB-04`), one authoritative eGFR feeds both display and staging, and a >30% discordance badge surfaces whenever reported and computed values disagree.
+
+### Track 1 — Admin Parity, Contract Tests & Dead-Code Removal (P1 — Finish Phase B)
+
+- [ ] **`GC-06` Complete remaining Admin E2E body-validating contract tests (`B8`).**
+  - *Touchpoints:* `apps/web/e2e/admin-release-smoke.spec.ts` (or dedicated `admin-contracts.spec.ts`).
+  - *Done when:* Contract assertions cover Warehouse pipeline runner, Access (invite/role/deactivate), Identity merge/unmerge, Alerting dispatch payload, Clinical Knowledge mutations, and AI-CDS governance mutations.
+- [ ] **`GC-07` Complete remaining Admin API mutation contract tests (`E8`).**
+  - *Touchpoints:* `apps/api/src/routes/admin/index.test.ts` (and related route tests).
+  - *Done when:* Contract + PHI-safe audit tests cover `revoke-sessions`, `etl/run`, queue retry/resume, and knowledge rule status mutations.
+- [ ] **`GC-08` Classic patient chart parity audit & deletion (`B10`).**
+  - *Touchpoints:* `apps/web/src/pages/PatientDetailPage.tsx` (`/patients/:patientId/classic`), `apps/web/src/components/patient/*`, `apps/web/src/pages/cockpit/PatientCockpitPage.tsx`.
+  - *Done when:* Every API call and clinical control across the 9 classic tabs is audited against the cockpit chart, missing capabilities are ported (see `GC-11`, `GC-13`) or deliberately retired, and `/patients/:patientId/classic` + dead classic-only components are deleted per `CLAUDE.md` rule 5.
+- [ ] **`GC-09` Reconcile or retire legacy `/api/v1/clinical-notes` SOAP routes.**
+  - *Gap:* `apps/api/src/routes/clinical-notes/index.ts` (including legacy SOAP `/scribe`) has zero callers in `apps/web/src` after `EncounterNotePage.tsx` was replaced by `SuperNotePage.tsx`.
+  - *Done when:* Any required note-amendment capability is wired into SuperNote (`GC-16`) and unreferenced legacy SOAP endpoints/schemas/tests are removed per `CLAUDE.md` rule 5 (retaining `phm_edw.clinical_note` data intact).
+
+### Track 2 — Clinical Workflow Persistence & Truthfulness (P1 — Phase D)
+
+- [ ] **`GC-10` Persist cockpit clinical dispositions (`D1`).**
+  - *Gap:* Snooze 90d, Does Not Have, Dismiss, and CDS override reasons in `apps/web/src/pages/cockpit/PatientSections.tsx` exist in React state only.
+  - *Done when:* Forward-only migration creates `app.cockpit_disposition` (patient, item ref, action, reason, user, `expires_at`), API endpoints persist + PHI-safely audit dispositions (bridging `/population-finder/:id/reject` where applicable), and items stay suppressed across reloads until expiry.
+- [ ] **`GC-11` Care-gap close / defer / exception UI actions (`D2`).**
+  - *Gap:* `CareGapsTab.tsx` and cockpit prevention views are read-only despite existing `GET/PATCH /api/v1/care-gaps` endpoints.
+  - *Done when:* Clinicians with `patients:write` can close, defer, or document exclusions/exceptions directly from cockpit prevention and patient care-gap views with optimistic refresh and audit logging.
+- [ ] **`GC-12` Panel delegation creates real care-team tasks (`D3`).**
+  - *Gap:* `POST /api/v1/cockpit/panel/delegate` currently writes an audit log entry only (`no EHR tasks were created`).
+  - *Done when:* Delegation creates persistent care-team tasks (using `phm_edw.care_team_task` or Close-the-Loop worklist) surfaced in a care-coordinator worklist with honest `"Saved to Medgnosis worklist (not sent to EHR)"` labeling.
+- [ ] **`GC-13` Surface all hydrated EHR resource families in Patient Cockpit (`D4`).**
+  - *Gap:* `edwHydration.ts` hydrates 21 FHIR resource families, but patient APIs/cockpit only surface `DiagnosticReport` and `DocumentReference` beyond core problems/labs/meds/allergies/encounters.
+  - *Done when:* `Immunization`, `CarePlan`, `Goal`, `CareTeam`, `MedicationDispense`, `MedicationAdministration`, and `ServiceRequest` are exposed via patient APIs and surfaced cleanly in Patient Cockpit (zero raw FHIR JSON), with `Immunization` feeding cockpit prevention once indexed (`EB-03`).
+- [ ] **`GC-14` Wire Close-the-Loop outcomes dashboard (`D5`).**
+  - *Gap:* `GET /api/v1/close-the-loop/outcomes` exists in backend but is not rendered in `apps/web/src/pages/CloseTheLoopPage.tsx`.
+  - *Done when:* Outcomes metrics (time-to-close, closure rate by type, 30/60/90d window toggle) render in `CloseTheLoopPage` with desktop and mobile-width Playwright E2E coverage.
+- [ ] **`GC-15` Cohort Manager create & preview UI + lint cleanup (`D6`).**
+  - *Gap:* `POST /api/v1/cohorts` and `POST /api/v1/cohorts/preview` are API-only; `CohortManagerPage.tsx` also carries the repo's only 2 ESLint warnings.
+  - *Done when:* Clinicians/analysts can author and live-preview ad-hoc cohorts in `CohortManagerPage.tsx`, and `npm run lint` reports **0 errors, 0 warnings** repo-wide.
+- [ ] **`GC-16` SuperNote amendment & draft soft-delete lifecycle (`D7`).**
+  - *Gap:* `SuperNotePage.tsx` supports assembly, AI augmentation, and attested FHIR submission, plus prior receipt viewing, but lacks a clinician-attested amendment workflow for finalized SuperNotes.
+  - *Done when:* Attesting clinicians can submit an audited amendment (`docStatus: 'amended'` / `clinical_note_amend` + linked FHIR provenance) with mandatory amendment reason and regression tests.
+- [ ] **`GC-17` Complete remaining rules-engine families (`D8`).**
+  - *Gap:* `apps/api/src/workers/rules-engine.ts` runs 4 rule families (care-gap overdue, abnormal vitals, critical labs, duplicate active medication); 3 planned families remain.
+  - *Done when:* Referral leakage, no-show risk, and unresolved-critical-alert escalation evaluators are implemented with duplicate suppression, auto-resolution, configurable thresholds, and unit fixtures.
+- [ ] **`GC-18` Replace synthetic Care Lists sparklines and zero Measures trend badges (`D9`).**
+  - *Gap:* `CareListsPage.tsx:77` synthesizes 6-month trend sparklines via `(p.patient_id * 31) % 7`, and `MeasuresPage.tsx:236` renders `<TrendBadge value={0} label="vs last month" />`.
+  - *Done when:* Nightly scheduler persists per-patient open-gap snapshots and `MeasuresPage` computes deltas from `fact_measure_result` history—or synthetic/placeholder trend widgets are removed until backed by real historical data.
+- [ ] **`GC-19` Settings honesty & self-service password change (`D10`).**
+  - *Gap:* Notification and data preference toggles in `SettingsPage.tsx` are persisted but unread by any backend service; `/api/v1/auth/change-password` is wired only to forced `ChangePasswordModal`, not self-service Settings.
+  - *Done when:* Unread preference toggles are removed or wired to real alert dispatch, and an additive Security tab section invokes existing `/api/v1/auth/change-password` without altering protected auth contracts.
+
+### Track 3 — EHR Interoperability, EMPI & UX/E2E Depth (P1/P2)
+
+- [ ] **`GC-20` SMART launch user association & imported-patient PCP attribution.**
+  - *Touchpoints:* `apps/api/src/routes/ehr/launch.ts`, `apps/api/src/services/ehr/smartPatientSync.ts`.
+  - *Done when:* SMART launch associates `fhirUser`/OIDC identity to a Medgnosis user per tenant policy and applies tenant-configurable provider access/PCP attribution when creating an imported Patient.
+- [ ] **`GC-21` Multi-100k Bulk hydration batched drain loop & tenant EDW breadth.**
+  - *Touchpoints:* `apps/api/src/services/ehr/edwHydration.ts` (`MAX_LIMIT = 50000` single-pass cap), `apps/api/src/workers/ehr-bulk-import.ts`.
+  - *Done when:* Bulk import worker loops cleanly across >50k staged resources per run without silent truncation and covers remaining tenant-specific patient-detail local matching.
+- [ ] **`GC-22` SanteMPI Phase 1 calibration & provenance polish.**
+  - *Touchpoints:* `apps/api/src/services/ehr/identity/`, SanteMPI container config (`docs/EMPI-SANTEMPI-SETUP.md`).
+  - *Done when:* MPI-sourced steward reviews record distinct `probabilistic_match` provenance (migration `088` already exists—verify end-to-end usage), source-system identity domains are registered for live feeds, and SanteMPI MatchConfiguration weights are tuned/verified against a labeled test set before enabling auto-attach.
+- [ ] **`GC-23` Richer SMART launch progress UX & authenticated write-path/mobile E2E.**
+  - *Touchpoints:* `apps/web/src/pages/SmartLaunchCompletePage.tsx`, `apps/web/e2e/`.
+  - *Done when:* Launch completion shows patient-context resolution progress; Playwright covers core authenticated write/incident flows (care-gap closure, disposition persist, alert ack, cohort/close-the-loop, and mobile-width patient/admin responsive checks).
+
+### Track 4 — SRE, Observability, Deployment & Host Hygiene (P1/P2 — Phase C7 + Phase E)
+
+- [x] **`GC-24` Redis queue & key hygiene (`C7`).** *(Completed 2026-12-22, Wave 1)*
+  - *Resolution:* Triaged all 7 historical failed Medgnosis jobs (`ai-insights`: 3 stalled Feb 2026; `measure-calc`: 4 stalled/ECONNREFUSED/old-truncate Feb–Jun 2026) and cleared them (0 failed queues remaining); deleted 30 stale `bull:medgnosis-nightly:repeat:*` keys while preserving repeat metadata and the active delayed job (`repeat:f3a40a0a00c868b79e2676ed8707ce34:1798009200000`); unlinked 2,074 `bull:mindlog-*` and 219 `bull:cope-*` keys per owner authorization.
+- [ ] **`GC-25` Add `/health/deps` deep dependency health endpoint (`E2`).**
+  - *Touchpoints:* `apps/api/src/routes/health.ts`, `apps/api/src/services/systemHealth.ts`.
+  - *Done when:* `/health` remains fast (`SELECT 1` only), while `/health/deps` checks PostgreSQL, Redis, BullMQ worker heartbeat, Solr, Aetheris sidecar (`:8010/healthz`), and SanteMPI (`:8099`) without retired CQL references, and Runtime Ops consumes it.
+- [ ] **`GC-26` Fail-loud auto-deploy & production deploy gates (`E3`).**
+  - *Touchpoints:* `scripts/auto-deploy.sh`, `scripts/deploy-production.sh`.
+  - *Done when:* Deploy scripts verify `/health/deps` + public-hostname smoke, preserve previous `apps/web/dist` and `apps/api/dist` on failure, emit an operator alert on failure, and exit non-zero (`deploy-production.sh:52` currently falls through if curl fails).
+- [ ] **`GC-27` Per-route API latency & error-rate telemetry (`E4`).**
+  - *Touchpoints:* `apps/api/src/app.ts`, `apps/web/src/pages/admin/ops/RuntimeOpsPage.tsx`.
+  - *Done when:* Fastify `onResponse` hook rolls up per-route p50/p95 latency and 4xx/5xx rates in Redis and surfaces them in Runtime Ops.
+- [ ] **`GC-28` Durable audit outbox & missing AI audit events (`E5`).**
+  - *Gap:* `apps/api/src/plugins/audit.ts:35` catches and swallows DB write failures; cockpit synthesis successes and Abby config `clear`/`offline` lack explicit audit coverage.
+  - *Done when:* Failed `audit_log` writes enqueue into a durable Redis outbox drained by a worker with backlog alerting, and cockpit synthesis successes + Abby config changes emit PHI-safe audit rows.
+- [ ] **`GC-29` Schedule mat-view ETL & activate production alerting (`E6`).**
+  - *Touchpoints:* `apps/api/src/workers/nightly-scheduler.ts`, `.env.production`.
+  - *Done when:* Star materialized-view refresh runs reliably on the nightly schedule and system/EHR-sync alerts dispatch once webhook credentials are configured (`EB-07`).
+- [ ] **`GC-30` Data retention & purge automation (`E7`).**
+  - *Done when:* Configurable purge jobs clean `fhir_ingest_staging` after confirmed EDW hydration (`N` days), expire generated export artifacts, and support scheduled audit-log archive exports (policy values confirmed in `EB-09`).
+- [ ] **`GC-31` Resolve remaining 6 high `npm audit` advisories (0 critical).**
+  - *Scope:* Audit and perform major-version upgrades (`openai`, `zod`, `@fastify/swagger-ui`, plus the 6th high advisory detected on 2026-12-22) in a dedicated worktree with full `npm run verify:release` + E2E regression validation.
+
+### Track 5 — Standards & Conformance In-Code Expansion (P2 — Phase F, SQL-Only)
+
+- [ ] **`GC-32` FHIR `MeasureReport` fixtures validated in CI (`F1`).**
+  - *Done when:* Representative SQL-derived individual and summary `MeasureReport` fixtures live under `apps/api/test-fixtures/fhir/` and pass `./scripts/fhir-validate.sh` / DEQM 5.0.0 in CI.
+- [ ] **`GC-33` QRDA Cat I clinical data-element entries (`F2`).**
+  - *Done when:* `apps/api/src/services/qrda/qrdaCat1.ts` emits patient clinical data entries (conditions, labs, encounters, procedures, medications) beyond population organizers and passes structural + unit validation.
+- [ ] **`GC-34` Expanded QI-Core 7.0.2 fixture matrix (`F3`).**
+  - *Done when:* Fixtures cover `Patient`, `Encounter`, `Condition`, `Observation` (lab + vital), `MedicationRequest`, `Procedure`, `Immunization`, and negation rationale, all passing `./scripts/fhir-validate.sh` (`0 errors`) in CI.
+- [ ] **`GC-35` Expanded Da Vinci DEQM 5.0.0 Gaps-in-Care fixture matrix (`F4`).**
+  - *Done when:* Open-gap, closed-gap, and prospective-gap DEQM bundles validate at `0 errors` in `./scripts/deqm-validate.sh`.
+- [ ] **`GC-36` Credential-free public SMART Health IT launch regression in CI (`F5`).**
+  - *Done when:* Automated regression exercises SMART discovery/launch contract against the public SMART Health IT fixture/profile without vendor secrets.
+- [ ] **`GC-37` Truthful Conformance validator telemetry & live DQ scorecard (`F8`).**
+  - *Gap:* `ConformanceDqPage.tsx` shows validator script/fixture presence rather than last execution results, and `dq_feed` still surfaces seeded migration-043 scorecard rows.
+  - *Done when:* Conformance chips reflect recorded validator run outcomes/timestamps and the 5-test DQ scorecard computes directly from `runDqScan()` worker results.
+
+### Track 6 — Source of Truth, Evidence Ledger & Repo Hygiene (P2 — Phase G)
+
+- [ ] **`GC-38` Rebuild Admin `RoadmapLedger` from evidence-backed shared data (`G1`).**
+  - *Gap:* `apps/web/src/pages/admin/ops/RoadmapLedger.tsx` still hardcodes a stale 12-item × 4-task array (48 tasks) with a fake local-only status dropdown and outdated claims (e.g., claims synthetic Care Lists sparklines, simulated surveillance, and Gemini escalation without caveat).
+  - *Done when:* Typed ledger lives in `packages/shared/src/roadmap/ledger.ts` mapped directly to this checklist (`GC-01`–`GC-42` + `EB-01`–`EB-14`), local status mutation is removed, and a unit test fails if any completed item lacks file/test evidence.
+- [ ] **`GC-39` Synchronize core docs to 2026-12-22 ground truth (`G2`/`G5`).**
+  - *Files:* `README.md`, `.env.example`, `docs/KNOWLEDGE_BASE.md`, `docs/superpowers/current-state.md`, `docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`, `docs/MEDGNOSIS-INTRODUCTION-GUIDE.md`.
+  - *Done when:* All six files accurately reflect: 97 applied migrations (`001`–`098`), SQL-only measure evaluator (retired CQL/QDM/CMS122 promotion), merged AI-Augmented SuperNote + 81-condition V28 + Tier C verifier, 15 Admin console pages, `AETHERIS_ENGINE_URL`/Abby/Gemini/OpenAI envs, and point to this Global Completion Checklist as the active master tracker.
+- [ ] **`GC-40` Single-source RBAC matrix in docs and Admin UI (`G3`).**
+  - *Touchpoints:* `apps/api/src/services/auth/permissions.ts`, `apps/web/src/pages/admin/platform/AccessAuthPage.tsx`, `docs/superpowers/runbooks/role-permission-matrix.md`.
+  - *Done when:* Runbook covers `/abby`, `/cockpit`, `/supernote`, `/admin/queues`, `/admin/ai/provider`, `/admin/knowledge/*`, and `patients:write`; `AccessAuthPage.tsx` renders from exported shared permission definitions instead of its hardcoded `RBAC_MATRIX` array.
+- [ ] **`GC-41` Publish Known Limitations & Operator Guides (`G4`).**
+  - *Done when:* A concise Known Limitations doc (linked in-app from Release Info / Help), Admin workflow runbook, and SQL Measure Governance guide are published and cross-linked.
+- [x] **`GC-42` Clean up merged worktrees and local feature branches.** *(Completed 2026-12-22, Wave 1)*
+  - *Resolution:* Removed merged worktrees `../Medgnosis-fc` (`feat/phase-b-retire`) and `../Medgnosis-supernote-ebm` (`feat/ai-augmented-supernote`), ran `git worktree prune`, and deleted all 13 merged local feature branches (`feat/*`, `feature/*`, `fix/*`).
+
+---
+
+## 3. External, Clinical-Governance & Enterprise Go-Live Blockers (Not Closable by Code Alone)
+
+Track these separately so code completion is never confused with organizational, vendor, or legal gates:
+
+- [ ] **`EB-01` Provider identity binding policy & migration:** Decide analyst/admin panel semantics and add `app_users.provider_id` inside the protected auth system (replaces `resolveProviderId` `LIMIT 1` org lookup so multiple clinicians in one org have distinct panels).
+- [ ] **`EB-02` Production clinical demo cutover:** Set `AETHERIS_DEMO_ARCHETYPES=false` in `.env.production` and disable/rebind the 2 seeded demo provider accounts and `SYN-AETH-*` rows before clinical go-live.
+- [ ] **`EB-03` Maintenance-window warehouse indexes:** Create concurrent patient-leading indexes on `phm_edw.procedure_performed` (195M rows) and `phm_edw.immunization` (14.7M rows) to unlock screening/immunization history (`A6` / `GC-13`) and replace `needs_history`.
+- [ ] **`EB-04` Clinical sign-off on math & staging rules:** Clinical reviewer sign-off on authoritative eGFR discordance rule (`GC-05` / `A11`) and AHA PREVENT golden-vector validation (`GC-04` / `A10`).
+- [ ] **`EB-05` Live EHR vendor sandbox & production credentials:** Register Medgnosis in Epic Showroom / Oracle Health developer portals, onboard tenants with env-referenced secrets, and capture interactive SMART launch + FHIR read + SuperNote `DocumentReference` write-back evidence.
+- [ ] **`EB-06` External regulatory reporting validators:** Run official Cypress CVU+ (`QRDA_CVU_CAT1_CMD` / `QRDA_CVU_CAT3_CMD`) and CMS QPP submission sandbox (`QPP_VALIDATE_CMD`) for the target reporting year and archive passing outputs before removing "not submission-ready" notices.
+- [ ] **`EB-07` Production alert destination & incident rehearsal:** Configure `EHR_SYNC_ALERTING_ENABLED=true`, `EHR_SYNC_ALERT_WEBHOOK_URL`, and `EHR_SYNC_ALERT_WEBHOOK_SECRET`, then execute and archive a stale-data / Bulk dead-letter rehearsal per runbooks.
+- [ ] **`EB-08` Backup/restore & Solr rebuild drills:** Execute a PostgreSQL restore drill (345 GB warehouse) and full Solr rebuild-from-DB per `deployment-runbooks.md` and record RTO/RPO evidence.
+- [ ] **`EB-09` Compliance retention policy sign-off:** Set organizationally approved retention periods for `fhir_ingest_staging`, export artifacts, and `audit_log` archiving (`GC-30`).
+- [ ] **`EB-10` HIPAA & BAA evidence package:** Document vendor inventory, AI provider mode & signed BAA status (if cloud PHI is enabled beyond zero-egress local MedGemma 2), hosting/backup controls, and exported access/audit evidence.
+- [ ] **`EB-11` Clinical safety governance package:** Ratify human-review policy, alert-fatigue/override monitoring thresholds, AI disclaimer/provenance rules, and EHR write-back enablement policy.
+- [ ] **`EB-12` Customer pilot checklist & training pack:** Finalize pilot tenant onboarding checklist (sandbox→prod, matching policy, initial Bulk load, DQ review, user onboarding, support escalation) and role training materials.
+- [ ] **`EB-13` UDAP PKI & TEFCA/HIE enrollment:** Obtain X.509 URI-SAN certificates from a UDAP/TEFCA-recognized CA (never Let's Encrypt) and complete aggregator (Health Gorilla / 1upHealth) or TEFCA Subparticipant onboarding (`docs/EMPI-UDAP-ENROLLMENT.md`).
+- [ ] **`EB-14` Live external data partner feeds:** Onboard payer attribution rosters, payer FHIR claims/EOB contracts, and a live HL7v2/ADT/FHIR Subscription event feed to move Surveillance out of simulator mode.
+
+---
+
+## 4. Recommended Execution Sequencing
+
+| Wave | Focus | Checklist IDs | Est. Effort | Exit Gate |
+| :---: | :--- | :--- | :---: | :--- |
+| **Wave 1** | Immediate Security, Test & Host Hygiene | `GC-01`, `GC-02`, `GC-03`, `GC-24`, `GC-42` | 1–2 days | SuperNote panel-scoped (`403` tested), clean-shell `npm run verify:release` 100% green, `aetheris-engine.service` active on boot, Redis & worktrees clean |
+| **Wave 2** | Clinical Math, Admin Contracts & Dead Code | `GC-04`, `GC-05`, `GC-06`, `GC-07`, `GC-08`, `GC-09` | 3–5 days | Published PREVENT & eGFR rule verified, full Admin E2E + API contract coverage, `/patients/:id/classic` & legacy `/clinical-notes` retired cleanly |
+| **Wave 3** | Clinical Workflow Persistence (Phase D) | `GC-10`–`GC-19` | 1–2 weeks | Zero React-only clinical dispositions, zero synthetic/zero trends, real delegation worklist, all hydrated EHR families surfaced, 0 lint warnings |
+| **Wave 4** | SRE, Observability & Audit Durability (Phase E) | `GC-25`–`GC-31` | 1 week | `/health/deps` live, fail-loud deploys, per-route p50/p95 telemetry, durable Redis audit outbox, retention & npm majors complete |
+| **Wave 5** | Interop, Conformance & Evidence Ledger (Phase F + G) | `GC-20`–`GC-23`, `GC-32`–`GC-41` | 1–2 weeks | Full QI-Core/DEQM/MeasureReport/QRDA Cat I CI matrices, live Conformance/DQ telemetry, typed evidence-backed `RoadmapLedger`, all core docs synced |
+| **Parallel** | Owner, Clinical, Vendor & Legal Gates | `EB-01`–`EB-14` | External | Signed governance/vendor/infra artifacts unblocking regulated enterprise go-live |
+
+---
+
+## 5. Global Definition of Done
+
+1. **Zero silent safety or auth bypasses:** Every clinical read/write path enforces `requirePatientAccess` and `patients:write`; every commit path enforces Layer 4 server-side; zero raw FHIR JSON in clinician surfaces; Abby remains strictly clinician-only.
+2. **Zero fabricated or unpersisted clinical state:** No synthetic sparklines, hardcoded zero trends, React-only dispositions, or unlabelled modeled/simulated outputs anywhere in the UI.
+3. **Zero dead code or doc/ledger drift:** Superseded routes/services are removed (`CLAUDE.md` rule 5); Admin `RoadmapLedger` and core docs are generated from or verified against live code and tests.
+4. **Reproducible release gates:** `npm run verify:release`, `npm run release:migrations -- --env-file .env.production`, HL7 FHIR/DEQM/QRDA/QPP validators, `aegis-clinical-engine` pytest, and Playwright E2E all pass cleanly from a fresh shell, with fail-loud deploy checks against `/health/deps`.
+5. **Clear boundary between code and enterprise go-live:** All `GC-01`–`GC-42` closed for functional completeness; `EB-01`–`EB-14` signed off with archived evidence prior to regulated production customer onboarding.

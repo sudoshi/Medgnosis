@@ -6,13 +6,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Fastify, { type FastifyRequest } from 'fastify';
 
-const { mockAuditLog, mockAssemble, mockFinalize, mockAugment, mockSubmitFhir, mockGetArtifact } = vi.hoisted(() => ({
+const {
+  mockAuditLog,
+  mockAssemble,
+  mockFinalize,
+  mockAugment,
+  mockSubmitFhir,
+  mockGetArtifact,
+  mockRequirePatientAccess,
+} = vi.hoisted(() => ({
   mockAuditLog: vi.fn(),
   mockAssemble: vi.fn(),
   mockFinalize: vi.fn(),
   mockAugment: vi.fn(),
   mockSubmitFhir: vi.fn(),
   mockGetArtifact: vi.fn(),
+  mockRequirePatientAccess: vi.fn(),
 }));
 
 // requirePatientWrite lives in utils/authz.js, which imports the db client.
@@ -30,7 +39,7 @@ vi.mock('../../utils/authz.js', async () => {
   const actual = await vi.importActual<typeof import('../../utils/authz.js')>('../../utils/authz.js');
   return {
     ...actual,
-    requirePatientAccess: vi.fn().mockResolvedValue(true),
+    requirePatientAccess: mockRequirePatientAccess,
     scopedProviderId: vi.fn().mockReturnValue(7),
   };
 });
@@ -89,6 +98,7 @@ beforeEach(() => {
   mockAugment.mockReset();
   mockSubmitFhir.mockReset();
   mockGetArtifact.mockReset();
+  mockRequirePatientAccess.mockReset().mockResolvedValue(true);
 });
 
 describe('GET /supernote/:patientId — deterministic, provenance-stamped, never finalized', () => {
@@ -423,6 +433,58 @@ describe('POST /supernote/:patientId/submit-fhir — attested FHIR R4 EHR submis
     expect(mockAugment).not.toHaveBeenCalled();
     expect(mockSubmitFhir).not.toHaveBeenCalled();
     expect(mockFinalize).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('enforces requirePatientAccess (403) across all SuperNote read and write routes for out-of-panel providers', async () => {
+    mockRequirePatientAccess.mockImplementation(async (_req, reply) => {
+      reply.status(403).send({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Patient is outside your assigned panel' },
+      });
+      return false;
+    });
+
+    const app = await buildApp(PROVIDER_USER);
+
+    const getRes = await app.inject({ method: 'GET', url: '/999' });
+    expect(getRes.statusCode).toBe(403);
+
+    const augRes = await app.inject({ method: 'POST', url: '/999/augment', payload: {} });
+    expect(augRes.statusCode).toBe(403);
+
+    const subRes = await app.inject({
+      method: 'POST',
+      url: '/999/submit-fhir',
+      payload: {
+        executive_synthesis: 'Out-of-panel attempt.',
+        curated_actions: [],
+        attested: true,
+        attestation_statement: 'Reviewed.',
+      },
+    });
+    expect(subRes.statusCode).toBe(403);
+
+    const bundleRes = await app.inject({
+      method: 'GET',
+      url: '/999/submissions/11111111-2222-4333-8444-555555555555/bundle',
+    });
+    expect(bundleRes.statusCode).toBe(403);
+
+    const finRes = await app.inject({
+      method: 'POST',
+      url: '/999/finalize',
+      payload: { ap: [{ icd10_code: 'I10', plan: 'Continue' }] },
+    });
+    expect(finRes.statusCode).toBe(403);
+
+    expect(mockRequirePatientAccess).toHaveBeenCalledTimes(5);
+    expect(mockAssemble).not.toHaveBeenCalled();
+    expect(mockAugment).not.toHaveBeenCalled();
+    expect(mockSubmitFhir).not.toHaveBeenCalled();
+    expect(mockGetArtifact).not.toHaveBeenCalled();
+    expect(mockFinalize).not.toHaveBeenCalled();
+    expect(mockAuditLog).not.toHaveBeenCalled();
     await app.close();
   });
 });

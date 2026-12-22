@@ -39,6 +39,7 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
         error: { code: 'VALIDATION_ERROR', message: 'Invalid patientId' },
       });
     }
+    if (!(await requirePatientAccess(request, reply, patientId))) return reply;
 
     const note = await assembleSuperNote(patientId);
     if (!note) {
@@ -62,6 +63,7 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
           error: { code: 'VALIDATION_ERROR', message: 'Invalid patientId' },
         });
       }
+      if (!(await requirePatientAccess(request, reply, patientId))) return reply;
 
       const parsed = superNoteAugmentSchema.safeParse(request.body ?? {});
       if (!parsed.success) {
@@ -108,6 +110,7 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
           error: { code: 'VALIDATION_ERROR', message: 'Invalid patientId' },
         });
       }
+      if (!(await requirePatientAccess(request, reply, patientId))) return reply;
 
       const parsed = superNoteFhirSubmitSchema.safeParse(request.body);
       if (!parsed.success) {
@@ -233,6 +236,15 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
     '/:patientId/finalize',
     { preHandler: requirePatientWrite },
     async (request, reply) => {
+    const patientId = parseInt(request.params.patientId, 10);
+    if (!Number.isFinite(patientId) || patientId <= 0) {
+      return reply.status(400).send({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid patientId' },
+      });
+    }
+    if (!(await requirePatientAccess(request, reply, patientId))) return reply;
+
     const parsed = superNoteFinalizeSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -244,7 +256,6 @@ export default async function superNoteRoutes(fastify: FastifyInstance): Promise
         },
       });
     }
-    const patientId = parseInt(request.params.patientId, 10);
     const authorUserId = request.user.sub;
 
     const result = await finalizeSuperNote(

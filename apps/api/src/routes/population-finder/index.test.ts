@@ -10,6 +10,8 @@ const { mockSql, mockApplyBulk, mockAuditLog } = vi.hoisted(() => ({
 
 vi.mock('@medgnosis/db', () => ({ sql: mockSql }));
 vi.mock('../../services/problemListService.js', () => ({ applyBulk: mockApplyBulk }));
+vi.mock('../../services/conditionDetector.js', () => ({ runExpandedConditionFinder: vi.fn() }));
+vi.mock('../../services/tierCBatchVerifier.js', () => ({ runTierCMedGemmaBatch: vi.fn() }));
 
 import populationFinderRoutes from './index.js';
 
