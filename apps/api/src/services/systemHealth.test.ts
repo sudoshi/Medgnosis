@@ -316,17 +316,31 @@ describe('getStandardsReadiness', () => {
     expect(readiness.checks).toEqual([
       expect.objectContaining({
         key: 'fhir',
-        label: 'FHIR US Core / QI-Core',
+        label: 'FHIR US Core 7.0 & QI-Core 7.0.2',
+        status: 'ok',
+        runtime_configured: true,
+        artifacts: expect.objectContaining({ present: 6, total: 6, missing: [] }),
+      }),
+      expect.objectContaining({
+        key: 'deqm',
+        label: 'Da Vinci DEQM 5.0.0',
         status: 'ok',
         runtime_configured: true,
         artifacts: expect.objectContaining({ present: 5, total: 5, missing: [] }),
       }),
       expect.objectContaining({
-        key: 'deqm',
-        label: 'Da Vinci DEQM',
+        key: 'qrda',
+        label: 'QRDA Cat I / III (SQL-Derived)',
         status: 'ok',
         runtime_configured: true,
-        artifacts: expect.objectContaining({ present: 3, total: 3, missing: [] }),
+        artifacts: expect.objectContaining({ present: 2, total: 2, missing: [] }),
+      }),
+      expect.objectContaining({
+        key: 'qpp',
+        label: 'CMS QPP JSON (SQL-Derived)',
+        status: 'ok',
+        runtime_configured: true,
+        artifacts: expect.objectContaining({ present: 2, total: 2, missing: [] }),
       }),
     ]);
   });
@@ -346,8 +360,8 @@ describe('getStandardsReadiness', () => {
       artifacts: { missing: ['/tmp/medgnosis-missing-validator.jar'] },
     });
     expect(readiness.issues).toEqual([
-      'FHIR US Core / QI-Core missing /tmp/medgnosis-missing-validator.jar',
-      'Da Vinci DEQM missing /tmp/medgnosis-missing-validator.jar',
+      'FHIR US Core 7.0 & QI-Core 7.0.2 missing /tmp/medgnosis-missing-validator.jar',
+      'Da Vinci DEQM 5.0.0 missing /tmp/medgnosis-missing-validator.jar',
     ]);
   });
 });

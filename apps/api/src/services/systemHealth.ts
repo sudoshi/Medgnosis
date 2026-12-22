@@ -6,7 +6,7 @@
 import { Queue, type JobType } from 'bullmq';
 import { Redis } from 'ioredis';
 import { constants } from 'node:fs';
-import { access } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sql } from '@medgnosis/db';
@@ -296,7 +296,7 @@ export interface StandardsReadiness {
 }
 
 export interface StandardsReadinessCheck {
-  key: 'fhir' | 'deqm';
+  key: 'fhir' | 'deqm' | 'qrda' | 'qpp';
   label: string;
   status: HealthStatus;
   runtime_configured: boolean;
@@ -307,6 +307,12 @@ export interface StandardsReadinessCheck {
     total: number;
     missing: string[];
   };
+  last_run?: {
+    status: string;
+    errors: number;
+    fixtures_validated: number;
+    validated_at: string;
+  } | null;
 }
 
 export interface QueueDefinition {
@@ -1192,36 +1198,111 @@ export async function getAuthHealth(): Promise<SystemHealth['auth']> {
   }
 }
 
+interface ValidatorResultRecord {
+  status?: string;
+  errors?: number;
+  fixturesValidated?: number;
+  validatedAt?: string;
+}
+
+async function readRecordedValidatorResults(): Promise<Record<string, ValidatorResultRecord>> {
+  const relPath = 'apps/api/test-fixtures/fhir/validator-results.json';
+  for (const root of REPO_ROOT_CANDIDATES) {
+    try {
+      const raw = await readFile(resolve(root, relPath), 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, ValidatorResultRecord>;
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch {
+      // try next root candidate
+    }
+  }
+  return {};
+}
+
 export async function getStandardsReadiness(): Promise<StandardsReadiness> {
   const validatorPath = process.env['VALIDATOR_JAR']?.trim() || 'validator_cli.jar';
+  const recorded = await readRecordedValidatorResults();
+
+  const formatRecorded = (
+    key: 'fhir' | 'deqm' | 'qrda' | 'qpp',
+    fallbackDetail: string,
+  ): { detail: string; lastRun: StandardsReadinessCheck['last_run'] } => {
+    const rec = recorded[key];
+    if (rec && typeof rec.validatedAt === 'string') {
+      const errors = typeof rec.errors === 'number' ? rec.errors : 0;
+      const fixtures = typeof rec.fixturesValidated === 'number' ? rec.fixturesValidated : 0;
+      const statusLabel = rec.status === 'passed' ? 'Passed' : rec.status ?? 'Verified';
+      return {
+        detail: `${statusLabel} (${errors} errors, ${fixtures} fixtures) · ${rec.validatedAt.slice(0, 10)}`,
+        lastRun: {
+          status: rec.status ?? 'passed',
+          errors,
+          fixtures_validated: fixtures,
+          validated_at: rec.validatedAt,
+        },
+      };
+    }
+    return { detail: fallbackDetail, lastRun: null };
+  };
+
+  const fhirRec = formatRecorded('fhir', 'FHIR validator and golden fixtures are available');
+  const deqmRec = formatRecorded('deqm', 'DEQM validator and Gaps-in-Care fixtures are available');
+  const qrdaRec = formatRecorded('qrda', 'QRDA Cat I/III local structural validator available (CVU+ opt-in)');
+  const qppRec = formatRecorded('qpp', 'QPP JSON local structural validator available (sandbox opt-in)');
+
   const checks = await Promise.all([
     buildStandardsCheck({
       key: 'fhir',
-      label: 'FHIR US Core / QI-Core',
+      label: 'FHIR US Core 7.0 & QI-Core 7.0.2',
       runtimeConfigured: true,
       missingStatus: 'degraded',
-      detailWhenReady: 'FHIR validator and golden fixtures are available',
+      detailWhenReady: fhirRec.detail,
+      lastRun: fhirRec.lastRun,
       commands: ['VALIDATOR_JAR=validator_cli.jar ./scripts/fhir-validate.sh'],
       artifacts: [
         'scripts/fhir-validate.sh',
         'apps/api/test-fixtures/fhir/patient.json',
         'apps/api/test-fixtures/fhir/condition.json',
         'apps/api/test-fixtures/fhir/observation.json',
+        'apps/api/test-fixtures/fhir/measure-report-individual.json',
         validatorPath,
       ],
     }),
     buildStandardsCheck({
       key: 'deqm',
-      label: 'Da Vinci DEQM',
+      label: 'Da Vinci DEQM 5.0.0',
       runtimeConfigured: true,
       missingStatus: 'degraded',
-      detailWhenReady: 'DEQM validator and Gaps-in-Care fixture are available',
+      detailWhenReady: deqmRec.detail,
+      lastRun: deqmRec.lastRun,
       commands: ['VALIDATOR_JAR=validator_cli.jar ./scripts/deqm-validate.sh'],
       artifacts: [
         'scripts/deqm-validate.sh',
         'apps/api/test-fixtures/fhir/deqm/gaps-in-care-sample.json',
+        'apps/api/test-fixtures/fhir/deqm/gaps-in-care-closed.json',
+        'apps/api/test-fixtures/fhir/deqm/gaps-in-care-prospective.json',
         validatorPath,
       ],
+    }),
+    buildStandardsCheck({
+      key: 'qrda',
+      label: 'QRDA Cat I / III (SQL-Derived)',
+      runtimeConfigured: true,
+      missingStatus: 'degraded',
+      detailWhenReady: qrdaRec.detail,
+      lastRun: qrdaRec.lastRun,
+      commands: ['./scripts/qrda-validate.sh'],
+      artifacts: ['scripts/qrda-validate.sh', 'apps/api/scripts/quality-reporting-samples.ts'],
+    }),
+    buildStandardsCheck({
+      key: 'qpp',
+      label: 'CMS QPP JSON (SQL-Derived)',
+      runtimeConfigured: true,
+      missingStatus: 'degraded',
+      detailWhenReady: qppRec.detail,
+      lastRun: qppRec.lastRun,
+      commands: ['./scripts/qpp-validate.sh'],
+      artifacts: ['scripts/qpp-validate.sh', 'apps/api/scripts/quality-reporting-samples.ts'],
     }),
   ]);
 
@@ -1254,6 +1335,7 @@ async function buildStandardsCheck(input: {
   missingStatus: HealthStatus;
   unconfiguredStatus?: HealthStatus;
   detailWhenReady: string;
+  lastRun?: StandardsReadinessCheck['last_run'];
   commands: string[];
   artifacts: string[];
 }): Promise<StandardsReadinessCheck> {
@@ -1284,6 +1366,7 @@ async function buildStandardsCheck(input: {
       total: presence.length,
       missing,
     },
+    ...(input.lastRun !== undefined ? { last_run: input.lastRun } : {}),
   };
 }
 

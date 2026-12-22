@@ -45,7 +45,26 @@ const cat1 = buildQrdaCat1(
       },
     },
   ],
-  { period: { start: `${reportingYear}-01-01`, end: `${reportingYear}-12-31` } },
+  {
+    period: { start: `${reportingYear}-01-01`, end: `${reportingYear}-12-31` },
+    clinicalData: {
+      conditions: [
+        { code: '44054006', display: 'Type 2 diabetes mellitus', onsetDate: '2021-03-10' },
+      ],
+      labs: [
+        { loincCode: '4548-4', display: 'Hemoglobin A1c/Hemoglobin.total in Blood', value: 7.4, unit: '%', effectiveDate: `${reportingYear}-06-15` },
+      ],
+      encounters: [
+        { code: '99214', display: 'Office or other outpatient visit', startDate: `${reportingYear}-06-15`, endDate: `${reportingYear}-06-15` },
+      ],
+      procedures: [
+        { code: '73761001', display: 'Colonoscopy', performedDate: `${reportingYear}-05-10` },
+      ],
+      medications: [
+        { rxnormCode: '860975', display: 'metformin hydrochloride 500 MG Extended Release Oral Tablet', startDate: `${reportingYear}-01-15` },
+      ],
+    },
+  },
 );
 
 const cat3 = buildQrdaCat3({

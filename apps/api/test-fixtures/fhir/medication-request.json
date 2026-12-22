@@ -1,0 +1,28 @@
+{
+  "resourceType": "MedicationRequest",
+  "id": "medreq-1001",
+  "meta": {
+    "profile": [
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationrequest"
+    ]
+  },
+  "status": "active",
+  "intent": "order",
+  "medicationCodeableConcept": {
+    "coding": [
+      {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "1545653",
+        "display": "empagliflozin 10 MG Oral Tablet"
+      }
+    ],
+    "text": "Empagliflozin 10 mg oral tablet"
+  },
+  "subject": {
+    "reference": "Patient/12345"
+  },
+  "authoredOn": "2026-06-15T14:20:00Z",
+  "requester": {
+    "display": "Dr. Primary Care"
+  }
+}

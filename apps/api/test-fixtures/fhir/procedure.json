@@ -1,0 +1,24 @@
+{
+  "resourceType": "Procedure",
+  "id": "proc-1001",
+  "meta": {
+    "profile": [
+      "http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure"
+    ]
+  },
+  "status": "completed",
+  "code": {
+    "coding": [
+      {
+        "system": "http://snomed.info/sct",
+        "code": "73761001",
+        "display": "Colonoscopy"
+      }
+    ],
+    "text": "Colonoscopy"
+  },
+  "subject": {
+    "reference": "Patient/12345"
+  },
+  "performedDateTime": "2026-05-10T10:00:00Z"
+}

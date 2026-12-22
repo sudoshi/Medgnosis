@@ -90,7 +90,7 @@ export function ConformanceDqPage() {
   });
 
   const standards = healthQ.data?.data?.standards;
-  const checkByKey = (key: 'cql' | 'fhir' | 'deqm') =>
+  const checkByKey = (key: 'fhir' | 'deqm' | 'qrda' | 'qpp') =>
     standards?.checks.find((c) => c.key === key);
   const feeds = feedsQ.data?.data ?? [];
   const findings = findingsQ.data?.data ?? [];
@@ -150,10 +150,15 @@ export function ConformanceDqPage() {
               note: checkByKey('deqm')?.detail ?? 'Validated against Da Vinci DEQM fixture bundles.',
             },
             {
-              title: 'HAPI CQL + QRDA Cat I/III + QPP JSON',
-              status: checkByKey('cql')?.status ?? 'degraded',
+              title: 'SQL-Derived QRDA Cat I/III & QPP JSON',
+              status:
+                checkByKey('qrda')?.status === 'ok' && checkByKey('qpp')?.status === 'ok'
+                  ? 'ok'
+                  : checkByKey('qrda')?.status ?? 'degraded',
               cmd: './scripts/qrda-validate.sh && ./scripts/qpp-validate.sh',
-              note: checkByKey('cql')?.detail ?? 'Local structural checks green; Cypress CVU+ & QPP sandbox opt-in.',
+              note:
+                checkByKey('qrda')?.detail ??
+                'Local structural checks green; Cypress CVU+ & QPP sandbox opt-in.',
             },
           ].map((gate) => (
             <div key={gate.title} className="neo-well p-2.5 space-y-1 min-w-0">

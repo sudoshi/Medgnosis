@@ -119,18 +119,14 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
 
 ### Track 3 — EHR Interoperability, EMPI & UX/E2E Depth (P1/P2)
 
-- [ ] **`GC-20` SMART launch user association & imported-patient PCP attribution.**
-  - *Touchpoints:* `apps/api/src/routes/ehr/launch.ts`, `apps/api/src/services/ehr/smartPatientSync.ts`.
-  - *Done when:* SMART launch associates `fhirUser`/OIDC identity to a Medgnosis user per tenant policy and applies tenant-configurable provider access/PCP attribution when creating an imported Patient.
-- [ ] **`GC-21` Multi-100k Bulk hydration batched drain loop & tenant EDW breadth.**
-  - *Touchpoints:* `apps/api/src/services/ehr/edwHydration.ts` (`MAX_LIMIT = 50000` single-pass cap), `apps/api/src/workers/ehr-bulk-import.ts`.
-  - *Done when:* Bulk import worker loops cleanly across >50k staged resources per run without silent truncation and covers remaining tenant-specific patient-detail local matching.
-- [ ] **`GC-22` SanteMPI Phase 1 calibration & provenance polish.**
-  - *Touchpoints:* `apps/api/src/services/ehr/identity/`, SanteMPI container config (`docs/EMPI-SANTEMPI-SETUP.md`).
-  - *Done when:* MPI-sourced steward reviews record distinct `probabilistic_match` provenance (migration `088` already exists—verify end-to-end usage), source-system identity domains are registered for live feeds, and SanteMPI MatchConfiguration weights are tuned/verified against a labeled test set before enabling auto-attach.
-- [ ] **`GC-23` Richer SMART launch progress UX & authenticated write-path/mobile E2E.**
-  - *Touchpoints:* `apps/web/src/pages/SmartLaunchCompletePage.tsx`, `apps/web/e2e/`.
-  - *Done when:* Launch completion shows patient-context resolution progress; Playwright covers core authenticated write/incident flows (care-gap closure, disposition persist, alert ack, cohort/close-the-loop, and mobile-width patient/admin responsive checks).
+- [x] **`GC-20` SMART launch user association & imported-patient PCP attribution.** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Added tenant-configurable `smartUserPolicy.ts` (`smartUserPolicy.test.ts`, both policies OFF by default via `ehr_tenant.metadata.smart_user_association` and `smart_pcp_attribution`) wired into `POST /api/v1/ehr/launch/complete` (`launch.ts`) with PHI-safe audit flags (`fhirUserAssociated`, `pcpAttributed`), leaving protected `/api/v1/auth` contracts untouched.
+- [x] **`GC-21` Multi-100k Bulk hydration batched drain loop & tenant EDW breadth.** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Verified `drainStagedRunToEdw()` in `edwHydration.ts` (wired into `bulkData.ts`) loops bounded batches via crosswalk-exclusion (`MAX_DRAIN_BATCHES = 2000`), updated stale cap comment, and added a 120,000-row multi-batch drain regression test in `edwHydration.test.ts`.
+- [x] **`GC-22` SanteMPI Phase 1 calibration & provenance polish.** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Verified end-to-end `probabilistic_match` steward-review provenance in `resolvePatientIdentity.ts` + `identityRepository.ts`, and added a reproducible labeled-pair `MatchConfiguration` calibration benchmark (`mpiCalibration.test.ts`) verifying 0% false auto-merge (overlay safety) on twins/household near-misses while keeping live auto-attach disabled (`MPI_ENABLED=false`).
+- [x] **`GC-23` Richer SMART launch progress UX & authenticated write-path/mobile E2E.** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Added 3-step live patient-context resolution progress tracker to `SmartLaunchCompletePage.tsx` and added `apps/web/e2e/clinical-write-paths.spec.ts` (3 tests: cockpit Snooze 90d disposition persist, care-gap closure + alert ack, and mobile 390×844 Patient Cockpit + Admin Command checks; 52/52 total E2E green).
 
 ### Track 4 — SRE, Observability, Deployment & Host Hygiene (P1/P2 — Phase C7 + Phase E)
 
@@ -153,19 +149,18 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
 
 ### Track 5 — Standards & Conformance In-Code Expansion (P2 — Phase F, SQL-Only)
 
-- [ ] **`GC-32` FHIR `MeasureReport` fixtures validated in CI (`F1`).**
-  - *Done when:* Representative SQL-derived individual and summary `MeasureReport` fixtures live under `apps/api/test-fixtures/fhir/` and pass `./scripts/fhir-validate.sh` / DEQM 5.0.0 in CI.
-- [ ] **`GC-33` QRDA Cat I clinical data-element entries (`F2`).**
-  - *Done when:* `apps/api/src/services/qrda/qrdaCat1.ts` emits patient clinical data entries (conditions, labs, encounters, procedures, medications) beyond population organizers and passes structural + unit validation.
-- [ ] **`GC-34` Expanded QI-Core 7.0.2 fixture matrix (`F3`).**
-  - *Done when:* Fixtures cover `Patient`, `Encounter`, `Condition`, `Observation` (lab + vital), `MedicationRequest`, `Procedure`, `Immunization`, and negation rationale, all passing `./scripts/fhir-validate.sh` (`0 errors`) in CI.
-- [ ] **`GC-35` Expanded Da Vinci DEQM 5.0.0 Gaps-in-Care fixture matrix (`F4`).**
-  - *Done when:* Open-gap, closed-gap, and prospective-gap DEQM bundles validate at `0 errors` in `./scripts/deqm-validate.sh`.
-- [ ] **`GC-36` Credential-free public SMART Health IT launch regression in CI (`F5`).**
-  - *Done when:* Automated regression exercises SMART discovery/launch contract against the public SMART Health IT fixture/profile without vendor secrets.
-- [ ] **`GC-37` Truthful Conformance validator telemetry & live DQ scorecard (`F8`).**
-  - *Gap:* `ConformanceDqPage.tsx` shows validator script/fixture presence rather than last execution results, and `dq_feed` still surfaces seeded migration-043 scorecard rows.
-  - *Done when:* Conformance chips reflect recorded validator run outcomes/timestamps and the 5-test DQ scorecard computes directly from `runDqScan()` worker results.
+- [x] **`GC-32` FHIR `MeasureReport` fixtures validated in CI (`F1`).** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Added SQL-derived `measure-report-individual.json` (CMS122) and `measure-report-summary.json` (CMS165) under `apps/api/test-fixtures/fhir/`; both validated at `0 errors, 0 warnings` with HL7 FHIR Validator `v6.9.10` (`./scripts/fhir-validate.sh`).
+- [x] **`GC-33` QRDA Cat I clinical data-element entries (`F2`).** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Expanded `buildQrdaCat1()` (`qrdaCat1.ts`, `quality-reporting-samples.ts`, `qrdaCat1.test.ts`) to emit structured QDM clinical data-element entries (conditions, labs, encounters, procedures, medications) inside the `Patient Data` section; passed `./scripts/qrda-validate.sh` and unit tests (7/7).
+- [x] **`GC-34` Expanded QI-Core 7.0.2 fixture matrix (`F3`).** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Added `encounter.json`, `observation-vital-bp.json`, `medication-request.json`, `procedure.json`, `immunization.json`, and `procedure-not-done.json` (QI-Core 7.0.2 negation rationale with R5 cross-version `extension-Procedure.recorded`) alongside existing fixtures — all 13/13 validated at `0 errors, 0 warnings` via `./scripts/fhir-validate.sh`.
+- [x] **`GC-35` Expanded Da Vinci DEQM 5.0.0 Gaps-in-Care fixture matrix (`F4`).** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Added `gaps-in-care-closed.json` (`closed-gap`) and `gaps-in-care-prospective.json` (`prospective-gap`) alongside `gaps-in-care-sample.json` (`open-gap`), updated `scripts/deqm-validate.sh` to validate all bundles, and verified 3/3 bundles at `0 errors, 0 warnings` against Da Vinci DEQM 5.0.0.
+- [x] **`GC-36` Credential-free public SMART Health IT launch regression in CI (`F5`).** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* Added `apps/api/src/services/ehr/smartHealthItContract.test.ts` exercising `discoverSmartConfiguration`, `summarizeSmartConfiguration`, `summarizeCapabilityStatement`, `normalizeSmartScope`, and `smartPkceChallenge` against the public SMART Health IT R4 sandbox profile with zero vendor secrets.
+- [x] **`GC-37` Truthful Conformance validator telemetry & live DQ scorecard (`F8`).** *(Completed 2026-12-22, Wave 5A)*
+  - *Resolution:* All four validator scripts now record run telemetry to `apps/api/test-fixtures/fhir/validator-results.json`, surfaced via `getStandardsReadiness()` (`fhir`, `deqm`, `qrda`, `qpp`) and `ConformanceDqPage.tsx` (removing retired `"HAPI CQL"` copy); `GET /api/v1/data-quality/feeds` computes the 5-test DQ scorecard live from `phm_edw.dq_finding` + `etl_log` with clean fallback.
 
 ### Track 6 — Source of Truth, Evidence Ledger & Repo Hygiene (P2 — Phase G)
 

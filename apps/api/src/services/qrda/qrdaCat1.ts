@@ -33,8 +33,53 @@ export interface QrdaCat1MeasureResult {
   };
 }
 
+export interface QrdaCat1ClinicalCondition {
+  code: string;
+  codeSystem?: string;
+  display?: string;
+  onsetDate?: string;
+}
+
+export interface QrdaCat1ClinicalLab {
+  loincCode: string;
+  display?: string;
+  value: number | string;
+  unit?: string;
+  effectiveDate?: string;
+}
+
+export interface QrdaCat1ClinicalEncounter {
+  code: string;
+  codeSystem?: string;
+  display?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface QrdaCat1ClinicalProcedure {
+  code: string;
+  codeSystem?: string;
+  display?: string;
+  performedDate?: string;
+}
+
+export interface QrdaCat1ClinicalMedication {
+  rxnormCode: string;
+  display?: string;
+  startDate?: string;
+}
+
+export interface QrdaCat1ClinicalData {
+  conditions?: QrdaCat1ClinicalCondition[];
+  labs?: QrdaCat1ClinicalLab[];
+  encounters?: QrdaCat1ClinicalEncounter[];
+  procedures?: QrdaCat1ClinicalProcedure[];
+  medications?: QrdaCat1ClinicalMedication[];
+}
+
 export interface QrdaCat1Options {
   period: { start: string; end: string };
+  clinicalData?: QrdaCat1ClinicalData;
 }
 
 // Patient-level population type codes (HL7 measure population, codeSystem .5.4).
@@ -99,6 +144,106 @@ function measureOrganizer(m: QrdaCat1MeasureResult): string {
         </entry>`;
 }
 
+function clinicalDataEntries(data: QrdaCat1ClinicalData | undefined): string {
+  if (!data) return '';
+  const parts: string[] = [];
+
+  for (const cond of data.conditions ?? []) {
+    const cs = cond.codeSystem ?? '2.16.840.1.113883.6.96';
+    const dt = ymd(cond.onsetDate);
+    parts.push(`
+        <entry>
+          <act classCode="ACT" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.22.4.3" extension="2015-08-01"/>
+            <templateId root="2.16.840.1.113883.10.20.24.3.137" extension="2017-08-01"/>
+            <code code="CONC" codeSystem="2.16.840.1.113883.5.6"/>
+            <statusCode code="active"/>
+            <entryRelationship typeCode="SUBJ">
+              <observation classCode="OBS" moodCode="EVN">
+                <templateId root="2.16.840.1.113883.10.20.24.3.135" extension="2017-08-01"/>
+                <code code="282291009" codeSystem="2.16.840.1.113883.6.96" displayName="Diagnosis"/>
+                <statusCode code="completed"/>
+                ${dt ? `<effectiveTime><low value="${dt}"/></effectiveTime>` : ''}
+                <value xsi:type="CD" code="${esc(cond.code)}" codeSystem="${esc(cs)}"${cond.display ? ` displayName="${esc(cond.display)}"` : ''}/>
+              </observation>
+            </entryRelationship>
+          </act>
+        </entry>`);
+  }
+
+  for (const lab of data.labs ?? []) {
+    const dt = ymd(lab.effectiveDate);
+    const valAttr =
+      typeof lab.value === 'number'
+        ? `xsi:type="PQ" value="${lab.value}" unit="${esc(lab.unit ?? '1')}"`
+        : `xsi:type="ST"`;
+    const valNode =
+      typeof lab.value === 'number'
+        ? `<value ${valAttr}/>`
+        : `<value ${valAttr}>${esc(String(lab.value))}</value>`;
+    parts.push(`
+        <entry>
+          <observation classCode="OBS" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.38" extension="2017-08-01"/>
+            <code code="${esc(lab.loincCode)}" codeSystem="2.16.840.1.113883.6.1"${lab.display ? ` displayName="${esc(lab.display)}"` : ''}/>
+            <statusCode code="completed"/>
+            ${dt ? `<effectiveTime value="${dt}"/>` : ''}
+            ${valNode}
+          </observation>
+        </entry>`);
+  }
+
+  for (const enc of data.encounters ?? []) {
+    const cs = enc.codeSystem ?? '2.16.840.1.113883.6.12';
+    const lowDt = ymd(enc.startDate);
+    const highDt = ymd(enc.endDate ?? enc.startDate);
+    parts.push(`
+        <entry>
+          <encounter classCode="ENC" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.23" extension="2017-08-01"/>
+            <code code="${esc(enc.code)}" codeSystem="${esc(cs)}"${enc.display ? ` displayName="${esc(enc.display)}"` : ''}/>
+            <statusCode code="completed"/>
+            ${lowDt ? `<effectiveTime><low value="${lowDt}"/>${highDt ? `<high value="${highDt}"/>` : ''}</effectiveTime>` : ''}
+          </encounter>
+        </entry>`);
+  }
+
+  for (const proc of data.procedures ?? []) {
+    const cs = proc.codeSystem ?? '2.16.840.1.113883.6.96';
+    const dt = ymd(proc.performedDate);
+    parts.push(`
+        <entry>
+          <procedure classCode="PROC" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.64" extension="2017-08-01"/>
+            <code code="${esc(proc.code)}" codeSystem="${esc(cs)}"${proc.display ? ` displayName="${esc(proc.display)}"` : ''}/>
+            <statusCode code="completed"/>
+            ${dt ? `<effectiveTime value="${dt}"/>` : ''}
+          </procedure>
+        </entry>`);
+  }
+
+  for (const med of data.medications ?? []) {
+    const dt = ymd(med.startDate);
+    parts.push(`
+        <entry>
+          <substanceAdministration classCode="SBADM" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.41" extension="2017-08-01"/>
+            <statusCode code="active"/>
+            ${dt ? `<effectiveTime xsi:type="IVL_TS"><low value="${dt}"/></effectiveTime>` : ''}
+            <consumable>
+              <manufacturedProduct classCode="MANU">
+                <manufacturedMaterial>
+                  <code code="${esc(med.rxnormCode)}" codeSystem="2.16.840.1.113883.6.88"${med.display ? ` displayName="${esc(med.display)}"` : ''}/>
+                </manufacturedMaterial>
+              </manufacturedProduct>
+            </consumable>
+          </substanceAdministration>
+        </entry>`);
+  }
+
+  return parts.join('');
+}
+
 export function buildQrdaCat1(
   patient: QrdaCat1Patient,
   measureResults: QrdaCat1MeasureResult[],
@@ -107,6 +252,7 @@ export function buildQrdaCat1(
   const low = ymd(opts.period.start);
   const high = ymd(opts.period.end);
   const organizers = measureResults.map(measureOrganizer).join('');
+  const dataEntries = clinicalDataEntries(opts.clinicalData);
   const given = esc(patient.given ?? '');
   const family = esc(patient.family ?? '');
 
@@ -160,7 +306,7 @@ export function buildQrdaCat1(
           <templateId root="2.16.840.1.113883.10.20.24.2.1"/>
           <code code="55188-7" codeSystem="2.16.840.1.113883.6.1" displayName="Patient Data"/>
           <title>Patient Data</title>
-          <text>QDM patient-data elements for the reporting period.</text>
+          <text>QDM patient-data elements for the reporting period.</text>${dataEntries}
         </section>
       </component>
     </structuredBody>

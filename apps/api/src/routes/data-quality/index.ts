@@ -27,8 +27,64 @@ export default async function dataQualityRoutes(fastify: FastifyInstance): Promi
     return reply.send({ success: true, data: rows });
   });
 
-  // GET /data-quality/feeds — the five tests per feed + freshness
+  // GET /data-quality/feeds — the five tests per feed computed live from runDqScan() findings (GC-37 / F8)
   fastify.get('/feeds', async (_request, reply) => {
+    const [findingAggs, latestEtl] = await Promise.all([
+      sql<
+        Array<{
+          entity_table: string;
+          open_critical: number;
+          open_warning: number;
+          open_code_contract: number;
+          open_completeness: number;
+          confirmed_regressions: number;
+          last_scanned: string | null;
+        }>
+      >`
+        SELECT
+          entity_table,
+          COUNT(*) FILTER (WHERE status = 'open' AND severity = 'critical')::int AS open_critical,
+          COUNT(*) FILTER (WHERE status = 'open' AND severity = 'warning')::int AS open_warning,
+          COUNT(*) FILTER (WHERE status = 'open' AND detector = 'code_system_contract')::int AS open_code_contract,
+          COUNT(*) FILTER (WHERE status = 'open' AND detector IN ('missing_field', 'orphan_reference', 'stale_feed'))::int AS open_completeness,
+          COUNT(*) FILTER (WHERE is_regression = TRUE)::int AS confirmed_regressions,
+          MAX(created_date)::text AS last_scanned
+        FROM phm_edw.dq_finding
+        GROUP BY entity_table
+        ORDER BY entity_table
+      `.catch(() => []),
+      sql<Array<{ last_etl: string | null }>>`
+        SELECT MAX(created_date)::text AS last_etl
+        FROM phm_edw.etl_log
+        WHERE load_status = 'completed'
+      `.catch(() => []),
+    ]);
+
+    if (findingAggs.length > 0) {
+      const lastEtl = latestEtl[0]?.last_etl ?? null;
+      const liveRows = findingAggs.map((row) => {
+        const accurate = row.open_critical === 0;
+        const timely = row.last_scanned !== null || lastEtl !== null;
+        const complete = row.open_completeness === 0;
+        const understood = row.open_code_contract === 0;
+        const trusted = accurate && timely && complete && understood && row.confirmed_regressions === 0;
+        return {
+          feed_name: `EDW · ${row.entity_table}`,
+          source: 'live_dq_scan',
+          accurate,
+          timely,
+          complete,
+          understood,
+          trusted,
+          latency: 'Nightly DQ scan',
+          last_refreshed: row.last_scanned ?? lastEtl,
+          notes: `${row.open_critical} critical, ${row.open_warning} warning, ${row.confirmed_regressions} confirmed regression(s)`,
+        };
+      });
+      return reply.send({ success: true, data: liveRows });
+    }
+
+    // Fallback when no DQ scan findings have been recorded yet
     const rows = await sql`
       SELECT feed_name, source, accurate, timely, complete, understood, trusted, latency, last_refreshed, notes
       FROM phm_edw.dq_feed ORDER BY feed_name

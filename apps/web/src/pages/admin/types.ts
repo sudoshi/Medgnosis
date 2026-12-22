@@ -189,7 +189,7 @@ export interface SystemHealth {
   standards: {
     status: HealthStatusWire;
     checks: Array<{
-      key: 'fhir' | 'deqm';
+      key: 'fhir' | 'deqm' | 'qrda' | 'qpp';
       label: string;
       status: HealthStatusWire;
       runtime_configured: boolean;
@@ -200,6 +200,12 @@ export interface SystemHealth {
         total: number;
         missing: string[];
       };
+      last_run?: {
+        status: string;
+        errors: number;
+        fixtures_validated: number;
+        validated_at: string;
+      } | null;
     }>;
     issues: string[];
   };

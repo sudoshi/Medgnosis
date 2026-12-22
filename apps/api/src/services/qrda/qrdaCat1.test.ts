@@ -66,4 +66,28 @@ describe('buildQrdaCat1', () => {
     expect(x).toContain('&lt;Doe&gt;');
     expect(x).not.toContain('<Doe>');
   });
+
+  it('emits structured QDM clinical data-element entries for conditions, labs, encounters, procedures, and medications (GC-33)', () => {
+    const richXml = buildQrdaCat1(patient, measureResults, {
+      period: { start: '2026-01-01', end: '2026-12-31' },
+      clinicalData: {
+        conditions: [{ code: '44054006', display: 'Type 2 diabetes mellitus', onsetDate: '2021-03-10' }],
+        labs: [{ loincCode: '4548-4', display: 'HbA1c', value: 7.4, unit: '%', effectiveDate: '2026-06-15' }],
+        encounters: [{ code: '99214', display: 'Outpatient visit', startDate: '2026-06-15' }],
+        procedures: [{ code: '73761001', display: 'Colonoscopy', performedDate: '2026-05-10' }],
+        medications: [{ rxnormCode: '860975', display: 'Metformin 500mg', startDate: '2026-01-15' }],
+      },
+    });
+
+    expect(richXml).toContain('2.16.840.1.113883.10.20.24.3.135'); // Diagnosis
+    expect(richXml).toContain('44054006');
+    expect(richXml).toContain('2.16.840.1.113883.10.20.24.3.38'); // Lab Performed
+    expect(richXml).toContain('value="7.4"');
+    expect(richXml).toContain('2.16.840.1.113883.10.20.24.3.23'); // Encounter Performed
+    expect(richXml).toContain('99214');
+    expect(richXml).toContain('2.16.840.1.113883.10.20.24.3.64'); // Procedure Performed
+    expect(richXml).toContain('73761001');
+    expect(richXml).toContain('2.16.840.1.113883.10.20.24.3.41'); // Medication Active
+    expect(richXml).toContain('860975');
+  });
 });

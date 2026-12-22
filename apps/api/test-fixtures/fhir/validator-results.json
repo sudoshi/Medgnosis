@@ -1,0 +1,35 @@
+{
+  "fhir": {
+    "status": "passed",
+    "errors": 0,
+    "fixturesValidated": 13,
+    "igs": [
+      "hl7.fhir.us.core#7.0.0",
+      "hl7.fhir.us.qicore#7.0.2"
+    ],
+    "validatedAt": "2026-12-22T16:41:05.543Z"
+  },
+  "deqm": {
+    "status": "passed",
+    "errors": 0,
+    "fixturesValidated": 3,
+    "igs": [
+      "hl7.fhir.us.davinci-deqm#5.0.0"
+    ],
+    "validatedAt": "2026-12-22T16:41:54.656Z"
+  },
+  "qrda": {
+    "status": "passed_local_structural",
+    "errors": 0,
+    "fixturesValidated": 2,
+    "externalCvuValidated": false,
+    "validatedAt": "2026-12-22T16:41:55.479Z"
+  },
+  "qpp": {
+    "status": "passed_local_structural",
+    "errors": 0,
+    "fixturesValidated": 1,
+    "externalSandboxValidated": false,
+    "validatedAt": "2026-12-22T16:41:56.299Z"
+  }
+}

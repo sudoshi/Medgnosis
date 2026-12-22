@@ -1346,4 +1346,23 @@ describe('drainStagedRunToEdw', () => {
     expect(total.resourcesSkipped).toBe(10);
     expect(total.resourcesHydrated).toBe(0);
   });
+
+  it('drains multi-100k Bulk exports across batches above the 50k single-pass cap without truncation (GC-21)', async () => {
+    const pages = [
+      page({ resourcesSeen: 50_000, resourcesHydrated: 50_000, rowsInserted: 50_000 }),
+      page({ resourcesSeen: 50_000, resourcesHydrated: 50_000, rowsInserted: 50_000 }),
+      page({ resourcesSeen: 20_000, resourcesHydrated: 20_000, rowsInserted: 20_000 }),
+      page({ resourcesSeen: 0 }),
+    ];
+    const hydrate = vi.fn().mockImplementation(() => Promise.resolve(pages.shift()));
+
+    const total = await drainStagedRunToEdw(
+      { ingestRunId, ehrTenantId: 42, limit: 50_000 },
+      { hydrateStagedRunToEdw: hydrate as never },
+    );
+
+    expect(hydrate).toHaveBeenCalledTimes(4);
+    expect(total.resourcesHydrated).toBe(120_000);
+    expect(total.rowsInserted).toBe(120_000);
+  });
 });

@@ -12,6 +12,7 @@ import {
   findSmartLaunchSessionByState,
   loadSmartLaunchConfig,
 } from '../../services/ehr/smartLaunch.js';
+import { applySmartLaunchPolicies } from '../../services/ehr/smartUserPolicy.js';
 import type { SmartLaunchConfig } from '../../services/ehr/smartLaunch.js';
 
 interface LaunchParams {
@@ -153,12 +154,27 @@ export default async function ehrSmartLaunchRoutes(fastify: FastifyInstance): Pr
         return sendError(reply, 404, 'SMART_HANDOFF_INVALID', 'SMART launch handoff is invalid or expired');
       }
 
+      const patientSync = completed.session.launchContext['patientSync'] as
+        | { status?: string }
+        | undefined;
+      const policyOutcome = await applySmartLaunchPolicies({
+        ehrTenantId: completed.session.ehrTenantId,
+        orgId: completed.session.orgId,
+        authenticatedUserId: user.sub,
+        authenticatedProviderId: (user as { provider_id?: number }).provider_id ?? null,
+        patientId: completed.patientId,
+        patientSyncStatus: patientSync?.status ?? null,
+        launchContext: completed.session.launchContext,
+      });
+
       await auditSmartLaunch(request, 'ehr_smart_handoff_complete', 'ehr_smart_launch_session', completed.session.id, {
         ehrTenantId: completed.session.ehrTenantId,
         orgId: completed.session.orgId,
         userBound: true,
         appSessionBound: Boolean(user.session_id),
         patientResolved: completed.patientId !== null,
+        fhirUserAssociated: policyOutcome.fhirUserAssociated,
+        pcpAttributed: policyOutcome.pcpAttributed,
       });
       return reply.send({
         success: true,

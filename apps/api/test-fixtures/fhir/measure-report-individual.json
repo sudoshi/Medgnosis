@@ -1,0 +1,71 @@
+{
+  "resourceType": "MeasureReport",
+  "id": "mr-sql-cms122-individual",
+  "status": "complete",
+  "type": "individual",
+  "measure": "https://madie.cms.gov/Measure/CMS122",
+  "subject": {
+    "reference": "Patient/12345"
+  },
+  "date": "2026-12-22T00:00:00Z",
+  "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-31"
+  },
+  "improvementNotation": {
+    "coding": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/measure-improvement-notation",
+        "code": "decrease",
+        "display": "Decreased score indicates improvement"
+      }
+    ]
+  },
+  "group": [
+    {
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population"
+              }
+            ]
+          },
+          "count": 1
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "denominator"
+              }
+            ]
+          },
+          "count": 1
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "numerator"
+              }
+            ]
+          },
+          "count": 0
+        }
+      ]
+    }
+  ],
+  "evaluatedResource": [
+    {
+      "reference": "Condition/555"
+    },
+    {
+      "reference": "Observation/777"
+    }
+  ]
+}

@@ -45,3 +45,17 @@ if [ -n "${QRDA_CVU_CAT3_CMD:-}" ]; then
 else
   echo "[qrda-validate] QRDA_CVU_CAT3_CMD not set; skipped official Cat III CVU+ validation."
 fi
+
+node -e '
+  const fs = require("fs");
+  const path = "apps/api/test-fixtures/fhir/validator-results.json";
+  const prev = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path, "utf8")) : {};
+  prev.qrda = {
+    status: "passed_local_structural",
+    errors: 0,
+    fixturesValidated: 2,
+    externalCvuValidated: Boolean(process.env.QRDA_CVU_CAT1_CMD && process.env.QRDA_CVU_CAT3_CMD),
+    validatedAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(path, JSON.stringify(prev, null, 2) + "\n");
+'

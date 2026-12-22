@@ -115,6 +115,62 @@
           <code code="55188-7" codeSystem="2.16.840.1.113883.6.1" displayName="Patient Data"/>
           <title>Patient Data</title>
           <text>QDM patient-data elements for the reporting period.</text>
+        <entry>
+          <act classCode="ACT" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.22.4.3" extension="2015-08-01"/>
+            <templateId root="2.16.840.1.113883.10.20.24.3.137" extension="2017-08-01"/>
+            <code code="CONC" codeSystem="2.16.840.1.113883.5.6"/>
+            <statusCode code="active"/>
+            <entryRelationship typeCode="SUBJ">
+              <observation classCode="OBS" moodCode="EVN">
+                <templateId root="2.16.840.1.113883.10.20.24.3.135" extension="2017-08-01"/>
+                <code code="282291009" codeSystem="2.16.840.1.113883.6.96" displayName="Diagnosis"/>
+                <statusCode code="completed"/>
+                <effectiveTime><low value="20210310"/></effectiveTime>
+                <value xsi:type="CD" code="44054006" codeSystem="2.16.840.1.113883.6.96" displayName="Type 2 diabetes mellitus"/>
+              </observation>
+            </entryRelationship>
+          </act>
+        </entry>
+        <entry>
+          <observation classCode="OBS" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.38" extension="2017-08-01"/>
+            <code code="4548-4" codeSystem="2.16.840.1.113883.6.1" displayName="Hemoglobin A1c/Hemoglobin.total in Blood"/>
+            <statusCode code="completed"/>
+            <effectiveTime value="20260615"/>
+            <value xsi:type="PQ" value="7.4" unit="%"/>
+          </observation>
+        </entry>
+        <entry>
+          <encounter classCode="ENC" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.23" extension="2017-08-01"/>
+            <code code="99214" codeSystem="2.16.840.1.113883.6.12" displayName="Office or other outpatient visit"/>
+            <statusCode code="completed"/>
+            <effectiveTime><low value="20260615"/><high value="20260615"/></effectiveTime>
+          </encounter>
+        </entry>
+        <entry>
+          <procedure classCode="PROC" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.64" extension="2017-08-01"/>
+            <code code="73761001" codeSystem="2.16.840.1.113883.6.96" displayName="Colonoscopy"/>
+            <statusCode code="completed"/>
+            <effectiveTime value="20260510"/>
+          </procedure>
+        </entry>
+        <entry>
+          <substanceAdministration classCode="SBADM" moodCode="EVN">
+            <templateId root="2.16.840.1.113883.10.20.24.3.41" extension="2017-08-01"/>
+            <statusCode code="active"/>
+            <effectiveTime xsi:type="IVL_TS"><low value="20260115"/></effectiveTime>
+            <consumable>
+              <manufacturedProduct classCode="MANU">
+                <manufacturedMaterial>
+                  <code code="860975" codeSystem="2.16.840.1.113883.6.88" displayName="metformin hydrochloride 500 MG Extended Release Oral Tablet"/>
+                </manufacturedMaterial>
+              </manufacturedProduct>
+            </consumable>
+          </substanceAdministration>
+        </entry>
         </section>
       </component>
     </structuredBody>

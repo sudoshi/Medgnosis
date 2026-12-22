@@ -1,0 +1,63 @@
+{
+  "resourceType": "MeasureReport",
+  "id": "mr-sql-cms165-summary",
+  "status": "complete",
+  "type": "summary",
+  "measure": "https://madie.cms.gov/Measure/CMS165",
+  "date": "2026-12-22T00:00:00Z",
+  "period": {
+    "start": "2026-01-01",
+    "end": "2026-12-31"
+  },
+  "improvementNotation": {
+    "coding": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/measure-improvement-notation",
+        "code": "increase",
+        "display": "Increased score indicates improvement"
+      }
+    ]
+  },
+  "group": [
+    {
+      "population": [
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "initial-population"
+              }
+            ]
+          },
+          "count": 1200
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "denominator"
+              }
+            ]
+          },
+          "count": 1150
+        },
+        {
+          "code": {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/measure-population",
+                "code": "numerator"
+              }
+            ]
+          },
+          "count": 874
+        }
+      ],
+      "measureScore": {
+        "value": 0.76
+      }
+    }
+  ]
+}

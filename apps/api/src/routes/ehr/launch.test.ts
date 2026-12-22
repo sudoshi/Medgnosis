@@ -11,6 +11,17 @@ vi.mock('../../services/ehr/smartLaunch.js', () => ({
   loadSmartLaunchConfig: vi.fn(),
 }));
 
+vi.mock('../../services/ehr/smartUserPolicy.js', () => ({
+  applySmartLaunchPolicies: vi.fn().mockResolvedValue({
+    policy: { associateFhirUser: false, pcpAttributionPolicy: 'none' },
+    fhirUserRef: null,
+    fhirUserAssociated: false,
+    matchedUserId: null,
+    pcpAttributed: false,
+    attributedProviderId: null,
+  }),
+}));
+
 import ehrSmartLaunchRoutes from './launch.js';
 import {
   completeSmartLaunchCallback,
