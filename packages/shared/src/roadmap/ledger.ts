@@ -436,7 +436,7 @@ export const ROADMAP_TRACKS: readonly LedgerTrack[] = [
 ] as const;
 
 export const EXTERNAL_BLOCKERS: readonly ExternalBlockerItem[] = [
-  { id: 'EB-01', title: 'Provider identity binding migration (app_users.provider_id)', status: 'external_gate', owner: 'Security / Auth Owner', detail: 'Requires protected auth-system approval for multi-clinician org panel separation.' },
+  { id: 'EB-01', title: 'Provider identity binding migration (app_users.provider_id)', status: 'ratified', owner: 'Security / Auth Owner', detail: 'Authorized & completed 2026-12-22: migration 101_app_users_provider_id.sql, authoritative resolveProviderId, GET /admin/providers, and AccessAuthPage provider selector.' },
   { id: 'EB-02', title: 'Production clinical demo cutover', status: 'external_gate', owner: 'Clinical Ops', detail: 'Set AETHERIS_DEMO_ARCHETYPES=false and disable seeded SYN-AETH demo rows prior to patient go-live.' },
   { id: 'EB-03', title: 'Maintenance-window warehouse indexes (195M procedures / 14.7M immunizations)', status: 'external_gate', owner: 'DBA / Infra', detail: 'Create CONCURRENTLY indexes during maintenance window to unlock screening/immunization history.' },
   { id: 'EB-04', title: 'Clinical sign-off on PREVENT 2024 & authoritative eGFR rule', status: 'ratified', owner: 'Clinical Governance', detail: 'Ratified 2026-12-22 and implemented in Wave 2 (GC-04, GC-05).' },
@@ -474,8 +474,8 @@ export const KNOWN_LIMITATIONS_SUMMARY: readonly KnownLimitationEntry[] = [
     workaroundOrGate: 'EB-03 (Maintenance-window indexes)',
   },
   {
-    area: 'Multi-Clinician Org Panel Binding',
-    posture: 'Single-clinician-per-org resolution remains active inside the protected auth system until app_users.provider_id migration is approved.',
-    workaroundOrGate: 'EB-01 (Protected auth schema sign-off)',
+    area: 'SanteMPI Probabilistic Auto-Attach',
+    posture: 'SanteMPI Phase 1 sidecar and labeled-pair calibration suite (0% false auto-merge) are verified; live probabilistic auto-attach remains disabled (MPI_ENABLED=false) until clinical steward calibration sign-off.',
+    workaroundOrGate: 'EB-11 (Clinical safety governance)',
   },
 ] as const;

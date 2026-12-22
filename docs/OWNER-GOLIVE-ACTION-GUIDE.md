@@ -1,8 +1,8 @@
 # Medgnosis — Owner Go-Live Action Guide (`EB-01`–`EB-14`)
 
 > **Updated:** 2026-12-22
-> **Scope:** Step-by-step operator, clinical-governance, vendor, and legal instructions for the **13 remaining external go-live gates** that cannot be completed by automated code changes alone.
-> **Code Baseline:** All **42/42 in-code items (`GC-01`–`GC-42`)** are verified, merged on `main`, and live on `https://medgnosis.app`. `EB-04` (AHA PREVENT 2024 & authoritative eGFR clinical sign-off) was ratified on 2026-12-22.
+> **Scope:** Step-by-step operator, clinical-governance, vendor, and legal instructions for the **12 remaining external go-live gates** that cannot be completed by automated code changes alone.
+> **Code Baseline:** All **42/42 in-code items (`GC-01`–`GC-42`)** plus owner-approved **`EB-01`** (`app_users.provider_id`) and **`EB-04`** (AHA PREVENT 2024 & authoritative eGFR sign-off) are verified, merged on `main`, and live on `https://medgnosis.app`.
 
 ---
 
@@ -13,7 +13,7 @@ Work through these in four phases from fastest self-service host/ops actions to 
 | Phase | Gate IDs | Owner Role | Estimated Time |
 | :--- | :--- | :--- | :--- |
 | **Phase 1 — Host & DB Readiness** | `EB-03`, `EB-02`, `EB-07`, `EB-08` | SRE / DBA / Platform Owner | 1–2 maintenance windows |
-| **Phase 2 — Protected Auth & Retention Policy** | `EB-01`, `EB-09` | Platform Owner + Security Officer | 1–2 hours + review |
+| **Phase 2 — Compliance Retention Policy** | `EB-09` (`EB-01` completed 2026-12-22) | Platform Owner + Security Officer | 30 min review |
 | **Phase 3 — Vendor Sandboxes & Regulatory Validators** | `EB-05`, `EB-06`, `EB-13`, `EB-14` | Interop Engineer + Vendor Portals | 1–4 weeks (portal lead times) |
 | **Phase 4 — Enterprise Legal, Clinical & Pilot Governance** | `EB-10`, `EB-11`, `EB-12` | Privacy Officer, CMIO, Ops Lead | 1–2 weeks |
 
@@ -143,14 +143,10 @@ Confirm both `idx_immunization_patient_active` and `idx_procedure_performed_pati
 
 ## Phase 2 — Protected Auth & Retention Policy
 
-### 5. `EB-01` — Provider Identity Binding Policy & Migration (`app_users.provider_id`)
+### 5. `EB-01` — Provider Identity Binding (`app_users.provider_id`) — **COMPLETED (2026-12-22)**
 
-- **Why you must authorize this:** `public.app_users` is part of the **protected authentication system** (`.claude/rules/auth-system.md`), which automated waves are forbidden to alter without explicit owner authorization. Today, `resolveProviderId()` looks up a provider via `org_id` (`LIMIT 1`), which means two clinicians in the same org share a panel until explicit `app_users.provider_id` binding is added.
-- **Owner Decision Needed:**
-  1. Confirm whether `app_users.provider_id` should be a nullable `INTEGER REFERENCES phm_edw.provider(provider_id)` column added by migration `101_app_users_provider_id.sql`.
-  2. Confirm panel semantics for `analyst`, `care_coordinator`, and `admin` roles when `provider_id IS NULL` (full org panel vs. assigned care-team panel).
-  3. Confirm whether Admin → **Users, RBAC & Auth** (`/admin/platform/access`) should expose a provider selector dropdown when creating/editing `provider` accounts.
-- **Next Step:** Once you approve those three rules, ask your agent to implement `EB-01` inside a fresh worktree with full auth/RBAC regression tests.
+- **Status:** Authorized by owner and deployed via migration `101_app_users_provider_id.sql`.
+- **Operational Usage:** Open `https://medgnosis.app/admin/platform/access`, click **Invite User** or the edit icon on any clinician account, and choose their **Bound Provider (Panel Identity)** from `GET /api/v1/admin/providers`. Non-provider roles (`analyst`, `care_coordinator`, `admin`, `super_admin`) remain org/population-wide when unbound (`provider_id = NULL`).
 
 ---
 

@@ -166,12 +166,14 @@ test.describe('Admin mutation contracts (GC-06 / B8)', () => {
 
     await page.goto('/admin/platform/access');
 
-    // 1. Invite User (POST /admin/users)
+    // 1. Invite User (POST /admin/users with explicit EB-01 provider_id binding)
     await page.getByRole('button', { name: /Invite User/i }).click();
     const invDialog = page.getByRole('dialog');
     await invDialog.getByLabel(/First Name/i).fill('Maya');
     await invDialog.getByLabel(/Last Name/i).fill('Lin');
     await invDialog.getByLabel(/Email/i).fill('new.doc@medgnosis.test');
+    await invDialog.getByRole('combobox', { name: 'Bound Provider' }).click();
+    await page.getByRole('option', { name: /Dr\. Maya Lin/i }).click();
     await invDialog.getByRole('button', { name: /Send Invite/i }).click();
 
     await expect.poll(() => invites.length).toBe(1);
@@ -180,15 +182,18 @@ test.describe('Admin mutation contracts (GC-06 / B8)', () => {
       first_name: 'Maya',
       last_name: 'Lin',
       role: 'provider',
+      provider_id: 202,
     });
     const readyDialog = page.getByRole('dialog', { name: /Activation Link Ready/i });
     await expect(readyDialog).toBeVisible();
     await readyDialog.getByRole('button', { name: 'Close' }).first().click();
     await expect(readyDialog).toBeHidden();
 
-    // 2. Edit user (PATCH /admin/users/:id)
+    // 2. Edit user (PATCH /admin/users/:id with explicit provider_id binding)
     await page.getByTitle('Edit user or reactivate').first().click();
     const editDialog = page.getByRole('dialog');
+    await editDialog.getByRole('combobox', { name: 'Bound Provider' }).click();
+    await page.getByRole('option', { name: /Dr\. Elena Rostova/i }).click();
     await editDialog.getByRole('button', { name: /Save Changes/i }).click();
     await expect.poll(() => edits.length).toBe(1);
     expect(edits[0]?.url).toContain(`/admin/users/${managedUserId}`);
@@ -197,6 +202,7 @@ test.describe('Admin mutation contracts (GC-06 / B8)', () => {
       last_name: 'One',
       role: 'provider',
       is_active: true,
+      provider_id: 101,
     });
 
     // 3. Deactivate user (DELETE /admin/users/:id via Tier-2 guard)

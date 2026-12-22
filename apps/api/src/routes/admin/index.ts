@@ -599,6 +599,68 @@ export default async function adminRoutes(app: FastifyInstance) {
     return { success: true, data: { cohort: data, count: data.length } };
   });
 
+  app.get('/providers', async (req, reply) => {
+    const orgId = requestAdminOrgId(req);
+    if (!isGlobalAdminRequest(req) && orgId === null) return adminScopeError(reply);
+
+    const query = req.query as { q?: string; limit?: string };
+    const search = typeof query.q === 'string' ? query.q.trim() : '';
+    const parsedLimit = Number(query.limit ?? 100);
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(Math.floor(parsedLimit), 200) : 100;
+    const likePattern = `%${search}%`;
+
+    const providers = isGlobalAdminRequest(req)
+      ? await sql`
+          SELECT
+            provider_id,
+            first_name,
+            last_name,
+            display_name,
+            npi_number,
+            specialty,
+            email,
+            org_id
+          FROM phm_edw.provider
+          WHERE active_ind = 'Y'
+            AND (
+              ${search} = ''
+              OR first_name ILIKE ${likePattern}
+              OR last_name ILIKE ${likePattern}
+              OR COALESCE(display_name, '') ILIKE ${likePattern}
+              OR COALESCE(npi_number, '') ILIKE ${likePattern}
+              OR COALESCE(email, '') ILIKE ${likePattern}
+            )
+          ORDER BY last_name NULLS LAST, first_name NULLS LAST, provider_id
+          LIMIT ${limit}
+        `
+      : await sql`
+          SELECT
+            provider_id,
+            first_name,
+            last_name,
+            display_name,
+            npi_number,
+            specialty,
+            email,
+            org_id
+          FROM phm_edw.provider
+          WHERE active_ind = 'Y'
+            AND org_id = ${orgId}
+            AND (
+              ${search} = ''
+              OR first_name ILIKE ${likePattern}
+              OR last_name ILIKE ${likePattern}
+              OR COALESCE(display_name, '') ILIKE ${likePattern}
+              OR COALESCE(npi_number, '') ILIKE ${likePattern}
+              OR COALESCE(email, '') ILIKE ${likePattern}
+            )
+          ORDER BY last_name NULLS LAST, first_name NULLS LAST, provider_id
+          LIMIT ${limit}
+        `;
+
+    return { success: true, data: { providers } };
+  });
+
   app.get('/users', async (req, reply) => {
     const orgId = requestAdminOrgId(req);
     if (!isGlobalAdminRequest(req) && orgId === null) return adminScopeError(reply);
@@ -606,11 +668,13 @@ export default async function adminRoutes(app: FastifyInstance) {
     const users = isGlobalAdminRequest(req)
       ? await sql`
           SELECT
-            u.id, u.email, u.first_name, u.last_name, u.role, u.is_active,
+            u.id, u.email, u.first_name, u.last_name, u.role, u.org_id, u.provider_id, u.is_active,
             u.mfa_enabled, u.ai_consent_given_at,
             u.created_at, u.last_login_at,
-            p.first_name AS provider_first_name,
-            p.last_name  AS provider_last_name,
+            p.first_name   AS provider_first_name,
+            p.last_name    AS provider_last_name,
+            p.display_name AS provider_display_name,
+            p.npi_number   AS provider_npi,
             (
               SELECT COUNT(*)::int
               FROM public.refresh_tokens rt
@@ -632,7 +696,7 @@ export default async function adminRoutes(app: FastifyInstance) {
               )
             END AS pending_invite
           FROM public.app_users u
-          LEFT JOIN phm_edw.provider p ON p.email = u.email
+          LEFT JOIN phm_edw.provider p ON p.provider_id = u.provider_id AND p.active_ind = 'Y'
           LEFT JOIN LATERAL (
             SELECT i.id, i.expires_at, i.created_at
             FROM public.app_user_invites i
@@ -646,11 +710,13 @@ export default async function adminRoutes(app: FastifyInstance) {
         `
       : await sql`
           SELECT
-            u.id, u.email, u.first_name, u.last_name, u.role, u.is_active,
+            u.id, u.email, u.first_name, u.last_name, u.role, u.org_id, u.provider_id, u.is_active,
             u.mfa_enabled, u.ai_consent_given_at,
             u.created_at, u.last_login_at,
-            p.first_name AS provider_first_name,
-            p.last_name  AS provider_last_name,
+            p.first_name   AS provider_first_name,
+            p.last_name    AS provider_last_name,
+            p.display_name AS provider_display_name,
+            p.npi_number   AS provider_npi,
             (
               SELECT COUNT(*)::int
               FROM public.refresh_tokens rt
@@ -672,7 +738,7 @@ export default async function adminRoutes(app: FastifyInstance) {
               )
             END AS pending_invite
           FROM public.app_users u
-          LEFT JOIN phm_edw.provider p ON p.email = u.email
+          LEFT JOIN phm_edw.provider p ON p.provider_id = u.provider_id AND p.active_ind = 'Y'
           LEFT JOIN LATERAL (
             SELECT i.id, i.expires_at, i.created_at
             FROM public.app_user_invites i
@@ -731,13 +797,14 @@ export default async function adminRoutes(app: FastifyInstance) {
   });
 
   app.post('/users', async (req, reply) => {
-    const { email, first_name, last_name, role, org_id, orgId } = req.body as {
+    const { email, first_name, last_name, role, org_id, orgId, provider_id } = req.body as {
       email: string;
       first_name: string;
       last_name?: string;
       role?: string;
       org_id?: string | number;
       orgId?: string | number;
+      provider_id?: string | number | null;
     };
     const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
     const trimmedFirstName = typeof first_name === 'string' ? first_name.trim() : '';
@@ -786,6 +853,39 @@ export default async function adminRoutes(app: FastifyInstance) {
       targetOrgId = adminOrgId;
     }
 
+    let resolvedProviderId: number | null = null;
+    if (provider_id !== undefined && provider_id !== null && provider_id !== '') {
+      const parsedProviderId = positiveIntFromUnknown(provider_id);
+      if (parsedProviderId === null) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'INVALID_PROVIDER_ID',
+            message: 'provider_id must be a positive integer',
+          },
+        });
+      }
+      const [boundProvider] = isGlobalAdminRequest(req)
+        ? await sql<{ provider_id: number }[]>`
+            SELECT provider_id FROM phm_edw.provider
+            WHERE provider_id = ${parsedProviderId} AND active_ind = 'Y'
+          `
+        : await sql<{ provider_id: number }[]>`
+            SELECT provider_id FROM phm_edw.provider
+            WHERE provider_id = ${parsedProviderId} AND org_id = ${targetOrgId} AND active_ind = 'Y'
+          `;
+      if (!boundProvider) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'INVALID_PROVIDER_ID',
+            message: 'Provider not found or outside organization scope',
+          },
+        });
+      }
+      resolvedProviderId = boundProvider.provider_id;
+    }
+
     const [existing] = await sql`SELECT id FROM public.app_users WHERE lower(email) = ${normalizedEmail}`;
     if (existing) {
       return reply.status(409).send({ success: false, error: { message: 'A user with this email already exists' } });
@@ -793,7 +893,7 @@ export default async function adminRoutes(app: FastifyInstance) {
 
     const pendingPasswordHash = await createPendingPasswordHash();
     const [user] = await sql`
-      INSERT INTO public.app_users (email, first_name, last_name, role, org_id, password_hash, must_change_password, is_active)
+      INSERT INTO public.app_users (email, first_name, last_name, role, org_id, password_hash, must_change_password, is_active, provider_id)
       VALUES (
         ${normalizedEmail},
         ${trimmedFirstName},
@@ -802,9 +902,10 @@ export default async function adminRoutes(app: FastifyInstance) {
         ${targetOrgId},
         ${pendingPasswordHash},
         FALSE,
-        FALSE
+        FALSE,
+        ${resolvedProviderId}
       )
-      RETURNING id, email, first_name, last_name, role, is_active, created_at
+      RETURNING id, email, first_name, last_name, role, provider_id, is_active, created_at
     `;
 
     const invite = await createUserInvite({
@@ -818,6 +919,7 @@ export default async function adminRoutes(app: FastifyInstance) {
     await req.auditLog('user_invite_create', 'app_user', String(user.id), {
       invite_id: invite.invite.id,
       role: user.role,
+      ...(resolvedProviderId !== null ? { provider_bound: true } : {}),
       email_sent: emailSent,
       expires_at: invite.invite.expires_at,
     });
@@ -969,14 +1071,23 @@ export default async function adminRoutes(app: FastifyInstance) {
 
   app.patch('/users/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const { role, is_active, first_name, last_name } = req.body as {
+    const body = (req.body ?? {}) as {
       role?: string;
       is_active?: boolean;
       first_name?: string;
       last_name?: string;
+      provider_id?: string | number | null;
     };
+    const { role, is_active, first_name, last_name } = body;
+    const hasProviderIdUpdate = Object.prototype.hasOwnProperty.call(body, 'provider_id');
 
-    if (role === undefined && is_active === undefined && !first_name && !last_name) {
+    if (
+      role === undefined &&
+      is_active === undefined &&
+      !first_name &&
+      !last_name &&
+      !hasProviderIdUpdate
+    ) {
       return reply.status(400).send({ success: false, error: { message: 'No updates provided' } });
     }
 
@@ -989,6 +1100,39 @@ export default async function adminRoutes(app: FastifyInstance) {
 
     const target = await requireAdminUserInScope(req, reply, id);
     if (target === undefined) return reply;
+
+    let nextProviderId: number | null = null;
+    if (hasProviderIdUpdate && body.provider_id !== null && body.provider_id !== '') {
+      const parsedProviderId = positiveIntFromUnknown(body.provider_id);
+      if (parsedProviderId === null) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'INVALID_PROVIDER_ID',
+            message: 'provider_id must be a positive integer or null',
+          },
+        });
+      }
+      const [boundProvider] = isGlobalAdminRequest(req)
+        ? await sql<{ provider_id: number }[]>`
+            SELECT provider_id FROM phm_edw.provider
+            WHERE provider_id = ${parsedProviderId} AND active_ind = 'Y'
+          `
+        : await sql<{ provider_id: number }[]>`
+            SELECT provider_id FROM phm_edw.provider
+            WHERE provider_id = ${parsedProviderId} AND org_id = ${target.org_id} AND active_ind = 'Y'
+          `;
+      if (!boundProvider) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'INVALID_PROVIDER_ID',
+            message: 'Provider not found or outside organization scope',
+          },
+        });
+      }
+      nextProviderId = boundProvider.provider_id;
+    }
 
     if ((role && role !== 'super_admin') || is_active === false) {
       const wouldRemoveLastSuperAdmin = await isLastActiveSuperAdmin(id);
@@ -1005,25 +1149,27 @@ export default async function adminRoutes(app: FastifyInstance) {
       ? await sql`
           UPDATE public.app_users
           SET
-            role       = COALESCE(${role ?? null}, role),
-            is_active  = COALESCE(${is_active ?? null}, is_active),
-            first_name = COALESCE(${first_name ?? null}, first_name),
-            last_name  = COALESCE(${last_name ?? null}, last_name),
-            updated_at = NOW()
+            role        = COALESCE(${role ?? null}, role),
+            is_active   = COALESCE(${is_active ?? null}, is_active),
+            first_name  = COALESCE(${first_name ?? null}, first_name),
+            last_name   = COALESCE(${last_name ?? null}, last_name),
+            provider_id = CASE WHEN ${hasProviderIdUpdate} THEN ${nextProviderId}::int ELSE provider_id END,
+            updated_at  = NOW()
           WHERE id = ${id}::uuid
-          RETURNING id, email, first_name, last_name, role, is_active
+          RETURNING id, email, first_name, last_name, role, provider_id, is_active
         `
       : await sql`
           UPDATE public.app_users
           SET
-            role       = COALESCE(${role ?? null}, role),
-            is_active  = COALESCE(${is_active ?? null}, is_active),
-            first_name = COALESCE(${first_name ?? null}, first_name),
-            last_name  = COALESCE(${last_name ?? null}, last_name),
-            updated_at = NOW()
+            role        = COALESCE(${role ?? null}, role),
+            is_active   = COALESCE(${is_active ?? null}, is_active),
+            first_name  = COALESCE(${first_name ?? null}, first_name),
+            last_name   = COALESCE(${last_name ?? null}, last_name),
+            provider_id = CASE WHEN ${hasProviderIdUpdate} THEN ${nextProviderId}::int ELSE provider_id END,
+            updated_at  = NOW()
           WHERE id = ${id}::uuid
             AND org_id = ${orgId}
-          RETURNING id, email, first_name, last_name, role, is_active
+          RETURNING id, email, first_name, last_name, role, provider_id, is_active
         `;
 
     if (!updated) return reply.status(404).send({ success: false, error: { message: 'User not found' } });
@@ -1031,6 +1177,12 @@ export default async function adminRoutes(app: FastifyInstance) {
       role_changed: role !== undefined,
       is_active_changed: is_active !== undefined,
       profile_changed: first_name !== undefined || last_name !== undefined,
+      ...(hasProviderIdUpdate
+        ? {
+            provider_id_changed: true,
+            provider_bound: updated.provider_id !== null && updated.provider_id !== undefined,
+          }
+        : {}),
       role: updated.role,
       is_active: updated.is_active,
     });

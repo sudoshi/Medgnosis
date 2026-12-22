@@ -11,6 +11,7 @@ export interface AuthUserRow {
   last_name: string;
   role: string;
   org_id: number | null;
+  provider_id?: number | null;
   mfa_enabled: boolean;
   must_change_password: boolean;
 }
@@ -27,7 +28,37 @@ export interface IssueSessionContext {
   mfaVerifiedAt?: Date | string | null;
 }
 
-export async function resolveProviderId(orgId: number | null): Promise<number | undefined> {
+export interface ResolveProviderOptions {
+  explicitProviderId?: number | null;
+  role?: string;
+}
+
+/**
+ * Authoritative provider resolution (EB-01):
+ * 1. Explicit `app_users.provider_id` binding always wins so multiple clinicians
+ *    in the same organization have isolated panels.
+ * 2. Population/org-wide roles (`analyst`, `care_coordinator`, `admin`,
+ *    `super_admin`) with no explicit binding resolve to `undefined` so they are
+ *    never accidentally narrowed to a single provider's panel.
+ * 3. Unlinked legacy `provider` accounts (or callers omitting `role`) fall back
+ *    to the organization's active provider when `orgId` is set.
+ */
+export async function resolveProviderId(
+  orgId: number | null,
+  options: ResolveProviderOptions = {},
+): Promise<number | undefined> {
+  if (
+    typeof options.explicitProviderId === 'number' &&
+    Number.isSafeInteger(options.explicitProviderId) &&
+    options.explicitProviderId > 0
+  ) {
+    return options.explicitProviderId;
+  }
+
+  if (options.role && options.role !== 'provider') {
+    return undefined;
+  }
+
   if (!orgId) return undefined;
 
   const [provider] = await sql<{ provider_id: number }[]>`
@@ -66,7 +97,10 @@ export async function issueAuthSession(
   context: IssueSessionContext = {},
 ): Promise<IssuedAuthSession> {
   const role = isUserRole(user.role) ? user.role : 'analyst';
-  const providerId = await resolveProviderId(user.org_id);
+  const providerId = await resolveProviderId(user.org_id, {
+    explicitProviderId: user.provider_id,
+    role,
+  });
   const permissions = permissionsForRole(role);
 
   const refreshToken = crypto.randomUUID();

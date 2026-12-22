@@ -87,6 +87,7 @@ interface MfaUserRow {
   last_name: string;
   role: string;
   org_id: number | null;
+  provider_id?: number | null;
   mfa_enabled: boolean;
   mfa_secret: string | null;
   mfa_secret_pending: string | null;
@@ -112,11 +113,15 @@ async function issueMfaChallenge(
     last_name: string;
     role: string;
     org_id: number | null;
+    provider_id?: number | null;
     must_change_password?: boolean;
   },
 ) {
   const role = user.role as UserRole;
-  const providerId = await resolveProviderId(user.org_id);
+  const providerId = await resolveProviderId(user.org_id, {
+    explicitProviderId: user.provider_id,
+    role,
+  });
   const payload = {
     sub: user.id,
     email: user.email,
@@ -560,11 +565,12 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         last_name: string;
         role: string;
         org_id: number | null;
+        provider_id: number | null;
         mfa_enabled: boolean;
         mfa_secret: string | null;
         must_change_password: boolean;
       }[]>`
-        SELECT id, email, first_name, last_name, role, org_id, mfa_enabled, mfa_secret, must_change_password
+        SELECT id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled, mfa_secret, must_change_password
         FROM public.app_users
         WHERE id = ${payload.userId}::uuid AND is_active = TRUE
       `;
@@ -638,12 +644,13 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       last_name: string;
       role: string;
       org_id: number | null;
+      provider_id: number | null;
       mfa_enabled: boolean;
       mfa_secret: string | null;
       is_active: boolean;
       must_change_password: boolean;
     }[]>`
-      SELECT id, email, password_hash, first_name, last_name, role, org_id, mfa_enabled, mfa_secret, is_active, must_change_password
+      SELECT id, email, password_hash, first_name, last_name, role, org_id, provider_id, mfa_enabled, mfa_secret, is_active, must_change_password
       FROM app_users
       WHERE lower(email) = ${normalizedEmail}
     `;
@@ -786,7 +793,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       const result = await sql.begin(async (tx) => {
         const rows = await tx.unsafe(
           `
-          SELECT id, email, first_name, last_name, role, org_id, mfa_enabled,
+          SELECT id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled,
                  mfa_secret, mfa_secret_pending, mfa_secret_pending_expires_at,
                  mfa_recovery_codes, mfa_last_used_step, must_change_password
           FROM public.app_users
@@ -830,7 +837,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
               mfa_last_used_step = $3::bigint,
               updated_at = NOW()
           WHERE id = $1::uuid
-          RETURNING id, email, first_name, last_name, role, org_id, mfa_enabled,
+          RETURNING id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled,
                     mfa_secret, mfa_secret_pending, mfa_secret_pending_expires_at,
                     mfa_recovery_codes, mfa_last_used_step, must_change_password
           `,
@@ -885,7 +892,10 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         other_sessions_revoked: true,
       });
 
-      const providerId = await resolveProviderId(result.user.org_id);
+      const providerId = await resolveProviderId(result.user.org_id, {
+        explicitProviderId: result.user.provider_id,
+        role: result.user.role,
+      });
       return reply.send({
         success: true,
         data: {
@@ -946,7 +956,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       const result = await sql.begin(async (tx) => {
         const rows = await tx.unsafe(
           `
-          SELECT id, email, first_name, last_name, role, org_id, mfa_enabled,
+          SELECT id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled,
                  mfa_secret, mfa_secret_pending, mfa_secret_pending_expires_at,
                  mfa_recovery_codes, mfa_last_used_step, must_change_password
           FROM public.app_users
@@ -1063,7 +1073,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       const result = await sql.begin(async (tx) => {
         const rows = await tx.unsafe(
           `
-          SELECT id, email, first_name, last_name, role, org_id, mfa_enabled,
+          SELECT id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled,
                  mfa_secret, mfa_secret_pending, mfa_secret_pending_expires_at,
                  mfa_recovery_codes, mfa_last_used_step, must_change_password
           FROM public.app_users
@@ -1114,7 +1124,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
               mfa_last_used_step = NULL,
               updated_at = NOW()
           WHERE id = $1::uuid
-          RETURNING id, email, first_name, last_name, role, org_id, mfa_enabled,
+          RETURNING id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled,
                     mfa_secret, mfa_secret_pending, mfa_secret_pending_expires_at,
                     mfa_recovery_codes, mfa_last_used_step, must_change_password
           `,
@@ -1134,7 +1144,10 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       }
 
       await request.auditLog('mfa_disable', 'auth_mfa', result.user.id);
-      const providerId = await resolveProviderId(result.user.org_id);
+      const providerId = await resolveProviderId(result.user.org_id, {
+        explicitProviderId: result.user.provider_id,
+        role: result.user.role,
+      });
       return reply.send({
         success: true,
         data: { user: formatAuthUser(result.user, providerId) },
@@ -1348,7 +1361,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       // Look up user
       const userRows = await tx.unsafe(
         `
-        SELECT id, email, role, org_id, must_change_password, mfa_enabled
+        SELECT id, email, role, org_id, provider_id, must_change_password, mfa_enabled
         FROM app_users
         WHERE id = $1::UUID AND is_active = TRUE
         `,
@@ -1358,6 +1371,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         email: string;
         role: string;
         org_id: number | null;
+        provider_id?: number | null;
         must_change_password: boolean;
         mfa_enabled: boolean;
       }[];
@@ -1417,9 +1431,16 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         [token.id],
       );
 
-      // Re-resolve provider_id for refreshed JWT
+      // Re-resolve provider_id for refreshed JWT (EB-01: explicit binding wins;
+      // non-provider roles remain population/org-wide unless explicitly bound)
       let refreshProviderId: number | undefined;
-      if (user.org_id) {
+      if (
+        typeof user.provider_id === 'number' &&
+        Number.isSafeInteger(user.provider_id) &&
+        user.provider_id > 0
+      ) {
+        refreshProviderId = user.provider_id;
+      } else if (user.role === 'provider' && user.org_id) {
         const providerRows = await tx.unsafe(
           `
           SELECT provider_id FROM phm_edw.provider
@@ -1677,10 +1698,11 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         last_name: string;
         role: string;
         org_id: number | null;
+        provider_id: number | null;
         mfa_enabled: boolean;
         must_change_password: boolean;
       }[]>`
-        SELECT id, email, first_name, last_name, role, org_id, mfa_enabled, must_change_password
+        SELECT id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled, must_change_password
         FROM app_users
         WHERE id = ${request.user.sub}::UUID AND is_active = TRUE
       `;
@@ -1692,7 +1714,10 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         });
       }
 
-      const providerId = await resolveProviderId(user.org_id);
+      const providerId = await resolveProviderId(user.org_id, {
+        explicitProviderId: user.provider_id,
+        role: user.role,
+      });
 
       return reply.send({
         success: true,
@@ -1743,7 +1768,7 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
       const [updated] = await sql.unsafe(
         `UPDATE app_users SET ${updates.join(', ')}
          WHERE id = $${paramIdx}::UUID AND is_active = TRUE
-         RETURNING id, email, first_name, last_name, role, org_id, mfa_enabled, must_change_password`,
+         RETURNING id, email, first_name, last_name, role, org_id, provider_id, mfa_enabled, must_change_password`,
         values,
       );
 
@@ -1761,10 +1786,14 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         last_name: string;
         role: string;
         org_id: number | null;
+        provider_id?: number | null;
         mfa_enabled: boolean;
         must_change_password: boolean;
       };
-      const providerId = await resolveProviderId(updatedUser.org_id);
+      const providerId = await resolveProviderId(updatedUser.org_id, {
+        explicitProviderId: updatedUser.provider_id,
+        role: updatedUser.role,
+      });
       await request.auditLog('profile_update', 'auth', request.user.sub);
 
       return reply.send({
@@ -1843,23 +1872,26 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
     '/me/schedule',
     { preHandler: [fastify.authenticate] },
     async (request, reply) => {
-      // Resolve provider via org_id
-      const [user] = await sql<{ org_id: number | null }[]>`
-        SELECT org_id FROM app_users
+      // Resolve provider via explicit app_users.provider_id (falling back to org_id)
+      const [user] = await sql<{ org_id: number | null; provider_id: number | null; role: string }[]>`
+        SELECT org_id, provider_id, role FROM app_users
         WHERE id = ${request.user.sub}::UUID AND is_active = TRUE
       `;
 
-      if (!user?.org_id) {
+      if (!user) {
         return reply.send({ success: true, data: { schedule: [], resources: [] } });
       }
 
-      const [provider] = await sql<{ provider_id: number }[]>`
-        SELECT provider_id FROM phm_edw.provider
-        WHERE org_id = ${user.org_id} AND active_ind = 'Y'
-        LIMIT 1
-      `;
+      const resolvedProviderId = user.provider_id
+        ?? (user.org_id
+          ? (await sql<{ provider_id: number }[]>`
+              SELECT provider_id FROM phm_edw.provider
+              WHERE org_id = ${user.org_id} AND active_ind = 'Y'
+              LIMIT 1
+            `)[0]?.provider_id
+          : undefined);
 
-      if (!provider) {
+      if (!resolvedProviderId) {
         return reply.send({ success: true, data: { schedule: [], resources: [] } });
       }
 
@@ -1876,23 +1908,25 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
             end_date,
             notes
           FROM phm_edw.provider_schedule
-          WHERE provider_id = ${provider.provider_id}
+          WHERE provider_id = ${resolvedProviderId}
             AND active_ind = 'Y'
             AND (end_date IS NULL OR end_date >= CURRENT_DATE)
           ORDER BY day_of_week, start_time
         `,
-        sql`
-          SELECT
-            resource_id AS id,
-            resource_name,
-            resource_type,
-            capacity,
-            notes
-          FROM phm_edw.clinic_resource
-          WHERE org_id = ${user.org_id}
-            AND active_ind = 'Y'
-          ORDER BY resource_type, resource_name
-        `,
+        user.org_id
+          ? sql`
+              SELECT
+                resource_id AS id,
+                resource_name,
+                resource_type,
+                capacity,
+                notes
+              FROM phm_edw.clinic_resource
+              WHERE org_id = ${user.org_id}
+                AND active_ind = 'Y'
+              ORDER BY resource_type, resource_name
+            `
+          : Promise.resolve([]),
       ]);
 
       return reply.send({ success: true, data: { schedule, resources } });
@@ -1920,31 +1954,36 @@ export default async function authRoutes(fastify: FastifyInstance): Promise<void
         });
       }
 
-      // Verify provider ownership via org_id
-      const [user] = await sql<{ org_id: number | null }[]>`
-        SELECT org_id FROM app_users
+      // Verify provider ownership via explicit provider_id (falling back to org_id)
+      const [user] = await sql<{ org_id: number | null; provider_id: number | null }[]>`
+        SELECT org_id, provider_id FROM app_users
         WHERE id = ${request.user.sub}::UUID AND is_active = TRUE
       `;
 
-      if (!user?.org_id) {
+      if (!user || (!user.provider_id && !user.org_id)) {
         return reply.status(403).send({
           success: false,
-          error: { code: 'FORBIDDEN', message: 'No organization linked' },
+          error: { code: 'FORBIDDEN', message: 'No organization or provider linked' },
         });
       }
 
-      const [provider] = await sql<{ provider_id: number }[]>`
-        SELECT provider_id FROM phm_edw.provider
-        WHERE org_id = ${user.org_id} AND active_ind = 'Y'
-        LIMIT 1
-      `;
+      const resolvedProviderId = user.provider_id
+        ?? (user.org_id
+          ? (await sql<{ provider_id: number }[]>`
+              SELECT provider_id FROM phm_edw.provider
+              WHERE org_id = ${user.org_id} AND active_ind = 'Y'
+              LIMIT 1
+            `)[0]?.provider_id
+          : undefined);
 
-      if (!provider) {
+      if (!resolvedProviderId) {
         return reply.status(404).send({
           success: false,
           error: { code: 'NOT_FOUND', message: 'Provider not found' },
         });
       }
+
+      const provider = { provider_id: resolvedProviderId };
 
       const results = [];
       for (const slot of body) {

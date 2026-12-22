@@ -97,9 +97,13 @@ npm run test --workspace=apps/api -- \
 
 ## Residual Governance Decisions
 
-- **Provider identity binding (`EB-01`):** `resolveProviderId` currently scopes
-  single-org provider sessions via organization lookup until the protected auth
-  migration adding explicit `app_users.provider_id` is authorized.
+- **Provider identity binding (`EB-01` — Completed 2026-12-22):** `public.app_users.provider_id`
+  (migration `101_app_users_provider_id.sql`) binds clinicians directly to
+  distinct `phm_edw.provider` panels via `resolveProviderId()` and Admin →
+  Users, RBAC & Auth (`GET /api/v1/admin/providers`, `POST/PATCH /api/v1/admin/users`).
+  Unbound non-provider roles (`analyst`, `care_coordinator`, `admin`,
+  `super_admin`) resolve to org/population-wide scope; unlinked legacy
+  `provider` accounts fall back to org provider lookup or fail closed (`-1`).
 - **Normal-admin system audit rows:** Normal-admin audit-log reads remain
   actor-user org-scoped; `super_admin` retains global visibility including
   system and worker rows.

@@ -32,7 +32,7 @@ import { RoleBadge, fmtDate, fmtDateTime } from '../helpers.js';
 import { AdminActionGuard } from '../components/AdminActionGuard.js';
 import { InspectorDrawer } from '../components/InspectorDrawer.js';
 import { QueryError } from '../../../components/QueryError.js';
-import type { AdminUser, AuthProviderSetting, SystemHealth } from '../types.js';
+import type { AdminProviderOption, AdminUser, AuthProviderSetting, SystemHealth } from '../types.js';
 import type { AdminUserSession } from '../types/platform.js';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -107,12 +107,14 @@ export function AccessAuthPage() {
   const [invFirst, setInvFirst] = useState('');
   const [invLast, setInvLast] = useState('');
   const [invRole, setInvRole] = useState('provider');
+  const [invProviderId, setInvProviderId] = useState<string>('none');
 
   // Edit user form
   const [editFirst, setEditFirst] = useState('');
   const [editLast, setEditLast] = useState('');
   const [editRole, setEditRole] = useState('provider');
   const [editActive, setEditActive] = useState(true);
+  const [editProviderId, setEditProviderId] = useState<string>('none');
 
   // OIDC form (super_admin)
   const [oidcEnabled, setOidcEnabled] = useState(false);
@@ -130,6 +132,14 @@ export function AccessAuthPage() {
     queryFn: () => api.get<{ users: ExtendedAdminUser[] }>('/admin/users'),
     staleTime: 30_000,
   });
+
+  const providersQ = useQuery({
+    queryKey: ['admin', 'providers'],
+    queryFn: () => api.get<{ providers: AdminProviderOption[] }>('/admin/providers?limit=200'),
+    enabled: inviteOpen || Boolean(editingUser),
+    staleTime: 60_000,
+  });
+  const providerOptions = useMemo(() => providersQ.data?.data?.providers ?? [], [providersQ.data]);
 
   const sessionsQ = useQuery({
     queryKey: ['admin', 'users', sessionsUser?.id, 'sessions'],
@@ -178,6 +188,7 @@ export function AccessAuthPage() {
         first_name: invFirst.trim(),
         last_name: invLast.trim() || undefined,
         role: invRole,
+        ...(invProviderId !== 'none' ? { provider_id: Number(invProviderId) } : {}),
       }),
     onSuccess: (res) => {
       if (res.data) setInviteDelivery(res.data);
@@ -186,19 +197,26 @@ export function AccessAuthPage() {
       setInvEmail('');
       setInvFirst('');
       setInvLast('');
+      setInvProviderId('none');
       void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
     onError: (err) => toast.error(apiErrorMessage(err, 'Failed to invite user')),
   });
 
   const editUserMut = useMutation({
-    mutationFn: () =>
-      api.patch(`/admin/users/${editingUser!.id}`, {
+    mutationFn: () => {
+      const initialProvider = editingUser?.provider_id ? String(editingUser.provider_id) : 'none';
+      const providerChanged = editProviderId !== initialProvider;
+      return api.patch(`/admin/users/${editingUser!.id}`, {
         first_name: editFirst.trim(),
         last_name: editLast.trim(),
         role: editRole,
         is_active: editActive,
-      }),
+        ...(providerChanged
+          ? { provider_id: editProviderId === 'none' ? null : Number(editProviderId) }
+          : {}),
+      });
+    },
     onSuccess: () => {
       toast.success('User updated');
       setEditingUser(null);
@@ -309,6 +327,12 @@ export function AccessAuthPage() {
     setEditLast(u.last_name ?? '');
     setEditRole(u.role);
     setEditActive(u.is_active);
+    setEditProviderId(u.provider_id ? String(u.provider_id) : 'none');
+  };
+
+  const formatProviderLabel = (p: AdminProviderOption) => {
+    const name = p.display_name || `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || `Provider #${p.provider_id}`;
+    return `${name}${p.npi_number ? ` · NPI ${p.npi_number}` : ''} (#${p.provider_id})`;
   };
 
   return (
@@ -395,6 +419,7 @@ export function AccessAuthPage() {
                   <TableRow>
                     <TableHead>User</TableHead>
                     <TableHead>Role</TableHead>
+                    <TableHead>Panel Binding</TableHead>
                     <TableHead>MFA / Sessions</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Last Login</TableHead>
@@ -411,6 +436,20 @@ export function AccessAuthPage() {
                       <div className="font-data text-[10.5px] text-dim">{u.email}</div>
                     </TableCell>
                     <TableCell><RoleBadge role={u.role} /></TableCell>
+                    <TableCell>
+                      {u.provider_id ? (
+                        <span className="font-data text-[10.5px] text-bright">
+                          {u.provider_display_name ||
+                            `${u.provider_first_name ?? ''} ${u.provider_last_name ?? ''}`.trim() ||
+                            `Provider #${u.provider_id}`}
+                          <span className="text-dim ml-1">#{u.provider_id}</span>
+                        </span>
+                      ) : u.role === 'provider' ? (
+                        <span className="sig-chip caution text-[9px]">Unbound (org fallback)</span>
+                      ) : (
+                        <span className="text-[10.5px] text-dim">Org / population-wide</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         <span className={`sig-chip text-[9px] ${u.mfa_enabled ? 'optimal' : 'nominal'}`}>
@@ -659,6 +698,24 @@ export function AccessAuthPage() {
                 </SelectContent>
               </Select>
             </label>
+            {(invRole === 'provider' || invRole === 'care_coordinator' || invProviderId !== 'none') && (
+              <label className="block space-y-1">
+                <span className="text-xs text-dim">Bound Provider (Panel Identity)</span>
+                <Select value={invProviderId} onValueChange={setInvProviderId}>
+                  <SelectTrigger aria-label="Bound Provider">
+                    <SelectValue placeholder="None (org/population scope)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None (org / population scope)</SelectItem>
+                    {providerOptions.map((p) => (
+                      <SelectItem key={p.provider_id} value={String(p.provider_id)}>
+                        {formatProviderLabel(p)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" size="sm" onClick={() => setInviteOpen(false)}>Cancel</Button>
               <Button type="submit" size="sm" disabled={inviteMut.isPending}>
@@ -731,6 +788,24 @@ export function AccessAuthPage() {
                   </SelectContent>
                 </Select>
               </label>
+              {(editRole === 'provider' || editRole === 'care_coordinator' || editProviderId !== 'none') && (
+                <label className="block space-y-1">
+                  <span className="text-xs text-dim">Bound Provider (Panel Identity)</span>
+                  <Select value={editProviderId} onValueChange={setEditProviderId}>
+                    <SelectTrigger aria-label="Bound Provider">
+                      <SelectValue placeholder="None (org/population scope)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None (org / population scope)</SelectItem>
+                      {providerOptions.map((p) => (
+                        <SelectItem key={p.provider_id} value={String(p.provider_id)}>
+                          {formatProviderLabel(p)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              )}
               <div className="flex items-center justify-between neo-well px-3 py-2 text-xs">
                 <span className="text-bright">Account Active</span>
                 <Switch checked={editActive} onCheckedChange={setEditActive} />

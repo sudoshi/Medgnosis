@@ -2,17 +2,32 @@
 // Admin — Shared types
 // =============================================================================
 
+export interface AdminProviderOption {
+  provider_id: number;
+  first_name: string | null;
+  last_name: string | null;
+  display_name: string | null;
+  npi_number: string | null;
+  specialty: string | null;
+  email: string | null;
+  org_id: number | null;
+}
+
 export interface AdminUser {
   id: string;
   email: string;
   first_name: string;
   last_name: string | null;
   role: string;
+  org_id?: number | null;
+  provider_id?: number | null;
   is_active: boolean;
   created_at: string;
   last_login_at: string | null;
   provider_first_name: string | null;
   provider_last_name: string | null;
+  provider_display_name?: string | null;
+  provider_npi?: string | null;
   pending_invite: {
     id: string;
     expires_at: string;

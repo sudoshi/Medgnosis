@@ -1,7 +1,7 @@
 # Medgnosis — Global Project Completion Assessment & Master Checklist
 
 - **Date:** 2026-12-22
-- **Completion Status:** **42/42 in-code items (`GC-01`–`GC-42`) COMPLETED & VERIFIED (100%)** across Waves 1–5B; **1/14 external blockers ratified (`EB-04`)**, **13/14 external/enterprise go-live gates (`EB-01`–`EB-03`, `EB-05`–`EB-14`)** cleanly separated for organizational/vendor execution.
+- **Completion Status:** **42/42 in-code items (`GC-01`–`GC-42`) COMPLETED & VERIFIED (100%)** across Waves 1–5B; **2/14 external blockers completed (`EB-01`, `EB-04`)**, **12/14 external/enterprise go-live gates (`EB-02`–`EB-03`, `EB-05`–`EB-14`)** cleanly separated for organizational/vendor execution.
 - **Production URL:** `https://medgnosis.app` (local API `:3081`, Solr `:8984`, SanteMPI `:8099`, Aetheris sidecar `:8010`, Ollama `:11434`)
 - **Replaces as the single active completion tracker:**
   - `docs/superpowers/plans/2026-12-20-medgnosis-functional-completion-plan.md`
@@ -181,7 +181,7 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
 
 Track these separately so code completion is never confused with organizational, vendor, or legal gates:
 
-- [ ] **`EB-01` Provider identity binding policy & migration:** Decide analyst/admin panel semantics and add `app_users.provider_id` inside the protected auth system (replaces `resolveProviderId` `LIMIT 1` org lookup so multiple clinicians in one org have distinct panels).
+- [x] **`EB-01` Provider identity binding policy & migration:** *(Owner-approved & completed 2026-12-22)* Added forward-only migration `101_app_users_provider_id.sql` (`public.app_users.provider_id` FK → `phm_edw.provider` + unique-email backfill for active providers), updated `resolveProviderId()` / auth routes / OIDC reconciliation so explicit `provider_id` isolates multi-clinician org panels while unbound non-provider roles remain population/org-wide, added `GET /api/v1/admin/providers` and `provider_id` binding on `POST /admin/users` & `PATCH /admin/users/:id`, and surfaced the provider selector in `AccessAuthPage.tsx` (`session.test.ts`, `providerBinding.test.ts`).
 - [ ] **`EB-02` Production clinical demo cutover:** Set `AETHERIS_DEMO_ARCHETYPES=false` in `.env.production` and disable/rebind the 2 seeded demo provider accounts and `SYN-AETH-*` rows before clinical go-live.
 - [ ] **`EB-03` Maintenance-window warehouse indexes:** Create concurrent patient-leading indexes on `phm_edw.procedure_performed` (195M rows) and `phm_edw.immunization` (14.7M rows) to unlock screening/immunization history (`A6` / `GC-13`) and replace `needs_history`.
 - [x] **`EB-04` Clinical sign-off on math & staging rules:** *(Approved 2026-12-22)* Clinical owner ratified authoritative eGFR rule (prefer lab-reported <=365d, else CKD-EPI 2021, unify display + staging, flag >30% discordance) and AHA PREVENT 2024 `preventr` coefficient source + golden-vector validation (`GC-04`, `GC-05`).

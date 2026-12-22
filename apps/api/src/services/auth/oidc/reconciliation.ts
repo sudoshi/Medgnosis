@@ -55,7 +55,7 @@ export async function reconcileOidcUser(
     const identityRows = await tx.unsafe(
       `
       SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.org_id,
-             u.mfa_enabled, u.must_change_password, u.is_active
+             u.provider_id, u.mfa_enabled, u.must_change_password, u.is_active
       FROM public.user_external_identities x
       JOIN public.app_users u ON u.id = x.user_id
       WHERE x.provider_type = $1 AND x.provider_subject = $2
@@ -81,7 +81,7 @@ export async function reconcileOidcUser(
       const emailRows = await tx.unsafe(
         `
         SELECT id, email, first_name, last_name, role, org_id,
-               mfa_enabled, must_change_password, is_active
+               provider_id, mfa_enabled, must_change_password, is_active
         FROM public.app_users
         WHERE lower(email) = lower($1)
         LIMIT 1
@@ -107,7 +107,7 @@ export async function reconcileOidcUser(
         )
         VALUES ($1, $2, $3, $4, $5, FALSE, TRUE)
         RETURNING id, email, first_name, last_name, role, org_id,
-                  mfa_enabled, must_change_password, is_active
+                  provider_id, mfa_enabled, must_change_password, is_active
         `,
         [claims.email, passwordHash, firstName, lastName, role],
       ) as UserIdentityRow[];
@@ -125,7 +125,7 @@ export async function reconcileOidcUser(
         SET role = 'admin', updated_at = NOW()
         WHERE id = $1::uuid
         RETURNING id, email, first_name, last_name, role, org_id,
-                  mfa_enabled, must_change_password, is_active
+                  provider_id, mfa_enabled, must_change_password, is_active
         `,
         [user.id],
       ) as UserIdentityRow[];

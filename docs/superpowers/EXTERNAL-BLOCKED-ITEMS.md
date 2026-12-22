@@ -4,7 +4,7 @@ Created: 2026-06-26 · Updated: 2026-12-22
 Master Tracker: `docs/superpowers/plans/2026-12-22-global-completion-checklist.md`
 Step-by-Step Instructions: `docs/OWNER-GOLIVE-ACTION-GUIDE.md`
 
-This document inventories the **14 external, clinical-governance, vendor, and infrastructure gates (`EB-01`–`EB-14`)** that **cannot be completed by code changes alone**. All **42/42 in-code engineering items (`GC-01`–`GC-42`)** are built, verified, and merged on `main`; **`EB-04`** (clinical sign-off on AHA PREVENT 2024 and authoritative eGFR unification) was ratified on 2026-12-22, leaving **13 external/organizational go-live gates**.
+This document inventories the **14 external, clinical-governance, vendor, and infrastructure gates (`EB-01`–`EB-14`)** that **cannot be completed by code changes alone**. All **42/42 in-code engineering items (`GC-01`–`GC-42`)** are built, verified, and merged on `main`; **`EB-01`** (owner-authorized `app_users.provider_id` binding) and **`EB-04`** (clinical sign-off on AHA PREVENT 2024 and authoritative eGFR unification) were completed on 2026-12-22, leaving **12 external/organizational go-live gates**.
 
 > **Retired Historical Blocker (2026-12-20):** Historical item #3 (**CMS122 CQL promotion / semantic-drift sign-off**) is **permanently retired**. SQL star-schema evaluation (`fact_measure_result.source = 'sql_bundle'`) is the sole quality-measure evaluator; CQL, QDM bridge, and semantic-drift review were removed on 2026-12-20. See `docs/SQL-MEASURE-GOVERNANCE.md`.
 
@@ -14,7 +14,7 @@ This document inventories the **14 external, clinical-governance, vendor, and in
 
 | ID | Gate | Status | In-Repo Seam Ready Today | External Action Required |
 | :--- | :--- | :---: | :--- | :--- |
-| **`EB-01`** | Provider identity binding (`app_users.provider_id`) | Blocked (Auth Policy) | Org-scoped `resolveProviderId`, RBAC matrix, protected auth suite | Authorize protected-auth schema migration adding explicit `app_users.provider_id` and analyst/admin panel semantics |
+| **`EB-01`** | Provider identity binding (`app_users.provider_id`) | **Completed (2026-12-22)** | Migration `101_app_users_provider_id.sql`, authoritative `resolveProviderId`, `GET /admin/providers`, `AccessAuthPage` selector | *Owner-approved & deployed 2026-12-22* |
 | **`EB-02`** | Production clinical demo cutover | Blocked (Ops Cutover) | `AETHERIS_DEMO_ARCHETYPES` env flag + honest demo badges | Set `AETHERIS_DEMO_ARCHETYPES=false` in `.env.production` and disable/rebind seeded demo providers & `SYN-AETH-*` rows |
 | **`EB-03`** | Maintenance-window warehouse indexes | Blocked (DBA Window) | `procedure_performed` (195M rows) & `immunization` (14.7M rows) queries + `needs_history` fallback | Execute `CREATE INDEX CONCURRENTLY` patient-leading indexes during a scheduled maintenance window |
 | **`EB-04`** | Clinical sign-off on AHA PREVENT 2024 & eGFR rule | **Completed (2026-12-22)** | Published `preventr` coefficients (`GC-04`) + authoritative eGFR rule (`GC-05`) | *Ratified 2026-12-22 by clinical owner* |

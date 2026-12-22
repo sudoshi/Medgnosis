@@ -2239,6 +2239,33 @@ export async function mockAdminReleaseSmokeApis(page: Page, unhandledRequests: s
       }));
     }
 
+    if (method === 'GET' && apiPath === '/admin/providers') {
+      return fulfillJson(route, successBody({
+        providers: [
+          {
+            provider_id: 101,
+            first_name: 'Elena',
+            last_name: 'Rostova',
+            display_name: 'Dr. Elena Rostova',
+            npi_number: '1234567890',
+            specialty: 'Internal Medicine',
+            email: 'clinician@acumenus.net',
+            org_id: 1,
+          },
+          {
+            provider_id: 202,
+            first_name: 'Maya',
+            last_name: 'Lin',
+            display_name: 'Dr. Maya Lin',
+            npi_number: '9876543210',
+            specialty: 'Family Medicine',
+            email: 'new.doc@medgnosis.test',
+            org_id: 1,
+          },
+        ],
+      }));
+    }
+
     if (method === 'GET' && apiPath === '/admin/users') {
       return fulfillJson(route, successBody({
         users: [
@@ -3029,6 +3056,10 @@ export async function mockProtectedRouteSmokeApis(page: Page, unhandledRequests:
 
     if (apiPath === '/admin/command-summary') {
       return fulfillJson(route, successBody(releaseSmokeCommandSummary()));
+    }
+
+    if (apiPath === '/admin/providers') {
+      return fulfillJson(route, successBody({ providers: [] }));
     }
 
     if (apiPath === '/admin/users') {
