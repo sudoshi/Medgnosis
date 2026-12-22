@@ -1,15 +1,16 @@
 # Medgnosis + Aetheris — Master Project Knowledge Base
 
-> **Initialized:** 2026-12-20  
-> **Repository:** `/home/smudoshi/Github/Medgnosis`  
-> **Production URL:** `https://medgnosis.app` (local nginx proxy `:3081`, API `:3002`, Vite dev `:5175`)  
+> **Initialized:** 2026-12-20 · **Updated:** 2026-12-22
+> **Repository:** `/home/smudoshi/Github/Medgnosis`
+> **Production URL:** `https://medgnosis.app` (local nginx proxy `:3081`, API `:3002`, Vite dev `:5175`, Aetheris GPU sidecar `:8010`)
 > **Host Environment:** `kylo-ren` (Ubuntu Linux, 20 CPU threads, 121 GiB RAM, NVIDIA RTX 3080 10 GB VRAM, Node v22.22.1, Python 3.14.4, `uv`, `ollama`, `psql`)
+> **Master Completion Tracker:** [2026-12-22-global-completion-checklist.md](./superpowers/plans/2026-12-22-global-completion-checklist.md) (42/42 in-code `GC-*` items complete; 13 external `EB-*` gates tracked separately)
 
 ---
 
 ## 1. Executive Summary & Locked Architectural Direction
 
-**Medgnosis** is a mature (>2-year-old) Population Health Management (PHM), Quality Measurement, Value-Based Care (VBC), and Clinical Decision Support (CDSS) platform. Over two years it evolved from a Laravel/PHP + Next.js prototype (archived in `archive/`) into a production-deployed **TypeScript monorepo** backed by a **~1.0M-patient hybrid PostgreSQL warehouse**, standards-oriented interoperability (FHIR R4, SMART on FHIR, Bulk Data, CDS Hooks 2.0.1, QDM/CQL, Da Vinci DEQM 5.0.0, QRDA/QPP), SanteMPI EMPI, and 16 BullMQ background workers.
+**Medgnosis** is a mature (>2-year-old) Population Health Management (PHM), Quality Measurement, Value-Based Care (VBC), and Clinical Decision Support (CDSS) platform. Over two years it evolved from a Laravel/PHP + Next.js prototype (archived in `archive/`) into a production-deployed **TypeScript monorepo** backed by a **~1.0M-patient hybrid PostgreSQL warehouse** (**99 applied migrations `001`–`100`**), SQL-authoritative quality measures (CQL/QDM permanently retired 2026-12-20), standards-oriented interoperability (FHIR R4 US Core 7.0.0 / QI-Core 7.0.2, SMART on FHIR 2.2, Bulk Data `$export`, CDS Hooks 2.0.1, Da Vinci DEQM 5.0.0, QRDA Cat I/III & QPP JSON), SanteMPI EMPI, **18 BullMQ background workers**, an **81-condition CY2027 CMS-HCC V28 register + Tier C MedGemma verifier**, **Abby 2.0** (strictly clinician-only harness), and the **AI-Augmented EBM SuperNote**.
 
 The **new face and next-generation clinical intelligence architecture** lives in `aetheris/` — **AETHERIS** (*Clinical Population Command & Patient De-Obfuscation Platform*), comprising `aetheris/aegis-clinical-cockpit/` (dual-mode adaptive neomorphic two-tier cockpit) and `aetheris/aegis-clinical-engine/` (4-Layer Neuro-Symbolic Python Engine + MedGemma 2 gateway + Layer 4 Deterministic Verification Gate).
 
@@ -63,29 +64,30 @@ Superseded or retired features are deleted, not left unrouted. Capability parity
 
 | Path | Role & Current State |
 | :--- | :--- |
-| `apps/api/` | Fastify 5 API, 34 route modules, ~110+ services, 16 BullMQ workers, 139 test files (~920+ tests). Production-deployed. |
-| `apps/web/` | React 19 + Vite 8 SPA (`Clinical Obsidian v2`), 25+ pages, 10 patient tabs, 10 admin tabs, 30 Playwright E2E tests. Overhaul target. |
-| `packages/db/` | Postgres client, checksum-tracked migration runner, **93 migrations** (`001`–`093`), demo/sandbox seeders, EMPI backfill script. |
-| `packages/shared/` | Shared TypeScript types, Zod schemas, constants (43 tests). |
-| `packages/solr/` | Solr client, 6 entity indexers, query builders, PG CDC listener (`medgnosis-cdc`), benchmarks (18 tests). |
-| `aetheris/` | Reference prototype & specs (`aegis-clinical-cockpit/`, `aegis-clinical-engine/` 12/12 tests, `docs/` HFE specs, RTX 3080 scripts). |
+| `apps/api/` | Fastify 5 API, 34+ route modules (legacy `/clinical-notes` retired), ~120+ services, **18 BullMQ workers**, published AHA PREVENT 2024 + authoritative eGFR rule, `/health/deps`, per-route latency telemetry, durable Redis audit outbox, opt-in retention, 140+ test suites. Production-deployed. |
+| `apps/web/` | React 19 + Vite 8 SPA (2-Tier Aetheris Clinical Cockpit, AI-Augmented SuperNote, Abby 2.0, 12 Analytics & Clinical Ops workspaces, **3-Pillar 15-Page HFE Admin Console**), **52 Playwright E2E tests** (0 lint errors/warnings). |
+| `packages/db/` | Postgres client, checksum-tracked migration runner, **99 applied migrations (`001`–`100`, 0 pending)**, demo/sandbox seeders, EMPI backfill script. |
+| `packages/shared/` | Shared TypeScript types, Zod v4 schemas, single-sourced RBAC definitions (`src/auth/rbac.ts`), evidence-backed roadmap ledger (`src/roadmap/ledger.ts`), constants. |
+| `packages/solr/` | Solr client, 6 entity indexers, query builders, PG CDC listener (`medgnosis-cdc`), benchmarks. |
+| `aetheris/` | 4-Layer Neuro-Symbolic Python GPU sidecar (`aegis-clinical-engine/`, 15/15 pytest passing, systemd user unit `aetheris-engine.service` active on `:8010`), HFE specs, RTX 3080 scripts. |
 | `docker/` & `docker-compose.yml` | Containers for nginx, api, worker, redis, solr, mailpit, SanteMPI + ATNA ARR (`mpi`). |
-| `docs/` | Active plans (`docs/superpowers/plans/`), devlogs (`docs/superpowers/devlogs/`), runbooks (`docs/superpowers/runbooks/`), CDSS Research Compendium (2026), CDSS Roadmap, EMPI setup. |
-| `scripts/` | Deploy/auto-deploy scripts, systemd units, FHIR/DEQM/QRDA/QPP validators, CMS bundle fetcher, Authentik provisioner. |
+| `docs/` | Master Global Completion Checklist (`docs/superpowers/plans/2026-12-22-global-completion-checklist.md`), `KNOWN-LIMITATIONS.md`, `ADMIN-OPERATOR-GUIDE.md`, `SQL-MEASURE-GOVERNANCE.md`, `MEDGNOSIS-INTRODUCTION-GUIDE.md`, runbooks, devlogs, EMPI/UDAP setup. |
+| `scripts/` | Fail-loud deploy/auto-deploy scripts, systemd units, FHIR/DEQM/QRDA/QPP validators (recording telemetry to `validator-results.json`), CMS bundle fetcher, Authentik provisioner. |
 | `archive/` | Legacy Laravel/PHP + Next.js (>2 years old). Historical reference only. |
 
 ### Active Host Services
-- **Systemd:** `medgnosis-api`, `medgnosis-worker`, `medgnosis-auto-deploy`, `medgnosis-cdc`
+- **Systemd (system):** `medgnosis-api`, `medgnosis-worker`, `medgnosis-auto-deploy`, `medgnosis-cdc`, `santempi-audit-watchdog.timer`
+- **Systemd (user, `Linger=yes`):** `aetheris-engine.service` (`:8010`)
 - **Docker:** `medgnosis-solr` (`:8984`), `medgnosis-santempi` (`:8099`), `medgnosis-santedb-arr`, `medgnosis-santedb-db`
 
 ---
 
 ## 4. Medgnosis Backend, Data & Interoperability Summary
 
-- **Hybrid Warehouse (`packages/db/`):** `phm_edw` (3NF, ~1,005,791 active patients, 17 FHIR resource families hydrated, clinical rules, EHR tenant/Bulk/EMPI tables), `phm_star` (Kimball star schema, `mv_dashboard_stats`, measure strata), `public` (auth/OIDC/MFA/sessions/audit).
-- **API Surface (`apps/api/src/routes/index.ts`):** Unprefixed `/health`, `/cds-services` (CDS Hooks 2.0.1 + `/feedback`), `/.well-known/jwks.json`; plus 30 `/api/v1/*` route families covering auth, patients, dashboard, measures, bundles, care-gaps, alerts, cds, insights, search, fhir, admin, clinical-notes, orders, rules, value-sets, problem-list, population-finder, close-the-loop, risk-models, auto-orders, amp, mtm, surveillance, glucometrics, supernote, data-quality, cohorts, coding, ehr.
-- **16 BullMQ Workers (`apps/api/src/worker.ts`):** `rules-engine`, `ai-insights`, `measure-calculator`, `population-finder`, `close-the-loop`, `risk-model`, `auto-orders`, `amp`, `mtm`, `surveillance`, `data-quality`, `cohort-flags`, `ehr-bulk-import`, `ehr-patient-context-refresh`, `mpi-feed`, `nightly-scheduler`.
-- **Standards:** FHIR R4 & Da Vinci DEQM 5.0.0 validated offline-by-default in CI; QRDA Cat I/III & QPP JSON structural checks passing in CI; SanteMPI EMPI Phase 0 deployed + Phase 1 sidecar running.
+- **Hybrid Warehouse (`packages/db/`):** `phm_edw` (3NF, ~1,005,791 active patients, 21 FHIR resource hydrators, `cockpit_disposition`, `care_team_task`, `supernote_fhir_submission`, clinical rules, EHR tenant/Bulk/EMPI tables), `phm_star` (Kimball star schema, `mv_dashboard_stats`, `fact_patient_gap_snapshot`, measure strata), `public` (auth/OIDC/MFA/sessions/audit).
+- **API Surface (`apps/api/src/routes/index.ts`):** Unprefixed `/health`, `/health/deps` (admin-authenticated deep probe), `/cds-services` (CDS Hooks 2.0.1 + `/feedback`), `/.well-known/jwks.json`; plus `/api/v1/*` route families covering auth, cockpit, abby, supernote, patients, dashboard, measures, bundles, care-gaps, alerts, cds, insights, search, fhir, admin (incl. `/admin/telemetry/routes`, `/admin/queues`, `/admin/knowledge`, `/admin/ai/provider`), orders, rules, value-sets, problem-list, population-finder, close-the-loop, risk-models, auto-orders, amp, mtm, surveillance, glucometrics, data-quality, cohorts, coding, ehr.
+- **18 BullMQ Workers (`apps/api/src/worker.ts`):** `rules-engine`, `ai-insights`, `measure-calculator`, `population-finder`, `close-the-loop`, `risk-model`, `auto-orders`, `amp`, `mtm`, `surveillance`, `data-quality`, `cohort-flags`, `etl-pipeline`, `ehr-bulk-import`, `ehr-patient-context-refresh`, `mpi-feed`, `audit-outbox`, `nightly-scheduler`.
+- **Standards:** HL7 Validator `v6.9.10` passing **13/13 US Core 7.0.0 / QI-Core 7.0.2** fixtures and **3/3 Da Vinci DEQM 5.0.0** bundles at `0 errors, 0 warnings`; structured QDM QRDA Cat I, QRDA Cat III & QPP JSON local structural checks passing; public SMART Health IT R4 discovery/PKCE regression in CI; SanteMPI EMPI Phase 1 sidecar + labeled-pair calibration test suite (`MPI_ENABLED=false` by default); `npm audit` at **0 critical, 0 high**.
 
 ---
 
@@ -125,10 +127,11 @@ Superseded or retired features are deleted, not left unrouted. Capability parity
 
 ---
 
-## 7. Open Technical Debt & External Blockers
+## 7. Remaining External Go-Live Blockers & Operator Guides
 
-- **Audit Backlog Open Decisions (`docs/superpowers/devlogs/2026-12-20-backlog-audit-remediation.md`):** Provider identity binding (`app_users → provider`), seeded demo providers in prod, audit write failure policy (`plugins/audit.ts`), static CMS122 deck evidence, Solr `active_ind` filtering, 5 high `npm audit` major upgrades, close-the-loop UI wiring.
-- **External-Blocked Items (`docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`):** Live Epic/Cerner sandbox credentials, Cypress CVU+ / QPP sandbox, CMS122 clinical promotion sign-off, HIPAA/BAA legal package, configured production webhook (`EHR_SYNC_ALERT_WEBHOOK_URL`) & restore drills.
+- **In-Code Completion (`GC-01`–`GC-42`):** **42/42 (100%) complete** and deployed to `main`. Zero critical / zero high `npm audit` advisories; zero ESLint warnings; clean-shell `verify:release` passing.
+- **External-Blocked Enterprise Gates (`docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`, `EB-01`–`EB-03`, `EB-05`–`EB-14`):** Provider identity binding (`app_users.provider_id`), `AETHERIS_DEMO_ARCHETYPES=false` clinical cutover, maintenance-window `procedure_performed`/`immunization` indexes, live Epic/Oracle sandbox credentials, Cypress CVU+ / QPP sandbox, configured production webhook (`EHR_SYNC_ALERT_WEBHOOK_URL`), 345 GB restore drill, compliance retention sign-off, HIPAA/BAA legal package, clinical safety governance, pilot pack, UDAP/TEFCA CA certs, and live payer/ADT feeds.
+- **Published Operator Guides:** [Known Limitations](./KNOWN-LIMITATIONS.md) · [Admin Operator Guide](./ADMIN-OPERATOR-GUIDE.md) · [SQL Measure Governance](./SQL-MEASURE-GOVERNANCE.md).
 
 ---
 

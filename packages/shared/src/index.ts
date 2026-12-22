@@ -21,6 +21,36 @@ export type * from './types/abby.js';
 // Utilities
 export { formatCkmRisk10, CKM_RISK_LABEL } from './utils/ckmRisk.js';
 
+// Single-source RBAC & Roadmap Evidence Ledger
+export {
+  ADMIN_PERMISSIONS,
+  SUPER_ADMIN_PERMISSIONS,
+  PROVIDER_PERMISSIONS,
+  ANALYST_PERMISSIONS,
+  ROLE_PERMISSION_DEFINITIONS,
+  isUserRole,
+  isAdminRole,
+  isSuperAdminRole,
+  permissionsForRole,
+  roleSatisfies,
+  hasPermission,
+} from './auth/rbac.js';
+export type { RolePermissionDefinition } from './auth/rbac.js';
+
+export {
+  ROADMAP_LEDGER_UPDATED_AT,
+  ROADMAP_TRACKS,
+  EXTERNAL_BLOCKERS,
+  KNOWN_LIMITATIONS_SUMMARY,
+} from './roadmap/ledger.js';
+export type {
+  LedgerItemStatus,
+  LedgerDeliverable,
+  LedgerTrack,
+  ExternalBlockerItem,
+  KnownLimitationEntry,
+} from './roadmap/ledger.js';
+
 // Constants
 export {
   API_PREFIX,

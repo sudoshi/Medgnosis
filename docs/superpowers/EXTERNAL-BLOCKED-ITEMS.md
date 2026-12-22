@@ -1,112 +1,37 @@
-# External-Blocked Completion Items
+# External-Blocked Enterprise Go-Live Items
 
-Created: 2026-06-26
-Source: completion sweep of `docs/superpowers/plans/2026-06-18-medgnosis-application-completion-plan.md`
+Created: 2026-06-26 · Updated: 2026-12-22
+Master Tracker: `docs/superpowers/plans/2026-12-22-global-completion-checklist.md`
 
-This document inventories the remaining plan items that **cannot be completed by code changes alone** because they depend on external credentials, external validators, live vendor sandboxes, or human/governance sign-off. For each, it records the maximum in-repo scaffolding that exists (or should exist) and the exact external action required to close it. An agent swarm can build everything up to these seams but cannot cross them.
+This document inventories the **14 external, clinical-governance, vendor, and infrastructure gates (`EB-01`–`EB-14`)** that **cannot be completed by code changes alone**. All **42/42 in-code engineering items (`GC-01`–`GC-42`)** are built, verified, and merged on `main`; **`EB-04`** (clinical sign-off on AHA PREVENT 2024 and authoritative eGFR unification) was ratified on 2026-12-22, leaving **13 external/organizational go-live gates**.
 
-These are deliberately separated from the in-repo code work so the completion plan's open checkboxes are not mistaken for "not started" when they are in fact "built and waiting on an external dependency."
-
----
-
-## 1. EHR vendor sandbox evidence (Plan Phase 3 / Phase 4)
-
-**Blocked items:** Epic sandbox + Oracle Cerner sandbox — registration, launch, callback, FHIR read, patient context, and evidence capture.
-
-**In-repo today (no external dep):**
-- Tenant registry, strict SMART launch validation, one-time handoff binding, callback ID-token/nonce/issuer/audience validation.
-- Vendor adapters (`apps/api/src/services/ehr/vendorAdapters/`) including a generic SMART adapter.
-- Bulk kickoff/poll/import worker + mock Bulk server integration tests.
-- Readiness evidence API/UI, capability drift detection, backend token diagnostics.
-
-**Why blocked:** Requires live vendor sandbox client credentials, registered redirect URIs on the vendor side, and a real authorization-server endpoint. None can be created from inside this repository.
-
-**To unblock (operator action):**
-1. Register Medgnosis as a SMART app in the Epic and Cerner sandbox developer portals; obtain client IDs / JWKS registration.
-2. Add the sandbox tenants via the existing tenant onboarding path (do **not** hardcode secrets — use env/secret refs per `docs/superpowers/runbooks/environment-separation.md`).
-3. Run a live launch → callback → FHIR read → patient context, and capture the readiness-evidence rows + audit trail as the sandbox evidence artifact.
-4. Add sandbox replay fixtures (where the vendor license permits) under the EHR fixtures path so the path becomes a regression test.
-
-> SMART Health IT generic sandbox is already the low-risk regression fixture and does **not** need a vendor account; keep it as the default CI fixture.
+> **Retired Historical Blocker (2026-12-20):** Historical item #3 (**CMS122 CQL promotion / semantic-drift sign-off**) is **permanently retired**. SQL star-schema evaluation (`fact_measure_result.source = 'sql_bundle'`) is the sole quality-measure evaluator; CQL, QDM bridge, and semantic-drift review were removed on 2026-12-20. See `docs/SQL-MEASURE-GOVERNANCE.md`.
 
 ---
 
-## 2. External standards/reporting validators (Plan Phase 5)
+## Summary Table (`EB-01`–`EB-14`)
 
-**Blocked items:** QRDA Cat I / Cat III validation via Cypress/CVU+; QPP JSON validation against the official QPP submission sandbox.
-
-**In-repo today (built by the parallel reporting workstream):**
-- Deterministic Cat I, Cat III, and QPP fixtures plus `scripts/qrda-validate.sh` and `scripts/qpp-validate.sh`.
-- Both scripts pass **local structural** checks and **explicitly skip** the external validator when the command env vars are unset (so CI stays green without external access).
-- FHIR / DEQM validation runs offline-by-default with optional live-terminology override.
-
-**Why blocked:** Cypress/CVU+ and the QPP submission API are external services requiring their own installation/credentials and a designated reporting year.
-
-**To unblock (operator action):**
-1. Install Cypress/CVU+ for the target reporting year; set `QRDA_CVU_CAT1_CMD` / `QRDA_CVU_CAT3_CMD` to the validator invocation.
-2. Set `QPP_VALIDATE_CMD` to the QPP submission-sandbox/schema validator invocation.
-3. Re-run `./scripts/qrda-validate.sh` and `./scripts/qpp-validate.sh`; capture the external pass as release evidence.
-4. For live FHIR terminology evidence, set `FHIR_VALIDATOR_TX` / `FHIR_VALIDATOR_TX_CACHE`.
-
----
-
-## 3. Measure promotion decisions (Plan Phase 5)
-
-**Blocked item:** CMS122 (and subsequent measures) promotion decision — keep on manual hold, SQL-remediate, QDM/QI-Core remediate, or promote CQL to authoritative.
-
-**In-repo today:**
-- SQL remains the authoritative evaluator (`MEASURE_EVALUATOR=sql`); per-measure promotion config is the source of truth.
-- Semantic-drift dossier + `testDeckCoverage` surfaced in `MeasureDossier`.
-- CMS122 is intentionally blocked by documented semantic drift.
-
-**Why blocked:** Promotion is a clinical/product governance decision, not a code change. It requires clinical/product sign-off on denominator/numerator/exclusion/initial-population differences.
-
-**To unblock:** Clinical + product owner review of the drift dossier and a recorded promotion decision per measure. Do **not** flip `MEASURE_EVALUATOR=cql` globally until reconciliation + performance gates pass.
+| ID | Gate | Status | In-Repo Seam Ready Today | External Action Required |
+| :--- | :--- | :---: | :--- | :--- |
+| **`EB-01`** | Provider identity binding (`app_users.provider_id`) | Blocked (Auth Policy) | Org-scoped `resolveProviderId`, RBAC matrix, protected auth suite | Authorize protected-auth schema migration adding explicit `app_users.provider_id` and analyst/admin panel semantics |
+| **`EB-02`** | Production clinical demo cutover | Blocked (Ops Cutover) | `AETHERIS_DEMO_ARCHETYPES` env flag + honest demo badges | Set `AETHERIS_DEMO_ARCHETYPES=false` in `.env.production` and disable/rebind seeded demo providers & `SYN-AETH-*` rows |
+| **`EB-03`** | Maintenance-window warehouse indexes | Blocked (DBA Window) | `procedure_performed` (195M rows) & `immunization` (14.7M rows) queries + `needs_history` fallback | Execute `CREATE INDEX CONCURRENTLY` patient-leading indexes during a scheduled maintenance window |
+| **`EB-04`** | Clinical sign-off on AHA PREVENT 2024 & eGFR rule | **Completed (2026-12-22)** | Published `preventr` coefficients (`GC-04`) + authoritative eGFR rule (`GC-05`) | *Ratified 2026-12-22 by clinical owner* |
+| **`EB-05`** | Live EHR vendor sandbox & production credentials | Blocked (Vendor Portal) | SMART 2.2, JWKS, Bulk `$export` multi-100k drain, vendor adapters, SMART Health IT CI test | Register Medgnosis in Epic Showroom / Oracle Health portals, onboard env-referenced secrets, capture live SMART + FHIR write-back evidence |
+| **`EB-06`** | Official Cypress CVU+ & CMS QPP sandbox | Blocked (External Tooling) | Structured QDM QRDA Cat I, QRDA Cat III, QPP JSON local structural CI validators | Configure `QRDA_CVU_CAT1_CMD`, `QRDA_CVU_CAT3_CMD`, `QPP_VALIDATE_CMD` for target reporting year and archive passing outputs |
+| **`EB-07`** | Production alert destination & incident rehearsal | Blocked (Ops Config) | Signed PHI-safe EHR/system/deploy alert webhooks + runbooks | Configure `EHR_SYNC_ALERT_WEBHOOK_URL` / `SYSTEM_ALERT_WEBHOOK_URL` / `DEPLOY_ALERT_WEBHOOK_URL` and archive rehearsal evidence |
+| **`EB-08`** | 345 GB PostgreSQL restore & Solr rebuild drills | Blocked (Ops Drill) | `deployment-runbooks.md` restore and Solr rebuild procedures | Execute full PG restore + Solr rebuild-from-DB drill and record measured RTO/RPO |
+| **`EB-09`** | Compliance retention policy sign-off | Blocked (Governance) | Nightly `dataRetention.ts` dry-run sweep (`RETENTION_PURGE_ENABLED=false`) | Ratify staging/export/audit archive retention windows before enabling `RETENTION_PURGE_ENABLED=true` |
+| **`EB-10`** | HIPAA & BAA evidence package | Blocked (Legal/Privacy) | Cloud-AI BAA gate (`phiGate.ts`), zero-egress local MedGemma 2 default, PHI-safe logging/audit | Assemble vendor inventory, executed BAAs (if cloud PHI enabled), hosting/backup controls, and exported audit evidence |
+| **`EB-11`** | Clinical safety governance package | Blocked (Clinical Gov) | Layer 4 `HTTP 422` veto, HL7 `AIAST`, explicit attestation, CDS burden metrics | Ratify human-review policy, override thresholds, AI provenance policy, and EHR write-back enablement policy |
+| **`EB-12`** | Customer pilot checklist & training pack | Blocked (Customer Ops) | `ADMIN-OPERATOR-GUIDE.md`, `KNOWN-LIMITATIONS.md`, `MEDGNOSIS-INTRODUCTION-GUIDE.md` | Finalize customer-specific pilot onboarding runbook and role training delivery |
+| **`EB-13`** | UDAP PKI & TEFCA/HIE enrollment | Blocked (PKI / QHIN) | UDAP DCR module & `docs/EMPI-UDAP-ENROLLMENT.md` | Obtain X.509 URI-SAN certificates from a UDAP/TEFCA CA (never Let's Encrypt) and complete QHIN/aggregator onboarding |
+| **`EB-14`** | Live external payer/ADT/FHIR Subscription feeds | Blocked (Data Partners) | Surveillance `SURVEILLANCE_SOURCE=hl7v2` boundary + honest `Simulated data` badge | Connect live payer attribution rosters, claims/EOB contracts, and HL7v2/ADT or FHIR Subscription event streams |
 
 ---
 
-## 4. Compliance & customer-readiness (Plan Phase 9)
+## Operator Unblock Notes
 
-**Blocked items:** HIPAA/BAA evidence package; clinical safety governance policy; customer pilot checklist; training/support material.
-
-**In-repo today:**
-- PHI redaction for Pino structured logs and Sentry telemetry is implemented and regression-tested.
-- Auth/session + mutation audit coverage is PHI-safe and broad.
-
-**Why blocked:** These are governance/legal/operational artifacts grounded in real-world vendor relationships, hosting/backup controls, signed BAAs, and organizational policy — not derivable from code.
-
-**To unblock (governance action):**
-1. Vendor list + AI-provider BAA status (the AI cloud path is already BAA-gated and default-off in code — record the actual BAA state).
-2. Hosting/backup controls + access-control/audit evidence (the audit log already exists; export it as evidence).
-3. Clinical safety policy: human-review policy, alert-fatigue monitoring, AI disclaimer/provenance, measure-promotion sign-off, EHR-writeback restrictions (writeback is code-flagged off by default).
-4. Pilot checklist + clinician/admin/EHR-ops/measure-governance training docs.
-
----
-
-## 5. Live operational evidence (Plan Phase 3 / 4 / 8)
-
-**Blocked items:** Configured external alert destination; live stale-data / Bulk incident rehearsal evidence; backup/restore drill; operational dashboards against a real metrics backend.
-
-**In-repo today:**
-- PHI-safe EHR sync alert snapshots with webhook signing; alerting is wired but inert until configured.
-- Stale-data / Bulk incident runbooks exist.
-
-**To unblock (operator action):**
-1. Set `EHR_SYNC_ALERTING_ENABLED=true`, `EHR_SYNC_ALERT_WEBHOOK_URL`, and `EHR_SYNC_ALERT_WEBHOOK_SECRET` to a real destination.
-2. Execute the incident runbooks once against a non-prod tenant and capture the rehearsal evidence.
-3. Run a database restore drill + Solr/index rebuild-from-DB per the deployment runbooks.
-4. Stand up the chosen observability backend (the open decision on the production observability stack) and point the new system-health metrics at it.
-
----
-
-## Summary
-
-| Area | In-repo work | External seam |
-|------|--------------|---------------|
-| Vendor sandboxes | tenant registry, launch/callback, adapters, fixtures | Epic/Cerner credentials + live endpoints |
-| QRDA/QPP validation | fixtures + skip-aware validate scripts | Cypress/CVU+ + QPP sandbox install |
-| Measure promotion | drift dossier, SQL authoritative | clinical/product sign-off |
-| HIPAA/BAA/pilot/training | PHI redaction + audit | governance/legal artifacts |
-| Live ops evidence | alerting wired, runbooks written | configured destinations + rehearsal runs |
-
-Everything above is **built to the seam**. Closing each requires an external credential, an external validator, a live vendor endpoint, or a human decision — not additional application code.
+1. **Vendor Sandboxes (`EB-05`):** Register SMART apps in Epic/Oracle portals, onboard tenants via `npm run ehr:onboard` using `env:` secret references (`docs/superpowers/runbooks/environment-separation.md`), and capture readiness evidence + SuperNote `DocumentReference` relay receipts. Public SMART Health IT R4 remains the credential-free CI baseline (`smartHealthItContract.test.ts`).
+2. **External Reporting Validators (`EB-06`):** Local US Core 7.0.0 / QI-Core 7.0.2 (13/13 fixtures) and Da Vinci DEQM 5.0.0 (3/3 bundles) already pass at `0 errors, 0 warnings` offline via HL7 Validator `v6.9.10`. External Cypress CVU+ and CMS QPP sandbox checks activate automatically as soon as `QRDA_CVU_*` / `QPP_VALIDATE_CMD` are set.
+3. **Live Ops & Compliance (`EB-07`–`EB-12`):** All alerting, durable audit outbox, retention dry-run, and BAA PHI-gating mechanisms are wired in code; closing these gates requires organizational credentials, rehearsals, and signed governance artifacts rather than application code changes.

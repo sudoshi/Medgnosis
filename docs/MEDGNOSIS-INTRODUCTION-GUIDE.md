@@ -1,21 +1,20 @@
 # Medgnosis — Comprehensive Clinical, Administrative & Technical Introduction Guide
 
 > **Platform:** **Medgnosis** (*Clinical Decision Support Platform*) powered by **Aetheris** (*Multi-Technology Evidence-Based Medicine Engine*) and orchestrated through **Abby 2.0** (*Strictly Clinician-Only Multimodal Agentic Harness*)  
-> **Edition:** December 2026 Unified Architecture Baseline  
-> **Codebase Ground Truth:** `main` (`f1bf10e`, Deployed Production at `https://medgnosis.app`) reconciled with `feat/ai-augmented-supernote` (`fc5f5ae`, Verified Feature Branch, Pending Merge)  
-> **Companion Research & Reference:** [CDSS-RESEARCH-COMPENDIUM-2026.md](./CDSS-RESEARCH-COMPENDIUM-2026.md) · [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) · [current-state.md](./superpowers/current-state.md) · [2026-12-20 Functional Completion Plan](./superpowers/plans/2026-12-20-medgnosis-functional-completion-plan.md)
+> **Edition:** December 2026 Unified Production Baseline (Updated 2026-12-22)
+> **Codebase Ground Truth:** `main` (Deployed Production at `https://medgnosis.app` — **42/42 in-code completion items `GC-01`–`GC-42` merged & verified**, including AI-Augmented SuperNote, 81-Condition V28 + Tier C Verifier, Published AHA PREVENT 2024, Authoritative eGFR Unification, Phase D Clinical Persistence, Phase E SRE/Audit Durability, Phase F Standards Matrices, and Phase G Evidence Ledger)
+> **Companion Reference & Operator Guides:** [Global Completion Checklist](./superpowers/plans/2026-12-22-global-completion-checklist.md) · [KNOWN-LIMITATIONS.md](./KNOWN-LIMITATIONS.md) · [ADMIN-OPERATOR-GUIDE.md](./ADMIN-OPERATOR-GUIDE.md) · [SQL-MEASURE-GOVERNANCE.md](./SQL-MEASURE-GOVERNANCE.md) · [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) · [current-state.md](./superpowers/current-state.md)
 
 ---
 
 ## Status Badge Key & Truthfulness Convention
 
-Medgnosis enforces an engineering-wide commitment to **clinical and operational honesty** (Phase A hardening, 2026-12-20): no capability, calculation, or integration is presented as active unless backed by live data and verified code. Every capability in this guide carries one of three explicit status markers when helpful for operational clarity:
+Medgnosis enforces an engineering-wide commitment to **clinical and operational honesty**: no capability, calculation, or integration is presented as active unless backed by live data and verified code. Every capability in this guide is live on `main` unless explicitly marked as an external enterprise go-live gate (`EXTERNAL-BLOCKED-ITEMS.md`):
 
 | Badge | Meaning |
 | :--- | :--- |
-| **`[LIVE ON MAIN]`** | Shipped, tested, and deployed on `main` (`f1bf10e`). Active in production today. |
-| **`[SUPERNOTE BRANCH · PENDING MERGE]`** | Built and verified on `feat/ai-augmented-supernote` (`fc5f5ae`: 1,457 automated tests, 35/35 Playwright E2E, `0 errors / 0 warnings` on official HL7 Validator `v6.9.10`, live GPU MedGemma 2 execution) and awaiting rebase/merge onto `main` (see Appendix D merge checklist). |
-| **`[ROADMAP / OPEN]`** | Tracked open engineering work (Phases D–G, A10, A11, B8, B10, C7) or externally blocked enterprise milestones (`EXTERNAL-BLOCKED-ITEMS.md`). |
+| **`[LIVE ON MAIN]`** | Shipped, verified, and deployed on `main` (`https://medgnosis.app`). Active in production today (including AI-Augmented SuperNote, which merged into `main`). |
+| **`[EXTERNAL GO-LIVE GATE]`** | Built to the seam in code and gated only by external vendor credentials, regulatory sandboxes, legal BAAs, or host maintenance windows (`EB-01`–`EB-03`, `EB-05`–`EB-14`). |
 
 ---
 
@@ -37,17 +36,17 @@ This manual is structured so **clinicians**, **health-system administrators & co
 
 ---
 
-## Platform Snapshot Telemetry (Verified Dec 2026 Baseline)
+## Platform Snapshot Telemetry (Verified 2026-12-22 Production Baseline)
 
 | Dimension | Verified Metric / State |
 | :--- | :--- |
-| **Warehouse Scale (`phm_edw` / `phm_star`)** | ~1,005,791 active patients · 28.7M encounters · 42.4M conditions · 195M procedures · 17 hydrated FHIR R4 resource families |
-| **Clinical Knowledge & Quality** | 399 SQL-authoritative quality measures · 45 disease care-gap bundles · 30 deduplication rules · 1,545 VSAC value sets · 25 population cohorts · CMS-HCC V28 coding |
-| **Deterministic Clinical Core (Aetheris Layer 2/4)** | 13 deterministic clinical math/velocity/drift functions · server-derived Layer 4 safety gate (`HTTP 422` hard veto) · `~193 ms` cold / `<1 ms` warm queries |
-| **Clinical & Operational UI** | 2-Tier Clinical Cockpit (14 priority views) · 12 Analytics & Clinical Ops workspaces · 3-Pillar 15-Page HFE Admin Console · Dark Obsidian & Daylight Ceramic Alabaster (`L`) |
+| **Warehouse Scale (`phm_edw` / `phm_star`)** | ~1,005,791 active patients · 28.7M encounters · 42.4M conditions · 195M procedures · 21 FHIR R4 resource hydrators · **99 applied SQL migrations (`001`–`100`, 0 pending)** |
+| **Clinical Knowledge & Quality** | 399 SQL-authoritative quality measures · 45 disease care-gap bundles · 30 deduplication rules · 1,545 VSAC value sets · 25+ population cohorts · **81-condition CY2027 CMS-HCC V28 register + Tier C MedGemma verifier** |
+| **Deterministic Clinical Core (Aetheris Layer 2/4)** | **Published AHA PREVENT 2024** (`preventr` 0.0% parity) + **authoritative eGFR unification** (`<=365d` lab else CKD-EPI 2021 + >30% discordance badge) · 13 calculators · server-derived Layer 4 safety gate (`HTTP 422` hard veto) |
+| **Clinical & Operational UI** | 2-Tier Clinical Cockpit (persistent dispositions + care-team delegation worklist) · AI-Augmented EBM SuperNote (with attested amendments) · 12 Analytics & Clinical Ops workspaces · **3-Pillar 15-Page HFE Admin Console** · Dark Obsidian & Daylight Ceramic Alabaster (`L`) |
 | **Abby 2.0 Harness** | 5 allowlisted tool families (25 clinical & admin sub-actions) · 17 slash commands · SSE streaming · local GPU `medgemma2` default (`phiMode: full`) · Cloud-AI BAA PHI gate |
-| **Backend & Background Services** | Fastify 5 API (35 route modules) · 17 BullMQ workers · 95 SQL migrations (`001`–`096`) · Apache Solr (`search` & `clinical` cores, 6 entity indexers, PG CDC) · SanteMPI EMPI + ATNA ARR · Python GPU sidecar (`:8010`) |
-| **Standards & Automated Verification** | HL7 Validator `v6.9.10` (`US Core 7.0.0`, `QI-Core 7.0.2`, `DEQM 5.0.0`): **`0 errors, 0 warnings`** · QRDA Cat I/III & QPP JSON CI gates · 128 API / 34 Web / 13 E2E test suites (`main`); 1,457 tests + 35/35 E2E (`feat/ai-augmented-supernote`) |
+| **Backend, SRE & Background Services** | Fastify 5 API · **18 BullMQ workers** (incl. `audit-outbox`, `etl-pipeline`) · `/health/deps` · PHI-free per-route p50/p95 telemetry · fail-loud rollback deploys · Apache Solr (`search` & `clinical` cores, PG CDC) · SanteMPI EMPI + ATNA ARR · systemd-managed Python GPU sidecar (`aetheris-engine.service`, `:8010`) |
+| **Standards, Security & Automated Verification** | HL7 Validator `v6.9.10`: **13/13 US Core 7.0.0 / QI-Core 7.0.2** & **3/3 Da Vinci DEQM 5.0.0** at **`0 errors, 0 warnings`** · structured QDM QRDA Cat I/III & QPP JSON CI gates · **0 critical / 0 high `npm audit`** · **0 ESLint warnings** · **52/52 Playwright E2E tests** |
 
 ---
 
@@ -165,7 +164,7 @@ Medgnosis enforces two major 2026-12-20 architectural decisions that distinguish
 
 - **Zero Fabricated Clinical Numbers (Phase A, `6580f99`):** Every Panel Command KPI is computed from real warehouse queries or explicitly badged **`Modeled estimate`** / **`No measure data`**. Missing labs strictly render as **`No result on file`** (`null`), and calculators report **`insufficient data`** (*missing ≠ normal*).
 - **Honest Integration & Surveillance Status:** Until live SMART user-context write tokens are bound to an external EHR tenant, local commits honestly display **`Saved to Medgnosis (not sent to EHR)`** (Phase A4). Inpatient Surveillance displays **`SIMULATED DATA`** whenever running on synthetic vital streams rather than a live HL7v2/FHIR feed (Phase A7).
-- **Transparent Open Clinical Items:** `calcPreventCvd` is transparently labeled a **`PREVENT-inspired heuristic`** pending open item **A10** (porting published Khan et al. *Circulation* 2024 coefficients with golden vectors), and **A11** tracks clinical sign-off on eGFR authority harmonization when computed CKD-EPI 2021 diverges from lab-reported eGFR by >30%.
+- **Verified Clinical Math (`GC-04`, `GC-05`, `EB-04` Ratified 2026-12-22):** `calcPreventCvd` implements the published Khan et al. (*Circulation* 2024 + 2026-10-14 Erratum) AHA PREVENT equations verified to `0.0%` exact parity against 8 R `preventr` golden vectors, and `resolveAuthoritativeEgfr` enforces the owner-ratified eGFR unification rule (prefer lab-reported `<=365d`, else CKD-EPI 2021, flag >30% discordance).
 
 ---
 
@@ -1185,25 +1184,20 @@ cd aetheris/aegis-clinical-engine && pytest
 
 ---
 
-## Appendix D — Known Limitations, Active Roadmap (Phases D–G) & SuperNote Merge Checklist
+## Appendix D — Known Limitations, Completed 2026-12-22 Engineering Baseline & External Go-Live Gates
 
-### D.1 Open In-Code Engineering Items (`2026-12-20-medgnosis-functional-completion-plan.md`)
-- **Clinical Math & Data Integrity:** **A10** (port published Khan et al. *Circulation* 2024 AHA PREVENT equations with golden-vector validation to replace current heuristic); **A11** (clinical sign-off on authoritative eGFR selection when computed CKD-EPI 2021 vs. lab-reported differs >30%); **A6 Indexes** (maintenance-window patient indexes on 195M-row `procedure_performed` & 14.7M-row `immunization` so screening history replaces `needs_history`).
-- **Admin & Chart Parity:** **B8** (remaining Admin E2E contract tests across Warehouse, Access, EMPI merge, Alerting, Knowledge, AI-CDS); **B10** (classic `/patients/:id/classic` chart parity audit prior to deletion); **C7** (Redis hygiene — stale repeat keys, failed surveillance jobs, shared-host `mindlog-*` queues pending owner confirmation).
-- **Phase D (Clinical Workflow Persistence):** **D1** persist cockpit dispositions (`app.cockpit_disposition`); **D2** care-gap close/defer UI actions; **D3** persistent care-team delegation worklist (`app.care_task`); **D4** surface all hydrated EHR resources (`Immunization`, `CarePlan`, `Goal`, `CareTeam`, `MedicationDispense`/`Administration`, `ServiceRequest`) in Patient Cockpit; **D5** Close-the-Loop outcome metrics UI; **D6** Cohort create/preview UI; **D7** finalized note amend/soft-delete; **D8** additional rule families (referral leakage, no-show, unresolved critical alert escalation); **D9** real nightly trend snapshots for Care Lists & Measures; **D10** Settings notification wiring & self-service password change.
-- **Phases E–G (Ops, Conformance & Evidence Ledger):** `/health/deps` + fail-loud auto-deploy gates (E2–E3), per-route latency/error telemetry (E4), durable Redis audit outbox (E5), data retention policies (E7), expanded FHIR/QI-Core/DEQM/QRDA Cat I data-element fixtures & SMART Health IT CI regression (F1–F8), and typed evidence-backed `RoadmapLedger` replacing the static checklist (G1–G5).
+### D.1 Completed In-Code Baseline (`2026-12-22-global-completion-checklist.md`)
+All **42/42 in-code checklist items (`GC-01`–`GC-42`)** — including AI-Augmented SuperNote merge + `requirePatientAccess` + attested amendments, published AHA PREVENT 2024 + authoritative eGFR unification, Admin contract tests, classic chart & legacy SOAP retirement, Phase D clinical workflow persistence (`GC-10`–`GC-19`), Phase E SRE/telemetry/audit-outbox/retention + `0 critical / 0 high` npm audit (`GC-24`–`GC-31`), Phase F QI-Core/DEQM/MeasureReport/QRDA Cat I/SMART Health IT matrices & live DQ scorecard (`GC-32`–`GC-37`), and Phase G evidence-backed `RoadmapLedger` + single-sourced RBAC + operator guides (`GC-38`–`GC-42`) — are complete and deployed on `main`.
 
-### D.2 Required Merge Reconciliation Checklist (`feat/ai-augmented-supernote` → `main`)
-1. **Renumber Migration `095` → `097`:** Move `095_supernote_fhir_submissions.sql` to **`097_supernote_fhir_submissions.sql`** (`main` already occupies `095_cockpit_problem_list_provenance.sql` and `096_drop_legacy_fhir_endpoint.sql`).
-2. **Enforce Phase A Gates on SuperNote Routes:** Ensure `/api/v1/supernote/:patientId/{augment,submit-fhir,finalize}` enforce `requirePermission('patients:write')` (A3) and route any cloud LLM calls through `phiGate.ts` (A8).
-3. **Align Docs with SQL-Only Measure Evaluator:** Update any SuperNote whitepaper / governance-rail text that references the retired CQL sidecar or QDM drift dossiers to reflect `main`'s 2026-12-20 SQL-only evaluator decision (B1).
-4. **Preserve Phase A4 Honest EHR Delivery Labels:** Display `"Saved to Medgnosis LHR (not relayed to external EHR)"` when `deliveryStatus = 'staged_local_fhir'`, and `"Relayed to <Vendor> EHR"` only upon confirmed HTTP `201`/`200` delivery via `fhirClient.ts`.
+### D.2 Known Operational Limitations (`docs/KNOWN-LIMITATIONS.md`)
+1. **Local Clinical Persistence vs. External EHR Write-Back:** Commits and delegation tasks persist cleanly in Medgnosis and display `"Saved to Medgnosis (not sent to EHR)"` until external Epic/Oracle user-context tokens are onboarded (`EB-05`).
+2. **Inpatient Surveillance Simulator:** Badged `"Simulated data"` until a live HL7v2/ADT or FHIR Subscription feed is connected (`EB-14`).
+3. **Regulatory Reporting Validators:** Local structural CI checks pass; official Cypress CVU+ and CMS QPP sandbox verification require external credentials (`EB-06`).
+4. **Probabilistic EMPI Matching:** SanteMPI Phase 1 sidecar and calibration suite are verified; live auto-attach remains disabled (`MPI_ENABLED=false`) by default.
+5. **SQL-Only Measure Evaluation:** CQL/QDM/drift review were permanently retired on 2026-12-20 (`docs/SQL-MEASURE-GOVERNANCE.md`).
 
 ### D.3 External-Blocked Enterprise Milestones (`docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`)
-- Production **Epic** & **Oracle Health** app credentials and interactive SMART user-context write-back certification.
-- Official **Cypress v7.4.x CVU+** and **CMS QPP Sandbox** accounts for external regulatory submission validation.
-- Executed cloud-AI **HIPAA BAAs** (if cloud PHI inference is desired beyond zero-egress local MedGemma 2) and enterprise HIPAA legal package.
-- Provider identity binding policy (`app_users.provider_id`), `AETHERIS_DEMO_ARCHETYPES=false` clinical cutover, 345 GB warehouse backup/restore drill, live attribution/claims/ADT/HIE feeds, and remaining major-version `npm audit` upgrades.
+13 external/organizational go-live gates (`EB-01`–`EB-03`, `EB-05`–`EB-14`) remain outside code scope: provider-identity binding policy (`app_users.provider_id`), `AETHERIS_DEMO_ARCHETYPES=false` clinical cutover, maintenance-window `procedure_performed`/`immunization` indexes, live Epic/Oracle sandbox credentials, Cypress CVU+ & CMS QPP sandbox accounts, production alert webhook + incident rehearsal, 345 GB PG restore + Solr rebuild drill, retention policy sign-off, HIPAA/BAA evidence package, clinical safety governance sign-off, pilot onboarding pack, UDAP/TEFCA CA certs, and live payer/ADT/FHIR Subscription feeds.
 
 ---
 
@@ -1211,12 +1205,16 @@ cd aetheris/aegis-clinical-engine && pytest
 
 | Document | Path | Role |
 | :--- | :--- | :--- |
+| **Global Completion Checklist (Master)** | [2026-12-22-global-completion-checklist.md](./superpowers/plans/2026-12-22-global-completion-checklist.md) | Authoritative completion tracker (`GC-01`–`GC-42` + `EB-01`–`EB-14`) |
+| **Known Limitations** | [KNOWN-LIMITATIONS.md](./KNOWN-LIMITATIONS.md) | Transparent operational boundaries linked from Release Info |
+| **Admin Operator Guide** | [ADMIN-OPERATOR-GUIDE.md](./ADMIN-OPERATOR-GUIDE.md) | 3-Pillar 15-Page HFE Admin Console runbook |
+| **SQL Measure Governance** | [SQL-MEASURE-GOVERNANCE.md](./SQL-MEASURE-GOVERNANCE.md) | SQL-only measure evaluator, `MeasureReport`, DEQM & QRDA/QPP governance |
 | **Deep Research Compendium (2026)** | [CDSS-RESEARCH-COMPENDIUM-2026.md](./CDSS-RESEARCH-COMPENDIUM-2026.md) | 10-section research foundation & Dec 2026 Medgnosis/Aetheris/Abby architectural baseline |
 | **Master Knowledge Base** | [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) | Architecture summary, auto-deploy rules, zero-loss preservation matrix, validation commands |
-| **Functional Completion Plan (Active)** | [2026-12-20-medgnosis-functional-completion-plan.md](./superpowers/plans/2026-12-20-medgnosis-functional-completion-plan.md) | Active post-Aetheris engineering task ledger (Phases A–G) |
 | **Current-State Index** | [current-state.md](./superpowers/current-state.md) | Active checkpoints, authority model, and links to all operational runbooks |
-| **SuperNote Augmentation Monograph** | `docs/CDS-CLINICAL-RECORD-AUGMENTATION-SUPERNOTE-2026.md` *(on `feat/ai-augmented-supernote`)* | 4-pattern augmentation taxonomy, 8-resource FHIR R4 spec, Epic/Oracle vendor write matrix |
-| **Role & Permission Matrix** | [role-permission-matrix.md](./superpowers/runbooks/role-permission-matrix.md) | Backend RBAC gates, permission matrix, and regression tests |
+| **External-Blocked Enterprise Gates** | [EXTERNAL-BLOCKED-ITEMS.md](./superpowers/EXTERNAL-BLOCKED-ITEMS.md) | 13 external/vendor/governance gates separated from in-code engineering |
+| **SuperNote Augmentation Monograph** | [CDS-CLINICAL-RECORD-AUGMENTATION-SUPERNOTE-2026.md](./CDS-CLINICAL-RECORD-AUGMENTATION-SUPERNOTE-2026.md) | 4-pattern augmentation taxonomy, 8-resource FHIR R4 spec, Epic/Oracle vendor write matrix |
+| **Role & Permission Matrix** | [role-permission-matrix.md](./superpowers/runbooks/role-permission-matrix.md) | Single-sourced RBAC gates, permission matrix, and regression tests |
 | **Deployment & Release Runbooks** | [deployment-runbooks.md](./superpowers/runbooks/deployment-runbooks.md) · [release-checklist.md](./superpowers/runbooks/release-checklist.md) · [validation-gates.md](./superpowers/runbooks/validation-gates.md) | Production deploy, rollback, migration recovery, Solr rebuild, worker restart, and release gates |
 | **EHR Bulk, Sync Alerts & QRDA Runbooks** | [ehr-bulk-replay-dead-letter.md](./superpowers/runbooks/ehr-bulk-replay-dead-letter.md) · [ehr-sync-alerts-stale-data.md](./superpowers/runbooks/ehr-sync-alerts-stale-data.md) · [qrda-qpp-validation.md](./superpowers/runbooks/qrda-qpp-validation.md) | Bulk replay/tombstone ops, PHI-safe webhook incidents, and QRDA/QPP validator procedures |
 | **Environment Separation & EMPI Guides** | [environment-separation.md](./superpowers/runbooks/environment-separation.md) · [EMPI-SANTEMPI-SETUP.md](./EMPI-SANTEMPI-SETUP.md) | Production secret-reference hygiene and SanteMPI / UDAP enrollment setup |

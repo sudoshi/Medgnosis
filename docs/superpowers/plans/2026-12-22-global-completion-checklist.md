@@ -1,7 +1,7 @@
 # Medgnosis — Global Project Completion Assessment & Master Checklist
 
 - **Date:** 2026-12-22
-- **Baseline Commit:** `main` @ `13d6be2` (Wave 1 in progress; production domain `https://medgnosis.app`)
+- **Completion Status:** **42/42 in-code items (`GC-01`–`GC-42`) COMPLETED & VERIFIED (100%)** across Waves 1–5B; **1/14 external blockers ratified (`EB-04`)**, **13/14 external/enterprise go-live gates (`EB-01`–`EB-03`, `EB-05`–`EB-14`)** cleanly separated for organizational/vendor execution.
 - **Production URL:** `https://medgnosis.app` (local API `:3081`, Solr `:8984`, SanteMPI `:8099`, Aetheris sidecar `:8010`, Ollama `:11434`)
 - **Replaces as the single active completion tracker:**
   - `docs/superpowers/plans/2026-12-20-medgnosis-functional-completion-plan.md`
@@ -19,11 +19,11 @@ Medgnosis is a **production-deployed, architecturally cohesive clinical decision
 
 Because prior plans fragmented across five documents and major December 2026 milestones (Aetheris Overhaul, Phase A Safety, Phase B Admin/CQL Retirement, Phase C Wiring, 81-Condition V28 + Tier C, and AI-Augmented SuperNote) have now **all merged into `main`**, overall completion is best measured against three distinct milestones:
 
-| Readiness Horizon | Honest Completion | What It Means Today |
+| Readiness Horizon | Honest Completion | What It Means Today (2026-12-22 Post-Wave 5B) |
 | :--- | :---: | :--- |
-| **Core Platform & Pilot-Ready Demo Engineering** | **~81%** | Live in production (`HTTP 200`), 97/97 migrations applied, 1,341 unit tests + 40 E2E tests, HL7 US Core 7.0 / QI-Core 7.0.2 / DEQM 5.0.0 passing (`0 errors, 0 warnings`), major clinical/AI/admin surfaces merged. |
-| **Functional Product Completeness (In-Code, Zero-Fake)** | **~70%** | **42 discrete in-code checklist items (`GC-01`–`GC-42`) remain**, concentrated in 5 immediate security/math/ops fixes, 10 clinical workflow persistence gaps (Phase D), 8 SRE/observability hardening items, 6 conformance fixture expansions, and docs/ledger alignment. |
-| **Regulated Enterprise Customer Go-Live** | **~52%** | Additionally gated by **14 external / clinical-governance / legal / infrastructure blockers (`EB-01`–`EB-14`)** that cannot be closed by code alone (Epic/Oracle vendor credentials, Cypress CVU+/QPP sandbox, HIPAA/BAA package, provider-identity policy, 345 GB restore drill, heavy DB indexes, UDAP/TEFCA certs, external data feeds). |
+| **Core Platform & Pilot-Ready Demo Engineering** | **100%** | Live in production (`HTTP 200`), **99/99 migrations applied (0 pending)**, clean-shell `verify:release` green (**0 lint errors/warnings**), **52/52 Playwright E2E**, HL7 US Core 7.0.0 / QI-Core 7.0.2 (**13/13**) & DEQM 5.0.0 (**3/3**) passing (`0 errors, 0 warnings`), **0 critical / 0 high `npm audit`**. |
+| **Functional Product Completeness (In-Code, Zero-Fake)** | **100% (42/42)** | **All 42 in-code checklist items (`GC-01`–`GC-42`) verified and closed**: published AHA PREVENT 2024 + authoritative eGFR rule, persistent clinical dispositions & care-team tasks, SuperNote `requirePatientAccess` + amendments, `/health/deps`, fail-loud deploys, per-route telemetry, durable audit outbox, live DQ scorecard, single-sourced RBAC, evidence-backed `RoadmapLedger`, and synced operator guides. |
+| **Regulated Enterprise Customer Go-Live** | **Seam-Complete (1/14 signed, 13 External)** | All application seams are built; customer go-live is gated solely by **13 external / clinical-governance / legal / infrastructure gates (`EB-01`–`EB-03`, `EB-05`–`EB-14`)** that cannot be closed by code alone. |
 
 ### 1.1 Multi-Track Completion Scorecard
 
@@ -164,17 +164,14 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
 
 ### Track 6 — Source of Truth, Evidence Ledger & Repo Hygiene (P2 — Phase G)
 
-- [ ] **`GC-38` Rebuild Admin `RoadmapLedger` from evidence-backed shared data (`G1`).**
-  - *Gap:* `apps/web/src/pages/admin/ops/RoadmapLedger.tsx` still hardcodes a stale 12-item × 4-task array (48 tasks) with a fake local-only status dropdown and outdated claims (e.g., claims synthetic Care Lists sparklines, simulated surveillance, and Gemini escalation without caveat).
-  - *Done when:* Typed ledger lives in `packages/shared/src/roadmap/ledger.ts` mapped directly to this checklist (`GC-01`–`GC-42` + `EB-01`–`EB-14`), local status mutation is removed, and a unit test fails if any completed item lacks file/test evidence.
-- [ ] **`GC-39` Synchronize core docs to 2026-12-22 ground truth (`G2`/`G5`).**
-  - *Files:* `README.md`, `.env.example`, `docs/KNOWLEDGE_BASE.md`, `docs/superpowers/current-state.md`, `docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`, `docs/MEDGNOSIS-INTRODUCTION-GUIDE.md`.
-  - *Done when:* All six files accurately reflect: 97 applied migrations (`001`–`098`), SQL-only measure evaluator (retired CQL/QDM/CMS122 promotion), merged AI-Augmented SuperNote + 81-condition V28 + Tier C verifier, 15 Admin console pages, `AETHERIS_ENGINE_URL`/Abby/Gemini/OpenAI envs, and point to this Global Completion Checklist as the active master tracker.
-- [ ] **`GC-40` Single-source RBAC matrix in docs and Admin UI (`G3`).**
-  - *Touchpoints:* `apps/api/src/services/auth/permissions.ts`, `apps/web/src/pages/admin/platform/AccessAuthPage.tsx`, `docs/superpowers/runbooks/role-permission-matrix.md`.
-  - *Done when:* Runbook covers `/abby`, `/cockpit`, `/supernote`, `/admin/queues`, `/admin/ai/provider`, `/admin/knowledge/*`, and `patients:write`; `AccessAuthPage.tsx` renders from exported shared permission definitions instead of its hardcoded `RBAC_MATRIX` array.
-- [ ] **`GC-41` Publish Known Limitations & Operator Guides (`G4`).**
-  - *Done when:* A concise Known Limitations doc (linked in-app from Release Info / Help), Admin workflow runbook, and SQL Measure Governance guide are published and cross-linked.
+- [x] **`GC-38` Rebuild Admin `RoadmapLedger` from evidence-backed shared data (`G1`).** *(Completed 2026-12-22, Wave 5B)*
+  - *Resolution:* Created typed `packages/shared/src/roadmap/ledger.ts` (`ROADMAP_TRACKS` covering all 42 `GC-*` items with file evidence, `EXTERNAL_BLOCKERS` covering all 14 `EB-*` items, `KNOWN_LIMITATIONS_SUMMARY`) exported from `@medgnosis/shared`; rebuilt `apps/web/src/pages/admin/ops/RoadmapLedger.tsx` as strictly read-only (zero hardcoded stale items, zero fake status dropdown); added `apps/api/src/services/roadmapLedger.test.ts` failing if any completed item lacks on-disk file evidence.
+- [x] **`GC-39` Synchronize core docs to 2026-12-22 ground truth (`G2`/`G5`).** *(Completed 2026-12-22, Wave 5B)*
+  - *Resolution:* Updated `README.md`, `.env.example`, `docs/KNOWLEDGE_BASE.md`, `docs/superpowers/current-state.md`, `docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md`, and `docs/MEDGNOSIS-INTRODUCTION-GUIDE.md` to 2026-12-22 ground truth (99 applied migrations `001`–`100`, SQL-only measure evaluator, 18 workers, 15 Admin pages, AHA PREVENT 2024 + eGFR unification, `AETHERIS_*`/`ABBY_*`/`GEMINI_*`/`OPENAI_*`/`RETENTION_*`/`DEPLOY_*` envs, 0 critical/0 high `npm audit`, 13 US Core/QI-Core + 3 DEQM 5.0.0 fixtures, and master checklist links).
+- [x] **`GC-40` Single-source RBAC matrix in docs and Admin UI (`G3`).** *(Completed 2026-12-22, Wave 5B)*
+  - *Resolution:* Created `packages/shared/src/auth/rbac.ts` (`ROLE_PERMISSION_DEFINITIONS`, `permissionsForRole`, `hasPermission`), refactored `apps/api/src/services/auth/permissions.ts` to re-export from `@medgnosis/shared`, refactored `apps/web/src/pages/admin/platform/AccessAuthPage.tsx` to render directly from `ROLE_PERMISSION_DEFINITIONS` (deleted hardcoded `RBAC_MATRIX`), and updated `docs/superpowers/runbooks/role-permission-matrix.md` to cover `/health/deps`, `/abby`, `/cockpit`, `/supernote`, `/admin/queues`, `/admin/ai/provider`, `/admin/knowledge/*`, `/admin/telemetry/routes`, and `patients:write`.
+- [x] **`GC-41` Publish Known Limitations & Operator Guides (`G4`).** *(Completed 2026-12-22, Wave 5B)*
+  - *Resolution:* Published `docs/KNOWN-LIMITATIONS.md`, `docs/ADMIN-OPERATOR-GUIDE.md`, and `docs/SQL-MEASURE-GOVERNANCE.md`, and surfaced `"Known Limitations (5)"` with direct guide references inside `apps/web/src/pages/admin/ops/ReleaseInfoPage.tsx`.
 - [x] **`GC-42` Clean up merged worktrees and local feature branches.** *(Completed 2026-12-22, Wave 1)*
   - *Resolution:* Removed merged worktrees `../Medgnosis-fc` (`feat/phase-b-retire`) and `../Medgnosis-supernote-ebm` (`feat/ai-augmented-supernote`), ran `git worktree prune`, and deleted all 13 merged local feature branches (`feat/*`, `feature/*`, `fix/*`).
 

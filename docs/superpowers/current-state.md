@@ -1,6 +1,6 @@
 # Medgnosis Current-State Index
 
-Last updated: 2026-06-26
+Last updated: 2026-12-22
 
 ## Purpose
 
@@ -10,8 +10,12 @@ devlogs do not override the current codebase state.
 
 ## Active Completion Track
 
-- **[Functional completion plan (2026-12-20)](plans/2026-12-20-medgnosis-functional-completion-plan.md) — ACTIVE task list.** Phases A and C done; Phase B done except B8 (remaining admin contract tests) and B10 (classic patient chart parity audit). SQL is the only measure evaluator (CQL, QDM bridge and drift retired 2026-12-20). The 2026-06-18 plan below remains the item-level ledger.
-- [Application completion plan](plans/2026-06-18-medgnosis-application-completion-plan.md) - phased todo list for unfinished application work.
+- **[Global Completion Checklist (2026-12-22)](plans/2026-12-22-global-completion-checklist.md) — ACTIVE master tracker.** All **42/42 in-code items (`GC-01`–`GC-42`)** are verified and merged on `main`; **13 external/enterprise go-live gates (`EB-01`–`EB-03`, `EB-05`–`EB-14`)** remain tracked separately in [EXTERNAL-BLOCKED-ITEMS.md](EXTERNAL-BLOCKED-ITEMS.md) (`EB-04` ratified 2026-12-22). SQL is the sole quality-measure evaluator (CQL, QDM bridge, semantic-drift review, and CMS122 CQL promotion were permanently retired on 2026-12-20).
+- [Known Limitations](../KNOWN-LIMITATIONS.md) - transparent operational boundaries surfaced in-app on Release Info.
+- [Admin Operator Guide](../ADMIN-OPERATOR-GUIDE.md) - 3-pillar 15-page Admin Console operations & daily checks.
+- [SQL Measure Governance](../SQL-MEASURE-GOVERNANCE.md) - SQL-authoritative measure lifecycle, `MeasureReport`, DEQM, and QRDA/QPP governance.
+- [Functional completion plan (2026-12-20)](plans/2026-12-20-medgnosis-functional-completion-plan.md) - superseded by the 2026-12-22 Global Completion Checklist (kept for audit trail).
+- [Application completion plan (2026-06-18)](plans/2026-06-18-medgnosis-application-completion-plan.md) - historical ledger superseded by the 2026-12-22 Global Completion Checklist.
 - [EHR integration current-state devlog](devlogs/2026-06-17-ehr-integration-current-state-devlog.md) - current EHR/SMART/Bulk/QDM integration status and gaps.
 - [FHIR/QDM bridge completion devlog](devlogs/2026-06-18-fhir-qdm-dimensional-bridge-completion.md) - completed QDM/CQL shadow-governance milestone and CMS122 promotion hold evidence.
 - [Worker restart runbook](runbooks/worker-restart.md) - production worker restart and post-restart evidence.
@@ -61,11 +65,14 @@ instead of reopening them.
 
 ## Current Authority Model
 
-- SQL star-schema measure results remain authoritative by default.
-- CQL/QDM output is available for shadow evaluation, reconciliation, and
-  governance review.
-- Measure authority changes only through per-measure promotion configuration and
-  accepted reconciliation evidence.
+- **SQL star-schema measure results (`fact_measure_result.source = 'sql_bundle'`) are the ONLY quality-measure evaluator.** The CQL sidecar, QDM bridge, semantic-drift review, and CMS122 CQL promotion were permanently retired on 2026-12-20. FHIR `MeasureReport` (`$evaluate-measure`), Da Vinci DEQM 5.0.0 `$care-gaps`, QRDA Cat I/III, and QPP JSON outputs are generated directly from SQL results.
+- **2026-12-22 Production Completion Checkpoint (Waves 1–5B merged to `main`):**
+  - **Warehouse & Migrations:** **99 applied migrations (`001`–`100`), 0 pending** (including `097_condition_register_v28.sql`, `098_supernote_fhir_submissions.sql`, `099_cockpit_dispositions.sql`, `100_patient_gap_snapshots.sql`).
+  - **Clinical Math & Safety:** Published AHA PREVENT 2024 equations (`preventr` exact parity), authoritative eGFR unification (`<=365d` lab else CKD-EPI 2021 + >30% discordance badge), Layer 4 server-side `HTTP 422` commit veto, SuperNote `requirePatientAccess` + `patients:write` + attested amendment/draft delete, retired classic patient chart and legacy `/api/v1/clinical-notes` SOAP routes.
+  - **Clinical Workflow Persistence:** Persistent cockpit dispositions (`phm_edw.cockpit_disposition`), Care-Gap close/defer/exception UI, real care-team delegation worklist (`phm_edw.care_team_task`), extended EHR clinical resources tab (`EhrExtendedTab`), Close-the-Loop outcomes strip, Cohort preview/create builder, rules `RULE-012`/`013`/`014`, real nightly gap snapshots & measure historical deltas, honest Settings notification wiring + change-password UI.
+  - **SRE, Observability & Security:** Systemd-managed `aetheris-engine.service` (`:8010`), clean Redis queues, admin-authenticated `/health/deps`, fail-loud auto-deploy & production deploy with rollback + local/public HTTP 200 gate, PHI-free per-route p50/p95 telemetry, durable Redis audit outbox (`audit-outbox` worker), nightly `mat_views` ETL schedule, opt-in nightly data retention (`RETENTION_PURGE_ENABLED=false` default), and **0 critical / 0 high `npm audit` advisories**.
+  - **Interoperability & Standards Conformance:** Tenant-configurable SMART `fhirUser`/PCP attribution policy (`smartUserPolicy.ts`), verified multi-100k Bulk batched drain loop, SanteMPI labeled-pair calibration suite (`MPI_ENABLED=false` default), HL7 Validator `v6.9.10` passing **13/13 US Core 7.0.0 / QI-Core 7.0.2** fixtures and **3/3 Da Vinci DEQM 5.0.0** bundles at `0 errors, 0 warnings`, structured QDM QRDA Cat I, public SMART Health IT R4 discovery/PKCE CI regression, recorded validator telemetry + live 5-test DQ scorecard.
+  - **Source of Truth:** Evidence-backed read-only `RoadmapLedger` from `@medgnosis/shared`, single-sourced RBAC definitions (`packages/shared/src/auth/rbac.ts`), published `KNOWN-LIMITATIONS.md`, `ADMIN-OPERATOR-GUIDE.md`, and `SQL-MEASURE-GOVERNANCE.md`, clean-shell `env -u DATABASE_URL npm run verify:release` (0 lint errors/warnings), and **52/52 Playwright E2E tests** passing.
 - EHR integration has tenant registry, strict SMART launch validation, short-lived
   app handoff binding, initial SMART launch Patient import/crosswalk, bounded
   launch-context staging for supported patient-context resources with first-pass
@@ -315,12 +322,13 @@ instead of reopening them.
   evidence, a configured external alert destination, and live stale-data/Bulk
   incident evidence using the new runbook.
 
-## First Implementation Priorities
+## Remaining External Go-Live Priorities (`EB-01`–`EB-03`, `EB-05`–`EB-14`)
 
-1. Keep README, env docs, and validation runbooks truthful.
-2. Continue expanding role-based Playwright workflow coverage beyond the current login, MFA, password-reset, invite, settings, protected-route smoke, role-boundary, provider, analyst, and admin/super-admin paths.
-3. Keep MFA/session audit lifecycle coverage current as auth provider and session behavior evolves.
-4. Capture vendor sandbox evidence and exercise the new ingest-run detail panel against sandbox or failed-file replay incidents.
-5. Exercise the Bulk replay/dead-letter and EHR sync alert runbooks against a failed-file, stale-data, or sandbox replay incident.
-6. Run official Cypress CVU+ and QPP sandbox validation once the external validator/runtime and credentials are available.
-7. Broaden role-based E2E into write-path and incident-path workflows for EHR, Measure Governance, alerts, and clinical worklists.
+All 42 in-code checklist items (`GC-01`–`GC-42`) are complete. Remaining work before regulated enterprise customer go-live consists of the 13 external/organizational gates tracked in [EXTERNAL-BLOCKED-ITEMS.md](EXTERNAL-BLOCKED-ITEMS.md):
+
+1. Authorize provider identity binding (`app_users.provider_id`, `EB-01`) and flip `AETHERIS_DEMO_ARCHETYPES=false` in clinical production (`EB-02`).
+2. Schedule maintenance-window patient-leading indexes on `procedure_performed` and `immunization` (`EB-03`).
+3. Onboard live Epic / Oracle Health sandbox credentials and capture interactive SMART launch + FHIR write-back evidence (`EB-05`).
+4. Execute official Cypress CVU+ and CMS QPP sandbox validation for the target reporting year (`EB-06`).
+5. Configure live external alert webhooks (`EHR_SYNC_ALERT_WEBHOOK_URL`), execute stale-data/Bulk incident rehearsals (`EB-07`), and complete the 345 GB PG restore + Solr rebuild drills (`EB-08`).
+6. Complete compliance retention sign-off (`EB-09`), HIPAA/BAA evidence package (`EB-10`), clinical safety governance sign-off (`EB-11`), customer pilot pack (`EB-12`), UDAP/TEFCA CA enrollment (`EB-13`), and live payer/ADT/FHIR Subscription event feeds (`EB-14`).

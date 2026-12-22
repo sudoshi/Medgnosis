@@ -24,6 +24,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { ROLE_PERMISSION_DEFINITIONS } from '@medgnosis/shared';
 import { api, apiErrorMessage } from '../../../services/api.js';
 import { useAuthStore } from '../../../stores/auth.js';
 import { useToast } from '../../../stores/ui.js';
@@ -71,14 +72,6 @@ interface InviteDelivery {
   user: { id: string; email: string; first_name: string; role: string };
   invite: { id: string; expires_at: string; activation_url: string; email_sent: boolean };
 }
-
-const RBAC_MATRIX = [
-  { role: 'super_admin', scope: 'Global (All Orgs)', capabilities: 'All Admin ops, Auth Federation (OIDC), AI/BAA Policy, Role/Org Governance' },
-  { role: 'admin', scope: 'Org-Scoped', capabilities: 'Users/Invites/Sessions (Org), Clinical Governance, EHR Tenants (Org), Warehouse, Runtime, Org Audit' },
-  { role: 'provider', scope: 'Clinical Panel', capabilities: 'Panel Command, Patient Cockpit, Orders, AI SuperNote (FHIR), Alerts, Abby AI (no /admin)' },
-  { role: 'care_coordinator', scope: 'Care Outreach', capabilities: 'Care Lists, Close-the-Loop, Anticipatory AMP/MTM, Patient Outreach (no /admin)' },
-  { role: 'analyst', scope: 'Read-Only Analytics', capabilities: 'Measures, Bundles, Population Finder, Cohorts, Data Quality, Coding/HCC (no /admin)' },
-];
 
 export function AccessAuthPage() {
   const toast = useToast();
@@ -516,14 +509,18 @@ export function AccessAuthPage() {
               <TableRow>
                 <TableHead>Role</TableHead>
                 <TableHead>Boundary Scope</TableHead>
+                <TableHead>Permissions (Single Source)</TableHead>
                 <TableHead>Authorized Capabilities</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {RBAC_MATRIX.map((r) => (
+              {ROLE_PERMISSION_DEFINITIONS.map((r) => (
                 <TableRow key={r.role}>
                   <TableCell><RoleBadge role={r.role} /></TableCell>
-                  <TableCell className="font-data text-xs text-bright">{r.scope}</TableCell>
+                  <TableCell className="font-data text-xs text-bright whitespace-nowrap">{r.scope}</TableCell>
+                  <TableCell className="font-data text-[10px] text-info max-w-[260px]">
+                    {r.permissions.join(', ')}
+                  </TableCell>
                   <TableCell className="text-xs text-dim">{r.capabilities}</TableCell>
                 </TableRow>
               ))}
