@@ -358,6 +358,7 @@ Not yet complete:
 ## Documentation
 
 - [Global Completion Checklist (Master Tracker)](docs/superpowers/plans/2026-12-22-global-completion-checklist.md)
+- [Owner Go-Live Action Guide (`EB-01`–`EB-14`)](docs/OWNER-GOLIVE-ACTION-GUIDE.md)
 - [Comprehensive Introduction Guide](docs/MEDGNOSIS-INTRODUCTION-GUIDE.md)
 - [Master Knowledge Base](docs/KNOWLEDGE_BASE.md)
 - [Known Limitations](docs/KNOWN-LIMITATIONS.md)

@@ -2,6 +2,7 @@
 
 Created: 2026-06-26 · Updated: 2026-12-22
 Master Tracker: `docs/superpowers/plans/2026-12-22-global-completion-checklist.md`
+Step-by-Step Instructions: `docs/OWNER-GOLIVE-ACTION-GUIDE.md`
 
 This document inventories the **14 external, clinical-governance, vendor, and infrastructure gates (`EB-01`–`EB-14`)** that **cannot be completed by code changes alone**. All **42/42 in-code engineering items (`GC-01`–`GC-42`)** are built, verified, and merged on `main`; **`EB-04`** (clinical sign-off on AHA PREVENT 2024 and authoritative eGFR unification) was ratified on 2026-12-22, leaving **13 external/organizational go-live gates**.
 
