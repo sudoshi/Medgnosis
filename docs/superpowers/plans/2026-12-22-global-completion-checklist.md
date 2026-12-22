@@ -148,8 +148,8 @@ Per owner directives on 2026-12-20 (`734840d`, `0d4cb58`, `b35199c`), the follow
   - *Resolution:* Wired nightly `mat_views` refresh enqueue onto `etlPipelineQueue` in `nightly-scheduler.ts` alongside existing nightly EHR-sync and system-alert dispatch steps (ready to send live alerts as soon as webhook credentials are supplied in `EB-07`).
 - [x] **`GC-30` Data retention & purge automation (`E7`).** *(Completed 2026-12-22, Wave 4A)*
   - *Resolution:* Added opt-in `dataRetention.ts` (`dataRetention.test.ts`) with env-configurable defaults (`RETENTION_PURGE_ENABLED=false`, 30d hydrated `fhir_ingest_staging`, 14d export artifacts, 365d read-only `audit_log` archive candidate reporting — never auto-deleting audit logs) scheduled nightly with PHI-safe `system_data_retention_sweep` audit logging.
-- [ ] **`GC-31` Resolve remaining 6 high `npm audit` advisories (0 critical).**
-  - *Scope:* Audit and perform major-version upgrades (`openai`, `zod`, `@fastify/swagger-ui`, plus the 6th high advisory detected on 2026-12-22) in a dedicated worktree with full `npm run verify:release` + E2E regression validation.
+- [x] **`GC-31` Resolve remaining 6 high `npm audit` advisories (0 critical).** *(Completed 2026-12-22, Wave 4B)*
+  - *Resolution:* Upgraded `zod` (`^4.6.7`, migrated 2 `errorMap` literals in `packages/shared/src/schemas/index.ts`), `openai` (`^7.80.0`), `@fastify/swagger-ui` (`^6.1.5`), `fastify` (`^5.12.5`), `react-router-dom` (`^7.18.5`), plus `@fastify/static` (`^10.1.2`) and `parse5` (`^8.1.1`) overrides; verified `npm audit` = **0 critical, 0 high**, `env -u DATABASE_URL npm run verify:release` PASS, and Playwright E2E **49/49 passed**.
 
 ### Track 5 — Standards & Conformance In-Code Expansion (P2 — Phase F, SQL-Only)
 

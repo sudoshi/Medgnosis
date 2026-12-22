@@ -48,7 +48,9 @@
   "overrides": {
     "fast-jwt": "^6.3.8",
     "cross-spawn": "^7.1.2",
-    "vite": "^8.1.7"
+    "vite": "^8.1.7",
+    "@fastify/static": "^10.1.2",
+    "parse5": "^8.1.1"
   },
   "engines": {
     "node": ">=20.0.0",

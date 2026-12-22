@@ -270,7 +270,7 @@ export const superNoteFhirSubmitSchema = z.object({
   ai_augmented: z.boolean().default(false),
   ai_model: z.string().max(120).nullable().optional(),
   attested: z.literal(true, {
-    errorMap: () => ({ message: 'Explicit clinician attestation is required before FHIR submission.' }),
+    error: 'Explicit clinician attestation is required before FHIR submission.',
   }),
   attestation_statement: z.string().min(10).max(1000),
   reviewed_safety_hazards: z.boolean().default(true),
@@ -282,9 +282,7 @@ export const superNoteAmendSchema = z.object({
   reason: z.string().trim().min(4, 'Amendment reason must be at least 4 characters.').max(1000),
   addendum: z.string().trim().max(4000).optional(),
   attested: z.literal(true, {
-    errorMap: () => ({
-      message: 'Explicit clinician attestation is required before amending a finalized SuperNote.',
-    }),
+    error: 'Explicit clinician attestation is required before amending a finalized SuperNote.',
   }),
 });
 
