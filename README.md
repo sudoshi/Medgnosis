@@ -1,172 +1,134 @@
+<div align="center">
+
 # Medgnosis
 
-<img width="5120" height="2674" alt="image" src="https://github.com/user-attachments/assets/bb1a6e4b-bf4f-4498-8657-0b26bff374d2" />
-<img width="5120" height="2674" alt="image" src="https://github.com/user-attachments/assets/bd6e7a06-07a9-4e6c-916d-cfba3f7d7222" />
-<img width="5120" height="2674" alt="image" src="https://github.com/user-attachments/assets/5aba121f-200a-403b-989b-d4e728080185" />
-<img width="5120" height="2674" alt="image" src="https://github.com/user-attachments/assets/c788d952-c10a-4707-90cb-86a8a31e632e" />
-<img width="5120" height="2674" alt="image" src="https://github.com/user-attachments/assets/6f8820dc-62db-4843-8f47-18784c1af14a" />
+### Clinical Population Command, De-Obfuscation & Evidence-Based Decision Support
 
-Medgnosis is a population-health management and clinical decision support platform for healthcare organizations. Powered by the **Aetheris** multi-technology Evidence-Based Medicine (EBM) engine and the **Abby 2.0** clinician-only harness, it tracks patient outcomes, closes care gaps, evaluates SQL-authoritative quality measures, supports value-based-care workflows, and exposes standards-oriented interoperability surfaces for FHIR R4 (US Core 7.0.0 / QI-Core 7.0.2), CDS Hooks 2.0.1, SMART App Launch 2.2, Bulk Data `$export`, Da Vinci DEQM 5.0.0, QRDA Cat I/III, and QPP JSON.
+**Every patient. Every hidden diagnosis. Every gap. Zero black boxes.**
 
-The application is a TypeScript monorepo with a local Python GPU inference sidecar:
+Powered by the **Aetheris** 4-layer neuro-symbolic EBM engine and the **Abby 2.0** strictly clinician-only harness, Medgnosis unifies a **1M+ patient hybrid warehouse**, a **2-tier adaptive neomorphic clinical cockpit**, **SQL-authoritative quality measurement**, and **HL7-validated FHIR R4 / CDS Hooks / DEQM interoperability** into one open, auditable platform.
 
-- Fastify 5 API
-- Vite 8 and React 19 SPA (2-Tier Aetheris Clinical Cockpit + 15-page HFE Admin Console)
-- PostgreSQL warehouse (`phm_edw`, `phm_star`, `public` — 99 applied migrations `001`–`100`)
-- Redis and 18 BullMQ workers
-- Optional Apache Solr search acceleration (`search` & `clinical` cores + PG CDC)
-- Optional SanteMPI EMPI sidecar + Aetheris 4-Layer Python GPU sidecar (`:8010`, MedGemma 2)
+[![Completion](https://img.shields.io/badge/Global_Checklist-42%2F42_GC_Verified-2EE6A6)](docs/superpowers/plans/2026-12-22-global-completion-checklist.md)
+[![FHIR R4](https://img.shields.io/badge/US_Core_7.0.0_%2F_QI--Core_7.0.2-13%2F13_Pass_(0_err)-38BDF8)](scripts/fhir-validate.sh)
+[![Da Vinci DEQM](https://img.shields.io/badge/Da_Vinci_DEQM_5.0.0-3%2F3_Pass_(0_err)-38BDF8)](scripts/deqm-validate.sh)
+[![Stack](https://img.shields.io/badge/Fastify_5_%C2%B7_React_19_%C2%B7_MedGemma_2-0C1118)](#architecture)
+[![License](https://img.shields.io/badge/License-Apache_2.0-F5B041.svg)](LICENSE)
 
-## Current Status
+[**Live Platform (medgnosis.app)**](https://medgnosis.app) · [**Introduction Guide**](docs/MEDGNOSIS-INTRODUCTION-GUIDE.md) · [**Knowledge Base**](docs/KNOWLEDGE_BASE.md) · [**Interactive Showcase**](website/index.html)
 
-All **42/42 in-code completion items (`GC-01`–`GC-42`)** in the Global Completion Checklist are verified and deployed on `main`. The 13 remaining enterprise/organizational go-live gates (`EB-01`–`EB-03`, `EB-05`–`EB-14` — vendor sandbox credentials, external Cypress/QPP validators, HIPAA/BAA package, restore drills) are tracked separately.
+</div>
 
-Authoritative trackers & operator guides:
+---
 
-- [Global Completion Checklist (Master Tracker)](docs/superpowers/plans/2026-12-22-global-completion-checklist.md)
-- [Current-state index](docs/superpowers/current-state.md)
-- [Known Limitations](docs/KNOWN-LIMITATIONS.md)
-- [Admin Operator Guide](docs/ADMIN-OPERATOR-GUIDE.md)
-- [SQL Measure Governance](docs/SQL-MEASURE-GOVERNANCE.md)
-- [Validation gates runbook](docs/superpowers/runbooks/validation-gates.md)
+![Medgnosis Aetheris Tier 1 Panel Command](docs/screenshots/01-aetheris-panel-command.png)
 
-Implemented foundations include:
+> **Tier 1 · Aetheris Panel Command** — Real-time harm-cluster surveillance (*Triple Whammy NSAID+RAAS+Diuretic*, *Renal-Dosing Overdose*, *Microcytic Drift + Overdue Colonoscopy*, *Unanticoagulated AFib*), an **Actionable Clinical Leverage Matrix** plotting deterioration velocity against modifiable guideline impact, and a priority-ranked patient queue.
 
-- Local JWT auth with access/refresh tokens, TOTP MFA (QR/recovery codes), tokenized invite activation, password reset, session listing/revocation, and OIDC provider federation + JIT group mapping.
-- Single-sourced 5-role RBAC (`packages/shared/src/auth/rbac.ts`) for `provider`, `care_coordinator`, `analyst`, `admin`, and `super_admin` with `patients:write` and `requirePatientAccess` enforcement across clinical and SuperNote routes.
-- 2-Tier Aetheris Clinical Cockpit (Panel Command ↔ Patient Organ-Synthesis Cockpit) with published AHA PREVENT 2024 equations (`preventr` parity), authoritative eGFR unification (`<=365d` lab else CKD-EPI 2021 + >30% discordance badge), Layer 4 server-side drug-safety vetoes (`HTTP 422`), persistent cockpit dispositions (`phm_edw.cockpit_disposition`), and persistent care-team delegation tasks (`phm_edw.care_team_task`).
-- AI-Augmented EBM SuperNote (APSO+EBM, Layer 4 verification, HL7 `AIAST` tagging, attested FHIR R4 8-resource Bundle submission, and attested amendment / draft soft-delete lifecycle) plus the 81-condition CY2027 CMS-HCC V28 register with Tier C MedGemma batch verification.
-- Abby 2.0 strictly clinician-only multimodal harness with Cloud-AI BAA PHI gating (`phiGate.ts`) and local zero-egress GPU `medgemma2` default.
-- FHIR R4 read/write APIs and HL7 Validator `v6.9.10` backed fixtures (**13/13 US Core 7.0.0 / QI-Core 7.0.2** and **3/3 Da Vinci DEQM 5.0.0** bundles passing at `0 errors, 0 warnings`), plus SQL-sourced FHIR `MeasureReport`, structured QDM QRDA Cat I, QRDA Cat III, and QPP JSON checks.
-- CDS Hooks 2.0.1 discovery/feedback, SMART Backend Services JWKS, EHR tenant registry, SMART launch with tenant-configurable user/PCP attribution policy, capability diagnostics, onboarding scripts, and multi-100k Bulk Data kickoff/poll/import/batched-drain/resume/cancel/tombstone orchestration.
-- 3-Pillar 15-Page HFE Admin Console including deep dependency health (`/health/deps`), PHI-free per-route p50/p95 latency telemetry (`/api/v1/admin/telemetry/routes`), durable Redis audit outbox, opt-in nightly data retention, live 5-test Data Quality scorecard, and evidence-backed read-only `RoadmapLedger`.
+---
 
-Known limitations & external go-live gates (see [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md)):
+## Why Medgnosis Exists
 
-- **SQL is the only quality-measure evaluator.** The CQL sidecar, QDM bridge, semantic-drift review, and CMS122 CQL promotion were permanently retired on 2026-12-20; FHIR `MeasureReport` and DEQM outputs are built directly from SQL results.
-- **Simulated Inpatient Surveillance:** Inpatient surveillance runs on a clearly badged `Simulated data` stream unless connected to a live HL7v2/ADT or FHIR Subscription feed (`EB-14`).
-- **External EHR Write-Back & Vendor Sandboxes:** Local commits honestly display `Saved to Medgnosis (not sent to EHR)` until live Epic/Oracle sandbox credentials and user-context write tokens are onboarded (`EB-05`).
-- **Regulatory Submission Validators:** QRDA Cat I/III and QPP JSON pass local structural CI gates; official Cypress CVU+ and CMS QPP sandbox runs require external credentials/tooling (`EB-06`).
-- **EMPI Probabilistic Matching:** SanteMPI Phase 1 sidecar and labeled-pair calibration suite are ready (`0%` false auto-merge on twins/households), with live auto-attach disabled (`MPI_ENABLED=false`) until clinical calibration sign-off.
+Value-based care and clinical decision support suffer from three compounding failures:
+
+1. **Chart Obfuscation**: Critical chronic conditions (CKD Stage 3a, T2DM, MASLD with elevated FIB-4, occult GI anemia, paroxysmal AFib) sit buried in longitudinal labs and intake notes — missing from the EHR problem list until an avoidable hospitalization occurs.
+2. **Opaque Measurement**: Closed quality vendors ship proprietary eCQM math clinicians can neither inspect nor defend at audit time.
+3. **Alert Fatigue & Unverified AI**: Interruptive pop-ups overwhelm providers while unconstrained LLMs risk hallucinated dosing math or ungrounded patient interactions.
+
+**Medgnosis + Aetheris flips the model.** Deterministic clinical math (AHA PREVENT 2024, CKD-EPI 2021, KDIGO G/A, FIB-4) and **SQL-authoritative quality measures** establish unshakeable clinical ground truth. Local GPU **MedGemma 2** extracts unstructured note spans and drafts APSO+EBM **SuperNotes**, while **Layer 4 server-side drug-safety vetoes (`HTTP 422`)** ensure an LLM can never override hard clinical guardrails. **Abby 2.0** operates strictly as a clinician-only ambient harness — AI augments cognition behind the scenes and never steps between clinician and patient.
+
+---
+
+## Visual Tour — The 2-Tier Aetheris Clinical Cockpit
+
+| Tier 2 · Patient Organ-Synthesis Cockpit | Tier 2 · What-If Therapy Simulator (AHA PREVENT 2024 + KDIGO) |
+|---|---|
+| ![Patient Organ-Synthesis Cockpit](docs/screenshots/02-aetheris-patient-cockpit.png) | ![What-If Guideline Therapy Simulator](docs/screenshots/04-aetheris-simulator.png) |
+| Problem-list reconciliation exposes unlisted diagnoses with longitudinal proof alongside cross-panel renal/hepatic organ synthesis and drug-organ hazard alerts. | Toggle guideline pillars (stop NSAID, start SGLT2i, titrate ARB, intensify statin) and watch 10-year/30-year **AHA PREVENT** CVD risk and **KDIGO 2024** renal prognosis shift in real time. |
+
+| Tier 2 · 2×2 Organ Labs Workbench | Tier 1 · Chart Truth vs. Clinical Reality |
+|---|---|
+| ![Organ Labs Workbench](docs/screenshots/03-aetheris-organ-labs.png) | ![Chart Truth Ghost Bars](docs/screenshots/05-aetheris-deobfuscation.png) |
+| Normalized multi-organ longitudinal trajectories (`CKD-EPI 2021` eGFR slope, `uACR`, `FIB-4` cross-panel fusion with CBC platelets, De Ritis ratio) with preattentive chromatic discipline. | Striped ghost bars expose every gap between coded EHR diagnoses and laboratory/note-evidenced clinical reality across the entire panel, tied directly to CY2027 **CMS-HCC V28** capture. |
+
+| Dual-Mode Ceramic Alabaster (1000-Lux Exam Room · Hotkey `L`) | 1M+ Patient Warehouse Population Workspace |
+|---|---|
+| ![Daylight Ceramic Alabaster Mode](docs/screenshots/06-aetheris-daylight.png) | ![Population Dashboard](docs/screenshots/07-population-dashboard.webp) |
+| Press `L` anywhere to toggle from Dark Obsidian biometric telemetry to high-luminance **Ceramic Alabaster** engineered for sunlit exam rooms. | Sub-second population command across **1,005,798 active patients**, daily clinic schedules, 20,270+ open care gaps, and real-time WebSocket critical alerts. |
+
+| Population Finder (Lab-Evident Unlabeled Conditions) | 45 Evidence-Based Disease Bundles & 750+ Quality Measures |
+|---|---|
+| ![Population Finder](docs/screenshots/08-population-finder.webp) | ![Disease Bundles](docs/screenshots/09-care-bundles.webp) |
+| Audited clinician disposition (`Accept`, `Reject`, `Does not have`, `Snooze 12mo`) for unlabeled CKD and under-staged chronic conditions. | 45 deduplicated clinical condition bundles and 750+ SQL-authoritative eCQM / HEDIS / APM quality measures with Wilson confidence intervals and auditable measure dossiers. |
+
+---
+
+## Core Clinical & Platform Capabilities
+
+- **2-Tier Aetheris Clinical Cockpit**: Seamless spatial continuity between **Tier 1 Panel Command** (`pop-command`, `pop-safety`, `pop-huddle`, `pop-deob`, `pop-prevention`, `pop-outreach`, `pop-vbc`) and **Tier 2 Patient Organ-Synthesis Cockpit** (`pt-overview`, `pt-deob`, `pt-labs`, `pt-simulator`, `pt-prevention`, `pt-meds`, `pt-context`), with persistent cockpit dispositions (`phm_edw.cockpit_disposition`) and care-team delegation tasks (`phm_edw.care_team_task`).
+- **Deterministic EBM Math & FDA §3060 Non-Device CDS**: Published **AHA PREVENT 2024** equations (`preventr` parity), authoritative **eGFR unification** (`<=365d` lab else **CKD-EPI 2021** + >30% discordance badge), **KDIGO 2024** G/A staging, **FIB-4**, **CHA₂DS₂-VASc**, **NEWS2/MEWS**, and **Layer 4 server-side drug-safety vetoes (`HTTP 422`)**. Every recommendation exposes raw longitudinal inputs, exact math, and cited guidelines — zero autonomous order execution.
+- **AI-Augmented EBM SuperNote & 81-Condition CMS-HCC V28**: Pre-assembled APSO+EBM notes with Layer 4 verification, HL7 `AIAST` tagging, attested 8-resource FHIR R4 Bundle submission, amendment / soft-delete lifecycle, and an **81-condition CY2027 CMS-HCC V28 register** backed by Tier C MedGemma batch verification.
+- **Abby 2.0 (Strictly Clinician-Only Harness)**: Multimodal streaming clinical assistant (`G` hotkey) running locally on GPU **MedGemma 2** (`:8010`) with zero PHI egress by default, plus **Cloud-AI BAA PHI gating** (`phiGate.ts`) when Anthropic cloud mode is explicitly approved.
+- **HL7-Validated Interoperability**:
+  - **13/13 US Core 7.0.0 / QI-Core 7.0.2** fixtures and **3/3 Da Vinci DEQM 5.0.0** bundles passing HL7 Validator `v6.9.10` at **`0 errors, 0 warnings`**
+  - **CDS Hooks 2.0.1** discovery & feedback (`/cds-services`), **SMART App Launch 2.2** with tenant-configurable PCP/user attribution, **SMART Backend Services JWKS** (`/.well-known/jwks.json`), and **>100k-patient Bulk Data `$export`** kickoff/poll/import/resume/cancel/tombstone orchestration
+  - **SQL-authoritative quality measures** generating FHIR `MeasureReport`, structured QDM **QRDA Cat I**, **QRDA Cat III**, and **QPP JSON**
+- **3-Pillar 15-Page HFE Admin Console**: Deep dependency probes (`/health/deps`), PHI-free per-route p50/p95 latency telemetry (`/api/v1/admin/telemetry/routes`), durable Redis audit outbox, opt-in nightly retention, live 5-test Data Quality scorecard, SanteMPI EMPI calibration controls, and an evidence-backed read-only `RoadmapLedger`.
+- **Enterprise Auth & Single-Source RBAC**: Local JWT access/refresh tokens, TOTP MFA (QR + hashed recovery codes), tokenized invite activation, active session revocation, Authentik OIDC federation + JIT group mapping, `EB-01` explicit provider identity binding (`app_users.provider_id`), and single-sourced 5-role RBAC (`provider`, `care_coordinator`, `analyst`, `admin`, `super_admin`) with `requirePatientAccess` enforcement.
+
+---
+
+## Current Status & Transparent Limitations
+
+All **42/42 in-code completion items (`GC-01`–`GC-42`)** plus **`EB-01` (explicit provider identity binding)** are verified and deployed on `main` (`0 critical / 0 high` npm audit advisories, `0` ESLint warnings, `52` Playwright E2E tests). The remaining external/organizational go-live gates (`EB-02`–`EB-03`, `EB-05`–`EB-14` — vendor sandbox credentials, external Cypress/QPP validators, HIPAA/BAA package, 345 GB restore drill) are tracked transparently in [docs/OWNER-GOLIVE-ACTION-GUIDE.md](docs/OWNER-GOLIVE-ACTION-GUIDE.md).
+
+Key documented boundaries (see [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md)):
+- **SQL is the sole quality-measure evaluator** — the CQL sidecar, QDM bridge, semantic-drift review, and CMS122 CQL promotion were permanently retired on 2026-12-20; FHIR `MeasureReport` and DEQM payloads derive directly from governed SQL star-schema results.
+- **Simulated Inpatient Surveillance**: Acute MEWS/NEWS2 surveillance runs on a clearly badged `Simulated data` stream until connected to a live HL7v2/ADT or FHIR Subscription feed (`EB-14`).
+- **External EHR Write-Back**: Local commits explicitly badge `Saved to Medgnosis (not sent to EHR)` until live Epic/Oracle user-context write tokens are onboarded (`EB-05`).
+- **EMPI Probabilistic Matching**: SanteMPI Phase 1 sidecar and calibration suite achieve `0%` false auto-merge on twins/households; live auto-attach remains disabled (`MPI_ENABLED=false`) pending clinical sign-off.
+
+---
 
 ## Architecture
 
 ```text
 apps/
-  api/       Fastify API, route modules, services, workers
-  web/       Vite/React SPA, clinical workspace, admin UI
-
+  api/         Fastify 5 API (34+ route modules, 120+ services, 18 BullMQ workers)
+  web/         Vite 8 + React 19 SPA (2-Tier Aetheris Cockpit + 15-Page HFE Admin Console)
+aetheris/
+  aegis-clinical-engine/   4-Layer Neuro-Symbolic Python GPU Sidecar (:8010, MedGemma 2)
+  aegis-clinical-cockpit/  Aetheris Adaptive Neomorphic Design Tokens & Reference Cockpit
 packages/
-  db/        Postgres client, migrations, seed scripts
-  shared/    Shared types, schemas, constants
-  solr/      Solr query helpers
-
-docker/
-  api/
-  nginx/
+  db/          PostgreSQL client & checksum-tracked runner (99 applied migrations 001–100)
+  shared/      Zod v4 schemas, single-sourced RBAC (rbac.ts), RoadmapLedger
+  solr/        Apache Solr search acceleration (search & clinical cores + PG CDC)
+docker/        Container definitions (nginx, api, worker, redis, solr, SanteMPI + ATNA ARR)
 ```
 
-### Data Layer
-
-Medgnosis uses a hybrid warehouse:
-
-- Enterprise data warehouse: `phm_edw`
-- Analytics star schema: `phm_star`
-- Public auth/audit tables: `public`
-- Migration metadata: `public._migrations`
-
-The data model includes patient, encounter, observation, medication, measure, care-gap, EHR tenant, and operational ledger tables (retired QDM bridge, MeasureReport and drift tables are kept read-only until an approved drop migration). Migrations are checksum-tracked and serialized with a PostgreSQL advisory lock.
+### Hybrid Data Layer
+- **`phm_edw`** (3NF Enterprise Data Warehouse): ~1,005,791 active patients, 21 FHIR resource hydrators, `cockpit_disposition`, `care_team_task`, `supernote_fhir_submission`, clinical rules, EHR tenant/Bulk/EMPI ledgers.
+- **`phm_star`** (Kimball Analytics Star Schema): Pre-aggregated `mv_dashboard_stats`, `fact_patient_gap_snapshot`, quality measure strata, and Wilson CI analytics.
+- **`public`**: Auth, OIDC/MFA, sessions, durable audit ledger, and advisory-locked `_migrations`.
 
 ### API Surface
 
-The public health and standards routes mount outside the versioned API prefix:
-
-| Route | Description |
-| --- | --- |
-| `/health` | Fast public runtime + PostgreSQL liveness check |
+| Public / Standards Route | Description |
+|---|---|
+| `/health` | Fast runtime + PostgreSQL liveness check |
 | `/health/deps` | Admin-authenticated deep dependency probe (PG, Redis, BullMQ, Solr, Aetheris, SanteMPI, Audit Outbox) |
 | `/cds-services` | CDS Hooks 2.0.1 discovery and feedback |
 | `/.well-known/jwks.json` | SMART Backend Services public signing keys |
 
-Versioned routes mount under `/api/v1`:
+Versioned `/api/v1/*` modules include: `auth`, `cockpit`, `abby`, `supernote`, `patients`, `dashboard`, `measures`, `bundles`, `care-gaps`, `alerts`, `cds`, `insights`, `search`, `fhir`, `admin`, `orders`, `rules`, `value-sets`, `problem-list`, `population-finder`, `close-the-loop`, `risk-models`, `auto-orders`, `amp`, `mtm`, `surveillance`, `glucometrics`, `data-quality`, `cohorts`, `coding`, and `ehr`.
 
-| Prefix | Description |
-| --- | --- |
-| `/auth` | Local login, MFA challenge/setup/verify/disable, refresh, session list/revoke, logout, OIDC discovery/redirect/callback/exchange, registration, invite activation, password reset, password change |
-| `/cockpit` | Tier 1 Panel Command, Tier 2 Patient Cockpit, What-If simulator, Layer 4 commit-todo, persistent dispositions, care-team delegation tasks, synthesis |
-| `/abby` | Strictly clinician-only Abby 2.0 multimodal harness (streaming chat, tools, slash commands, voice/vision behind BAA gate) |
-| `/supernote` | AI-Augmented EBM SuperNote assembly, Layer 4 verification, FHIR R4 Bundle submission, attested amendments, draft soft-delete |
-| `/patients` | Patient lists, patient detail, extended hydrated EHR clinical resources, access-scoped clinical context |
-| `/dashboard` | Population and clinician dashboard metrics |
-| `/measures` | Quality measure catalog, population stats, strata, historical trends, dossiers |
-| `/bundles` | Bundle and care-program views |
-| `/care-gaps` | Care-gap worklists and close/defer/exception status updates |
-| `/alerts` | Clinical alerts and real-time WebSocket stream |
-| `/cds` | CDS burden support routes |
-| `/insights` | AI-assisted insights behind consent and provider policy gates |
-| `/search` | Patient/search endpoints (PostgreSQL + optional Solr) |
-| `/fhir` | FHIR R4 resources, `$evaluate-measure`, `$care-gaps`, and validation-backed fixtures |
-| `/admin` | 3-Pillar 15-page Admin Console (command center, measures, terminologies, knowledge, EMPI identity, AI/DSI, warehouse/ETL, interop, search/OMOP, access/RBAC, runtime/telemetry, conformance, alerts, audit, release/roadmap) |
-| `/orders` | Order, batch-order, and Care Lists worklist workflows |
-| `/rules` | Rule configuration/read surfaces |
-| `/value-sets` | VSAC/value-set support |
-| `/problem-list` | Problem-list analytics and CDS support |
-| `/population-finder` | 81-condition CMS-HCC V28 cohort discovery & Tier C MedGemma batch verifier |
-| `/close-the-loop` | Gap closure, outcomes strip, and outreach workflows |
-| `/risk-models` | Risk-model outputs |
-| `/auto-orders` | Auto-order recommendation support |
-| `/amp` | Appointment-management prioritization |
-| `/mtm` | Medication therapy management/referral support |
-| `/surveillance` | Real-time/simulated acute surveillance lane |
-| `/glucometrics` | Glucose-management analytics |
-| `/data-quality` | Live 5-test Data Quality scorecard & anomaly detectors |
-| `/cohorts` | Cohort manager with custom cohort preview/create builder |
-| `/coding` | Coding/HCC V28 analytics |
-| `/ehr` | EHR tenant admin, onboarding profile, SMART launch, Bulk Data |
+### 18 Background BullMQ Workers
+`rules-engine`, `ai-insights`, `measure-calculator`, `population-finder`, `close-the-loop`, `risk-model`, `auto-orders`, `amp`, `mtm`, `surveillance`, `data-quality`, `cohort-flags`, `etl-pipeline`, `ehr-bulk-import`, `ehr-patient-context-refresh`, `mpi-feed`, `audit-outbox`, and `nightly-scheduler`.
 
-### Background Workers
-
-The worker entrypoint (`apps/api/src/worker.ts`) starts 18 BullMQ workers:
-
-- Rules engine (including referral leakage, no-show risk, and critical alert escalation)
-- AI insights
-- Measure calculator
-- Population finder
-- Close-the-loop
-- Risk model
-- Auto-orders
-- AMP
-- MTM
-- Surveillance streamer
-- Data-quality scan
-- Cohort flags
-- ETL pipeline (`mat_views` / warehouse refreshes)
-- EHR patient-context refresh
-- EHR Bulk Data kickoff/poll/import
-- SanteMPI identity feed (`mpi-feed`)
-- Durable audit outbox drain (`audit-outbox`)
-- Nightly scheduler (rules, risk, exclusions, measures, nightly gap snapshots, `mat_views`, population finder, close-the-loop, AMP, MTM, auto-orders, data quality, cohort flags, due Bulk schedules, alert snapshots, audit outbox drain, and opt-in data retention sweep)
-
-### Frontend
-
-The React 19 SPA includes:
-
-- Login, registration, OIDC callback, invite activation, and password reset
-- Tier 1 Panel Command (`/dashboard`) & Tier 2 Patient Organ-Synthesis Cockpit (`/patients/:patientId`)
-- AI-Augmented EBM SuperNote (`/patients/:patientId/supernote`) & Abby 2.0 Clinician Harness (`G`)
-- Patients directory, Measures, Bundles, Care Lists, Population Finder, Close-the-Loop, Anticipatory Care, Surveillance, Data Quality, Cohorts, Coding, Alerts
-- Settings (MFA, sessions, live notification toggles, self-service password change)
-- 3-Pillar 15-Page HFE Admin Console (`/admin`)
-
-Frontend state is managed with TanStack Query and Zustand. The UI uses shared components, Radix primitives, lucide icons, and route-level lazy loading.
+---
 
 ## Quick Start
 
-Prerequisites:
-
-- Node.js >= 20
-- npm >= 10
-- Docker, for local Postgres/Redis/Solr support
+**Prerequisites:** Node.js >= 20, npm >= 10, Docker (for Postgres / Redis / Solr / SanteMPI).
 
 ```bash
 npm install
@@ -176,200 +138,66 @@ npm run demo:setup
 npm run dev
 ```
 
-Open http://localhost:5175.
+Open **http://localhost:5175**.
 
-### Demo Accounts
-
-Seeded local/demo credentials are intended for development only.
+### Seeded Local Demo Accounts (Development Only)
 
 | Role | Email | Password |
-| --- | --- | --- |
+|---|---|---|
 | Admin | `admin@medgnosis.app` | `password` |
 | Provider | `dr.chen@medgnosis.app` | `password` |
 | Provider | `nurse.williams@medgnosis.app` | `password` |
 | Analyst | `analyst@medgnosis.app` | `password` |
 | Care Coordinator | `coordinator@medgnosis.app` | `password` |
 
-### Individual Services
+---
+
+## Validation & Standards Gates
 
 ```bash
-npm run demo:api
-npm run demo:web
-npm run dev --workspace=apps/api
-npm run dev:worker --workspace=apps/api
-npm run dev --workspace=apps/web
-```
-
-### Infrastructure
-
-```bash
-npm run demo:infra
-npm run demo:infra:stop
-npm run demo:infra:reset
-```
-
-## Development Commands
-
-```bash
-npm run typecheck
-npm run lint
-npm run test
-npm run build
-npm run format
-```
-
-Database commands require `DATABASE_URL` in the shell environment:
-
-```bash
-npm run db:migrate:list
-npm run db:migrate:dry-run
-npm run db:migrate
-npm run db:seed
-```
-
-For production-env checks:
-
-```bash
-set -a
-. ./.env.production
-set +a
-npm run db:migrate:list
-npm run db:migrate:dry-run
-```
-
-EHR helper scripts:
-
-```bash
-npm run ehr:profile -- --help
-npm run ehr:onboard -- --help
-npm run ehr:smoke -- --help
-npm run ehr:keygen -- --help
-```
-
-## Validation
-
-Current root release gate (no Turbo cache):
-
-```bash
+# Full release gate (no Turbo cache)
 env -u DATABASE_URL npm run verify:release
 git diff --check
-```
 
-Standards checks (13 US Core 7.0.0 / QI-Core 7.0.2 fixtures + 3 Da Vinci DEQM 5.0.0 bundles + QRDA Cat I/III & QPP JSON):
+# Offline-by-default HL7 / CMS standards validators
+./scripts/fhir-validate.sh    # 13/13 US Core 7.0.0 / QI-Core 7.0.2
+./scripts/deqm-validate.sh    # 3/3 Da Vinci DEQM 5.0.0
+./scripts/qrda-validate.sh    # Structured QDM QRDA Cat I / Cat III
+./scripts/qpp-validate.sh     # QPP JSON structural validation
 
-```bash
-./scripts/fhir-validate.sh
-./scripts/deqm-validate.sh
-./scripts/qrda-validate.sh
-./scripts/qpp-validate.sh
-```
-
-Web E2E (52 Playwright tests):
-
-```bash
+# Playwright E2E suite (52 tests)
 npm run test:e2e:release --workspace=apps/web
-npm run test:e2e --workspace=apps/web
 ```
 
-See [validation-gates.md](docs/superpowers/runbooks/validation-gates.md) for the full release evidence matrix.
+---
 
-## Environment Variables
+## Interactive Mini-Website
 
-Copy `.env.example` to `.env`. Key settings:
+Medgnosis includes a standalone Scroll Experience showcase site in [`website/`](website/index.html) featuring a parallax biometric cockpit reveal, an interactive **Dark Obsidian ↔ Daylight Ceramic Alabaster** split-curtain comparison slider, a pinned 2-tier walkthrough, and the 4-layer neuro-symbolic verification architecture. Preview locally:
 
-| Variable | Description |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `REDIS_URL` | Redis for BullMQ and WebSocket pub/sub |
-| `JWT_SECRET` | JWT signing secret |
-| `LOCAL_AUTH_ENABLED` | Enables local login fallback; defaults to enabled |
-| `PUBLIC_REGISTRATION_ENABLED` | Controls public self-registration; defaults to disabled |
-| `PUBLIC_REGISTRATION_ALLOW_PRODUCTION` | Second production opt-in required before public registration is exposed in production |
-| `DEMO_QUICK_FILL_ENABLED` | Enables local/demo login quick-fill; suppressed when `NODE_ENV=production` |
-| `AI_PROVIDER` | `ollama` or `anthropic` |
-| `ANTHROPIC_API_KEY` | Required for Anthropic mode |
-| `ANTHROPIC_BAA_SIGNED` | Must be true before cloud PHI use |
-| `OLLAMA_BASE_URL` | Local Ollama endpoint |
-| `SOLR_ENABLED` | Enables Solr search acceleration |
-| `CDS_HOOKS_SECRET` | Shared secret for authenticated CDS Hooks POST handlers |
-| `EHR_*` | EHR onboarding, SMART launch, backend services, JWKS, and smoke-test settings |
-| `SENTRY_DSN` | Optional error tracking |
+```bash
+python3 -m http.server 8096 --directory website
+# Open http://localhost:8096
+```
 
-See [.env.example](.env.example) for the full template.
+---
 
-## Production Checklist
+## Documentation Map
 
-Before deploying:
+| Resource | Path |
+|---|---|
+| **Global Completion Checklist (42/42 GC)** | [docs/superpowers/plans/2026-12-22-global-completion-checklist.md](docs/superpowers/plans/2026-12-22-global-completion-checklist.md) |
+| **Owner Go-Live Action Guide (`EB-01`–`EB-14`)** | [docs/OWNER-GOLIVE-ACTION-GUIDE.md](docs/OWNER-GOLIVE-ACTION-GUIDE.md) |
+| **Master Knowledge Base** | [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md) |
+| **Comprehensive Introduction Guide** | [docs/MEDGNOSIS-INTRODUCTION-GUIDE.md](docs/MEDGNOSIS-INTRODUCTION-GUIDE.md) |
+| **AI-Augmented CDS & SuperNote Whitepaper** | [docs/CDS-CLINICAL-RECORD-AUGMENTATION-SUPERNOTE-2026.md](docs/CDS-CLINICAL-RECORD-AUGMENTATION-SUPERNOTE-2026.md) |
+| **Known Limitations** | [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md) |
+| **Admin Operator Guide** | [docs/ADMIN-OPERATOR-GUIDE.md](docs/ADMIN-OPERATOR-GUIDE.md) |
+| **SQL Measure Governance** | [docs/SQL-MEASURE-GOVERNANCE.md](docs/SQL-MEASURE-GOVERNANCE.md) |
+| **Validation Gates Runbook** | [docs/superpowers/runbooks/validation-gates.md](docs/superpowers/runbooks/validation-gates.md) |
+| **Deployment Runbooks** | [docs/superpowers/runbooks/deployment-runbooks.md](docs/superpowers/runbooks/deployment-runbooks.md) |
 
-- Replace demo credentials and localhost-only URLs.
-- Set a high-entropy `JWT_SECRET`.
-- Confirm `DATABASE_URL`, `REDIS_URL`, `CORS_ORIGIN`, `WEB_APP_URL`, and `FHIR_BASE_URL`.
-- Keep `PUBLIC_REGISTRATION_ENABLED=false` unless the inactive-user activation workflow is intentionally enabled for the environment; production exposure also requires `PUBLIC_REGISTRATION_ALLOW_PRODUCTION=true`.
-- Keep `DEMO_QUICK_FILL_ENABLED=false` in shared or production env files; the API suppresses it when `NODE_ENV=production`.
-- Leave `SWAGGER_ENABLED` unset or false in production for clarity; the API also suppresses Swagger when `NODE_ENV=production`.
-- Set `CDS_HOOKS_SECRET` before accepting production POST hook traffic.
-- Store EHR secrets as environment references, not raw values in database rows.
-- Keep Redis and Solr internal-only in production Docker unless intentionally exposed.
-- Run the validation gates and public-hostname health checks.
-
-## Interoperability
-
-### FHIR R4
-
-The `/fhir` routes expose read-oriented FHIR R4 resources and operations for Medgnosis data, including Patient, Condition, Observation, MedicationRequest, and `$everything` style patient bundles.
-
-### CDS Hooks And SMART
-
-CDS Hooks discovery is public at `/cds-services`. SMART Backend Services signing keys are exposed at `/.well-known/jwks.json`. EHR tenant registration, SMART launch, initial launch Patient import/crosswalk, bounded launch-context resource staging with EDW hydration and QDM replay, backend-services patient-context refresh queue with continuation jobs, tenant ingest-run status API and recent-sync panel, backend-services client metadata, capability diagnostics, onboarding smoke scripts, Bulk kickoff/poll/import orchestration, recurring Bulk schedules, admin Bulk job/file/schedule status visibility, manual completed-job import replay, failed-file-only resume, PHI-safe manual Bulk audit, and active-job cancellation are present. Remaining production interoperability work is centered on all-domain EDW normalization for remaining resource families, vendor sandbox evidence, deeper Bulk replay/dead-letter runbooks, broader patient/resource last-success rollups, broader automated/tenant audit coverage, and alerting.
-
-### Measures
-
-SQL star-schema measure results are the only measure evaluator. FHIR MeasureReports, DEQM, QRDA and QPP outputs are generated from them.
-
-### DEQM, QRDA, And QPP
-
-DEQM Gaps-in-Care fixture validation currently passes. QRDA Cat I/Cat III and QPP JSON serializer foundations exist, but full external submission validation remains part of the completion backlog.
-
-## Security
-
-Implemented:
-
-- JWT access and refresh tokens.
-- Local auth fallback.
-- TOTP MFA setup, challenge verification, disable flow, hashed recovery codes, and refresh-token MFA enforcement.
-- Tokenized invite activation and password reset flows.
-- Active session/device listing with per-session revoke.
-- OIDC foundation with provider-admin controls.
-- Role-based access control.
-- Rate limiting.
-- Helmet security headers with explicit production CSP.
-- Audit trail for many mutation and governance paths.
-- AI consent and BAA gates for cloud provider use.
-- Production log redaction hooks and Sentry telemetry scrubbing.
-- Production Swagger suppression.
-- Public registration and demo-login exposure policy from `/auth/providers`.
-- Backend role/permission matrix with admin and super-admin regression evidence.
-- Auth-provider health and last-test evidence in System Health.
-
-Not yet complete:
-
-- Complete audit proof for every mutation route.
-
-## Documentation
-
-- [Global Completion Checklist (Master Tracker)](docs/superpowers/plans/2026-12-22-global-completion-checklist.md)
-- [Owner Go-Live Action Guide (`EB-01`–`EB-14`)](docs/OWNER-GOLIVE-ACTION-GUIDE.md)
-- [Comprehensive Introduction Guide](docs/MEDGNOSIS-INTRODUCTION-GUIDE.md)
-- [Master Knowledge Base](docs/KNOWLEDGE_BASE.md)
-- [Known Limitations](docs/KNOWN-LIMITATIONS.md)
-- [Admin Operator Guide](docs/ADMIN-OPERATOR-GUIDE.md)
-- [SQL Measure Governance](docs/SQL-MEASURE-GOVERNANCE.md)
-- [Current-state index](docs/superpowers/current-state.md)
-- [External-Blocked Enterprise Gates](docs/superpowers/EXTERNAL-BLOCKED-ITEMS.md)
-- [Role and permission matrix](docs/superpowers/runbooks/role-permission-matrix.md)
-- [Validation gates runbook](docs/superpowers/runbooks/validation-gates.md)
-- [Deployment runbooks](docs/superpowers/runbooks/deployment-runbooks.md)
-- [Development log](docs/DEVLOG.md)
+---
 
 ## License
 
